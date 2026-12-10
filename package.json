@@ -1,0 +1,15 @@
+{
+  "name": "tastemate",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.13.0 <23"
+  },
+  "scripts": {
+    "dev:deps": "docker compose --project-directory . -f infra/docker-compose.yml up -d --wait",
+    "smoke": "node infra/smoke.mjs",
+    "contracts:generate": "pnpm --filter @tastemate/contracts generate",
+    "contracts:check": "pnpm contracts:generate && node packages/contracts/scripts/check.mjs",
+    "contracts:breaking": "node packages/contracts/scripts/breaking.mjs"
+  }
+}

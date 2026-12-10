@@ -1,0 +1,206 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "StreamEvent",
+  "description": "Version 1 of server-to-client chat and voice events. Audio bytes travel on the media transport.",
+  "definitions": {
+    "version": {
+      "const": 1
+    },
+    "turnId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "turnId", "sequence", "type", "payload"],
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/version"
+        },
+        "turnId": {
+          "$ref": "#/definitions/turnId"
+        },
+        "sequence": {
+          "$ref": "#/definitions/sequence"
+        },
+        "type": {
+          "const": "text.delta"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["text"]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "turnId", "sequence", "type", "payload"],
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/version"
+        },
+        "turnId": {
+          "$ref": "#/definitions/turnId"
+        },
+        "sequence": {
+          "$ref": "#/definitions/sequence"
+        },
+        "type": {
+          "const": "transcript.delta"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "final": {
+              "type": "boolean"
+            }
+          },
+          "required": ["text", "final"]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "turnId", "sequence", "type", "payload"],
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/version"
+        },
+        "turnId": {
+          "$ref": "#/definitions/turnId"
+        },
+        "sequence": {
+          "$ref": "#/definitions/sequence"
+        },
+        "type": {
+          "const": "audio.started"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "audioId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["audioId"]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "turnId", "sequence", "type", "payload"],
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/version"
+        },
+        "turnId": {
+          "$ref": "#/definitions/turnId"
+        },
+        "sequence": {
+          "$ref": "#/definitions/sequence"
+        },
+        "type": {
+          "const": "audio.interrupted"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "audioId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["audioId"]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "turnId", "sequence", "type", "payload"],
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/version"
+        },
+        "turnId": {
+          "$ref": "#/definitions/turnId"
+        },
+        "sequence": {
+          "$ref": "#/definitions/sequence"
+        },
+        "type": {
+          "const": "turn.completed"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "enum": ["completed", "cancelled"]
+            }
+          },
+          "required": ["outcome"]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "turnId", "sequence", "type", "payload"],
+      "properties": {
+        "version": {
+          "$ref": "#/definitions/version"
+        },
+        "turnId": {
+          "$ref": "#/definitions/turnId"
+        },
+        "sequence": {
+          "$ref": "#/definitions/sequence"
+        },
+        "type": {
+          "const": "turn.error"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "retryable": {
+              "type": "boolean"
+            }
+          },
+          "required": ["code", "retryable"]
+        }
+      }
+    }
+  ]
+}
