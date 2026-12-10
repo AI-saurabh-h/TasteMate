@@ -32,6 +32,30 @@ const checks = {
       throw new Error("Expected API status ok");
     }
   },
+  async AI() {
+    const health = await getHealth(
+      `http://127.0.0.1:${process.env.AI_PORT || 3002}/health`,
+    );
+    if (health.status !== "ok") {
+      throw new Error("Expected AI status ok");
+    }
+  },
+  async Web() {
+    const health = await getHealth(
+      `http://127.0.0.1:${process.env.WEB_PORT || 3000}/api/health`,
+    );
+    if (health.status !== "ok") {
+      throw new Error("Expected web status ok");
+    }
+  },
+  async Worker() {
+    const health = await getHealth(
+      `http://127.0.0.1:${process.env.WORKER_PORT || 3003}/health`,
+    );
+    if (health.status !== "ok") {
+      throw new Error("Expected worker status ok");
+    }
+  },
   PostgreSQL() {
     const result = dockerCompose(
       "exec",

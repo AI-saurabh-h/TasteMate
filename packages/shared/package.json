@@ -1,0 +1,10 @@
+{
+  "name": "@tastemate/shared",
+  "private": true,
+  "exports": {
+    "./feature-flags": {
+      "types": "./feature-flags.d.ts",
+      "default": "./feature-flags.js"
+    }
+  }
+}

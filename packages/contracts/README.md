@@ -32,7 +32,7 @@ pnpm contracts:breaking
 ```
 
 The breaking-change command checks both OpenAPI specs against `origin/main`
-or local `main`. To check against another existing ref, run
+or local `main`. PR CI uses the PR base branch when `origin/main` is absent. To check against another existing ref, run
 `pnpm contracts:breaking <ref>`. A missing ref is an error. If a valid
 baseline predates a spec, the command reports that the spec has no baseline
 yet. OpenAPI breaking changes at warning level or higher fail the command.

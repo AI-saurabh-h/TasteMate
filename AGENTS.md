@@ -25,7 +25,7 @@ task summary instead of silently changing direction.
 | Backend API | NestJS (TypeScript) |
 | AI / ML services | Python (FastAPI) |
 | Database | PostgreSQL |
-| Background jobs | Worker service (queue-based) |
+| Background jobs | Python 3.12 worker (SQS) |
 | Cloud (later phases) | AWS — Cognito, SMS, S3, SQS |
 
 ## 3. Repository layout (target)
@@ -65,14 +65,14 @@ Create folders only when a task needs them. Do not scaffold unused services.
 
 ## 5. Coding standards
 
-### TypeScript (Next.js, NestJS, worker)
+### TypeScript (Next.js, NestJS)
 - `strict` mode on; avoid `any`.
 - Use ESLint + Prettier; code must pass lint before finishing.
 - NestJS: one module per domain (controller, service, DTOs, entity).
 - Validate all request input with DTOs (`class-validator`).
 - Shared types go in `packages/shared`, not duplicated across apps.
 
-### Python (AI service)
+### Python (AI service, worker)
 - Python 3.11+, type hints everywhere.
 - FastAPI with Pydantic models for request/response.
 - Format with `ruff format`; lint with `ruff check`.
@@ -133,11 +133,30 @@ pnpm --filter @tastemate/api build
 pnpm --filter @tastemate/api test
 pnpm --filter @tastemate/api lint
 pnpm --filter @tastemate/api typecheck
+pnpm --filter @tastemate/web dev
+pnpm --filter @tastemate/web build
+pnpm --filter @tastemate/web test
+pnpm --filter @tastemate/web lint
+pnpm --filter @tastemate/web typecheck
+uv sync --project apps/worker --locked
+uv run --project apps/worker --locked python apps/worker/worker.py
+uv run --project apps/worker --locked pytest apps/worker
 pnpm smoke
 ```
 
-Run `pnpm smoke` in a second terminal after the dependencies and API start.
-Pass the same `PORT` to the smoke command if you override the API port.
+Start the AI API with
+`uv run --project services/ai --locked uvicorn app:app --app-dir services/ai --port 3002`.
+Run each dev server in its own terminal. The web app defaults to port 3000
+and exposes `GET /api/health`. Set `PORT` in the web process environment to
+override it. Run `pnpm smoke` after the dependencies, web app, APIs, and
+worker start. For custom ports, pass `PORT` (NestJS), `AI_PORT` (FastAPI),
+`WEB_PORT` (Next.js), and `WORKER_PORT` to the smoke command.
+
+The worker creates and polls the dev SQS queue, logs `ready` on startup,
+and serves `GET /health` on port 3003. See `apps/worker/.env.example` for
+defaults. Export `SQS_ENDPOINT_URL` before starting the worker or running
+its integration test if LocalStack uses a custom port. Messages carry a
+placeholder `tenant_id` for Phase 03.
 
 The API reads `PORT` from the process environment and defaults to 3001. For
 example, run `PORT=3100 pnpm --filter @tastemate/api dev` to override it.

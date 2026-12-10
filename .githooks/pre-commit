@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  printf '%s\n' 'Gitleaks is required. See README.md for installation.' >&2
+  exit 1
+fi
+
+sh tests/env-ignore.sh
+exec gitleaks git --staged --redact --no-banner
