@@ -14,13 +14,13 @@ main{max-width:calc(920px + var(--nav));padding:2.4rem clamp(1rem,4vw,3rem) 5rem
 <nav class="sidebar" aria-label="Table of contents"><details open><summary>AI Better · Contents</summary>
 <a href="#summary">Executive summary</a><a href="#s1">1. Problem validation</a><a href="#s2">2. Requirements</a><a href="#s3">3. API pricing and unit economics</a><a href="#s4">4. Data model</a><a href="#s5">5. AI and recommendations</a><a href="#s6">6. Architecture</a><a href="#s7">7. APIs and UX</a><a href="#s8">8. Security and engineering</a><a href="#s9">9. Project plan</a><a href="#confirm">Consolidated decisions</a><a href="#assumptions">Assumptions register</a><a href="#questions">Open questions</a></details></nav>
 <main>
-<section id="summary" class="intro"><p class="muted">Design for review · 9 December 2026</p><h1>AI Better</h1>
+<section id="summary" class="intro"><p class="muted">Design for review · 10 December 2026</p><h1>AI Better</h1>
 <p class="lead">A QR menu assistant for Pune dine-in restaurants and cafés. Diners get tailored recommendations in Marathi, Hindi, English, or Hinglish. Staff control the menu and take the final order.</p>
 <div class="grid"><div><h3>MVP scope</h3><ul class="tight">
 <li>Browse by QR and chat by text. Enable interruptible voice when the pilot gate passes.</li><li>Recommend available dishes and share a shortlist with the waiter.</li><li>Publish and update outlet dish profiles with key ingredients, flavour ratings, texture, gravy consistency and optional media.</li><li>Summarize diner engagement and imported outlet sales separately.</li><li>Onboard independent restaurants and chains with staff access and outlet billing.</li></ul>
-<h3>Architecture</h3><ul class="tight"><li>Next.js guest and staff interfaces in one TypeScript/Python monorepo.</li><li>NestJS owns tenancy, menus, and data in PostgreSQL. A worker handles imports and reports.</li><li>Python FastAPI orchestrates speech and AI. NestJS enforces menu and eligibility rules.</li></ul></div>
+<h3>Architecture</h3><ul class="tight"><li>Next.js guest and staff interfaces in one TypeScript/Python monorepo.</li><li>NestJS owns tenancy, menus, and data in PostgreSQL. A worker handles imports and reports.</li><li>Python FastAPI runs one fixed LangGraph turn engine. NestJS owns menu facts, eligibility, pricing and availability.</li></ul></div>
 <div><h3>Top five risks</h3><ol class="tight"><li>Outdated or unsupported dish claims.</li><li>Marathi and code-switched speech in a noisy room.</li><li>Cross-restaurant data exposure.</li><li>Voice abuse, quota and latency during overlapping dinner peaks.</li><li>Menus going stale or diners skipping the QR.</li></ol><h3>Top decisions</h3><ul class="tight"><li>Voice quality and cost thresholds, plus provider selection.</li><li>Launch pricing and the first usable POS export.</li><li>Transcript retention and who approves public dish profiles.</li><li>Team capacity and initial outlet commitments.</li></ul></div></div>
-<div class="call green"><strong>Recommendation</strong> Retain Next.js, NestJS, Python and PostgreSQL. Adopt extraction and approval, the security audit controls, and a costed rollout from the suggestions. Treat this as a fresh production implementation. Keep menu and text broadly accessible, cap voice at admission, and use optional location only to prioritize part of the outlet’s capacity.</div>
+<div class="call green"><strong>Recommendation</strong> Retain Next.js, NestJS, Python and PostgreSQL. Adopt extraction and approval, the security audit controls, and a costed rollout from the suggestions. Treat this as a fresh production implementation. Keep menu and text broadly accessible, cap voice at admission, and keep location off by default during the pilot.</div>
 </section>
 <section id="s1"><h2>1. Problem validation</h2>
 <div class="scroll"><table><thead><tr><th>Persona</th><th>Ranked problems</th><th>What success looks like</th></tr></thead><tbody>
@@ -62,7 +62,7 @@ main{max-width:calc(920px + var(--nav));padding:2.4rem clamp(1rem,4vw,3rem) 5rem
 <details class="card"><summary>Eight MVP user stories and acceptance criteria</summary><ol>
 <li><strong>M1.</strong> As an owner I can create an outlet, invite a manager, and print its QR. The code opens the correct public menu on Android without a login. A manager sees only their assigned outlets. Invited waiters can sign in with a phone OTP and receive outlet-scoped access.</li>
 <li><strong>M2.</strong> As a manager I can upload a public menu PDF or phone photo, review and publish a versioned dish profile, and attach a photo or short video. The preview shows exactly what the guest sees. Every dish card shows its approved veg/non-veg symbol. Required nutrition and allergen declarations are validated before publishing applicable menus. Taste values are integers from 1–10 or unrated. Texture can be attached to a component, and gravy thickness is distinct from unrated or not applicable. Extraction stays in draft and concurrent edits cannot silently overwrite changes.</li>
-<li><strong>M3.</strong> As a diner I can switch among English, Hindi, Marathi, and Hinglish. I can stop spoken replies and continue with a new turn. The system checks the voice pass before opening a provider stream. The pilot starts with one pool and location off by default. In a consented measurement trial, both proximity results use the same pool. Mic denial, voice capacity, closed hours and network degradation leave menu and text usable.</li>
+<li><strong>M3.</strong> As a diner I can switch among English, Hindi, Marathi, and Hinglish. I can stop spoken replies and continue with a new turn. The system checks the voice pass before opening a provider stream. The pilot starts with one pool and location off by default. The text and voice path use fixed graph edges authored in code. Agent loops and model-directed routing are out of scope. In a consented measurement trial, both proximity results use the same pool. Mic denial, voice capacity, closed hours and network degradation leave menu and text usable.</li>
 <li><strong>M4.</strong> As a diner I see a shortlist that fits my budget and stated preferences. Strict dietary filters require an explicit restaurant declaration for the variant. Strict taste filters use published ratings or an explicit equivalent description. The assistant can explain the match using selected ingredients, flavour, texture, gravy thickness and portion. A strict thickness request requires a direct match from the published profile. A stated allergy or gluten-free safety question receives a staff handoff without a suitability claim.</li>
 <li><strong>M5.</strong> As staff I mark a dish sold out on a phone. A subsequent recommendation excludes it within the freshness target, including when the prior turn started before the change.</li>
 <li><strong>M6.</strong> As a diner I can view and show my shortlist to staff and optionally rate the interaction. The app provides a total from current records and flags changed price or availability. When a diner shares the waiter view after an allergy inquiry, it shows a generic kitchen confirmation flag without the medical detail. The waiter handles the order.</li>
@@ -246,48 +246,77 @@ erDiagram
 </pre>
 <div class="scroll"><table><thead><tr><th>Store</th><th>Data and synchronization</th></tr></thead><tbody>
 <tr><td>PostgreSQL</td><td>Authoritative business records. Every tenant-owned row carries tenant ID and outlet where applicable. Composite foreign keys prohibit cross-tenant relationships. Tenant context is set per transaction from verified identity, with row-level security and unprivileged runtime roles. Explicit outlet authorization complements tenant RLS.</td></tr>
-<tr><td>Redis</td><td>Short-lived guest state, rate limits, voice leases and versioned menu cache. Full durable business records remain in PostgreSQL. Cache keys include tenant, outlet and menu version. On cache miss read PostgreSQL. On unavailable quota coordination, stop new model/voice sessions while browsing and deterministic suggestions remain available.</td></tr>
+<tr><td>Redis</td><td>Short-lived guest state, rate limits, voice leases and versioned menu cache. Redis also holds LangGraph guest checkpoints. Enforce the original session expiry on checkpoint and related keys, with a four-hour maximum and no refresh on read. Close revokes access and deletes the thread, including pending writes. Keep checkpoints out of business PostgreSQL. Python reads business facts only through NestJS. Full durable business records remain in PostgreSQL. Cache keys include tenant, outlet and menu version. On cache miss read PostgreSQL. On unavailable quota coordination, stop new model/voice sessions while browsing and deterministic suggestions remain available.</td></tr>
 <tr><td>Qdrant, later if justified</td><td>Derived embeddings containing public dish facts, tenant/outlet/version payload and item ID. Private network, authenticated service and mandatory filters. Query current version and validate each returned ID against PostgreSQL.</td></tr>
 <tr><td>Object storage</td><td>Private source uploads and reviewed media; scoped signed URLs for upload, approved images, posters and short video renditions served from a media origin. Validate file type and size, strip metadata and process media before it becomes public. Temporary files expire.</td></tr>
 </tbody></table></div>
+<p>Verify the pinned async Redis checkpointer against the deployed Redis version before storing sessions. The upstream package requires JSON and search commands. Prefer a latest-checkpoint saver that meets absolute expiry and thread deletion. If the managed backend lacks required commands or cannot meet retention, use a bounded Redis session adapter verified against the same tests. Configure the guest checkpoint store without backup or snapshot retention. <a href="https://docs.langchain.com/oss/python/langgraph/persistence">LangGraph persistence</a> · <a href="https://github.com/redis-developer/langgraph-redis#redis-requirements">Redis checkpointer requirements</a></p>
 <p>Publish the new menu version and a durable outbox event in the same transaction. The worker invalidates the current-menu pointer and refreshes derived indexes with version-checked idempotent jobs. Availability writes expire caches, and NestJS checks live availability before accepting a recommendation. An older indexing job cannot switch readers back to a prior menu.</p>
 <p>Owners or delegated managers approve public dish facts, key ingredients, taste ratings, texture, gravy consistency, portion, optional sensory and serving details, dietary declarations and dish media. Extraction suggests names, categories, prices and public descriptions from public-facing source menus. The importer does not request kitchen recipe books, internal prep sheets or supplier records. Over time, opted-in feedback, aggregate preferences, saves and independently imported sales improve ranking. Published facts change through staff review.</p>
 <div class="call blue"><strong>Decisions to confirm</strong><label><input type="checkbox">Use a brand catalogue with outlet overrides, approved locale content and independently updated availability.</label><label><input type="checkbox">Approve the data classes, retention rules, and stable menu-to-POS identifiers.</label></div></section>
 
 <section id="s5"><h2>5. AI and recommendation design</h2>
 <p><strong>Allergy handoff.</strong> Run the handoff check before ranking dishes or generating a spoken recommendation. On a stated allergy or an unqualified “is it gluten-free?” safety question, pause the affected recommendation, show the restaurant’s published declaration if relevant and route the diner to staff. Never infer absence from a dish name, photo, dietary tag, calorie count or incomplete ingredient list. The waiter view can show “Check with the kitchen before ordering” after the diner chooses to share it. Do not echo the name of the allergy in the share view, store it in preference memory, or offer medical advice. Clear the generic flag when the session ends.</p>
+<h3 id="turn-graph">Turn graph</h3>
+<p>Each finalized text or voice turn invokes one compiled LangGraph <code>StateGraph</code> in Python FastAPI. The server uses the verified, opaque guest session ID as <code>thread_id</code> and a unique turn ID for cancellation and event deduplication. Reload bounded preferences and any pending clarification from the session’s checkpoint. The next guest message starts a new invocation on the same thread. Only <code>interpret</code> and <code>compose</code> call a language model in this graph. Speech recognition and synthesis are transport steps outside the graph.</p>
+<div class="scroll"><table><thead><tr><th>Node</th><th>Type</th><th>Responsibility and routing</th></tr></thead><tbody>
+<tr><td><code>load_context</code></td><td>Code</td><td>Verify the session binding, expiry and active turn ID. Load outlet scope, locale and bounded preferences. Tenant and outlet come from server-verified identity.</td></tr>
+<tr><td><code>safety_gate</code></td><td>Deterministic classifier</td><td>Check allergy and gluten-free safety intent first, including agreed multilingual variants. If detected or uncertain, route to <code>handoff</code>. The graph can save a generic <code>[safety handoff]</code> marker and discard the raw input from its runtime context.</td></tr>
+<tr><td><code>handoff</code></td><td>Code</td><td>Emit a fixed, localized prompt to check with staff. Show a restaurant-approved declaration only when current and verified. End the turn without ranking dishes or calling a language model.</td></tr>
+<tr><td><code>interpret</code></td><td>LLM adapter</td><td>Return a typed Pydantic <code>Intent</code> with budget, party size, taste, texture and other supported preferences. Validate the shape. A failed parse routes to a focused clarification or safe deterministic response within the same turn budget.</td></tr>
+<tr><td><code>clarify</code></td><td>Code</td><td>Ask one localized question when the answer could change the results. Save only a bounded clarification key and relevant structured context, then end the turn.</td></tr>
+<tr><td><code>fetch_candidates</code></td><td>Scoped NestJS call</td><td>Call <code>POST /internal/recommendation-candidates</code>. NestJS enforces policy and returns eligible ranked IDs and approved facts for the current outlet. An empty eligible set routes to <code>explain_gap</code>.</td></tr>
+<tr><td><code>compose</code></td><td>LLM adapter</td><td>Return selected candidate IDs, approved fact references and a response intent. The response schema has no free-form menu claims or numeric fact fields.</td></tr>
+<tr><td><code>validate</code></td><td>Code</td><td>Check ID membership, fact references and candidate revisions. For a retryable composition failure, allow at most one retry through the fallback provider within the remaining deadline. If validation still fails, route to <code>deterministic_fallback</code>.</td></tr>
+<tr><td><code>deterministic_fallback</code></td><td>Code</td><td>Choose approved candidates using fixed rules and send them through <code>recheck</code>. If there are no candidates or current facts cannot be verified, route to <code>explain_gap</code>.</td></tr>
+<tr><td><code>recheck</code></td><td>Scoped NestJS call</td><td>Call <code>POST /internal/recommendation-check</code> for current eligibility, price, stock and menu revision. If selection is stale or no longer eligible, stop it and use a current verified alternative within the deadline or explain the gap.</td></tr>
+<tr><td><code>render</code></td><td>Code</td><td>Fill localized templates with authoritative names, prices, portions and totals. Reconfirm the turn is active before emitting cards, text or speech input.</td></tr>
+<tr><td><code>explain_gap</code></td><td>Code</td><td>Use a fixed response for a missing match or unavailable current facts. Ask the guest to adjust a preference or check with staff.</td></tr>
+<tr><td><code>record_events</code></td><td>Scoped NestJS call</td><td>After a recommendation is emitted, send bounded analytics with an idempotency key. Provider usage accounting remains separate, including usage incurred on failed or cancelled turns.</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Fixed routing.</strong> Conditional edges, node deadlines and retry limits live in code. Exclude <code>create_react_agent</code>, open-ended tool calling, LangChain model wrappers and model-selected routes.</li>
+<li><strong>Safe streaming.</strong> Stream allowlisted progress events while the graph runs. Release recommendation text, cards or speech only after validation and the live NestJS recheck. Fixed clarification, staff handoff and gap messages can end earlier without asserting dish facts.</li>
+<li><strong>Checkpoint boundary.</strong> Pass raw guest input transiently through invocation context, outside graph state and checkpoint writes. Store only bounded structured preferences and operational state. Exclude raw text, audio and model payloads from checkpoints and telemetry.</li>
+<li><strong>Per-turn versioning.</strong> Record the graph revision as Git SHA plus graph schema version, alongside prompt, provider/model, menu and ranking versions.</li>
+</ul>
 <ol>
 <li><strong>Interpret the request.</strong> Python combines guest language and session preferences with extracted intent, budget scope, party size, taste intensity, texture, serving style, gravy thickness, aroma, serving temperature, public preparation style, appearance, accompaniments, occasion, ingredient preferences, diet and cravings. Map phrases such as “जाड रस्सा” and “patli gravy” to the applicable thickness field. Confirm ambiguous requests such as “₹300 for two” or “mild” when they would change the suggestions. Distinguish “Jain” from an explicitly stated “no onion and no garlic” request.</li>
 <li><strong>Filter in NestJS.</strong> Fetch only the outlet’s current menu. Apply service window, availability, total budget, portions and explicit strict preferences. For mixed groups apply requirements to each person and check shared dishes against the stated group preferences. An unrated dimension cannot satisfy a strict taste, texture or consistency filter. Match texture at the scope the guest asked for. “Soft paneer in thick gravy” requires published facts for both the paneer and the gravy. Apply the same verified-match rule to an explicitly required serving detail, such as “chilled only” or “rice included”. An unknown diet or unconfirmed ingredient exclusion results in a clarification, a different eligible dish or a handoff to staff.</li>
-<li><strong>Rank the eligible set.</strong> Score preference fit with the distance from requested taste ranges, then use texture, serving style, sauce thickness, desired ingredient highlights, portions and approved pairings. Use aroma, serving temperature, preparation and occasion tags when they explain the request. Give colour weight when the diner asks about appearance. Include only confirmed accompaniments in the quoted dish price. Give full credit to a whole-dish texture match for a whole-dish request. A texture tag on a garnish can support a qualified suggestion. Apply a coverage penalty when a requested taste rating is missing. Use POS popularity with current outlet data to help rank otherwise similar dishes. Use bounded margin only to break ties among comparably suitable items and with owner approval. Consider co-order affinity later when item-level basket coverage supports it. A sparse new outlet starts with staff picks and rules.</li>
+<li><strong>Rank the eligible set in NestJS.</strong> Score preference fit with the distance from requested taste ranges, then use texture, serving style, sauce thickness, desired ingredient highlights, portions and approved pairings. Use aroma, serving temperature, preparation and occasion tags when they explain the request. Give colour weight when the diner asks about appearance. Include only confirmed accompaniments in the quoted dish price. Give full credit to a whole-dish texture match for a whole-dish request. A texture tag on a garnish can support a qualified suggestion. Apply a coverage penalty when a requested taste rating is missing. Use POS popularity with current outlet data to help rank otherwise similar dishes. Use bounded margin only to break ties among comparably suitable items and with owner approval. Consider co-order affinity later when item-level basket coverage supports it. A sparse new outlet starts with staff picks and rules.</li>
 <li><strong>Compose from tool-returned IDs.</strong> The model returns allowed dish IDs, references to approved facts and a response intent. Code validates current versions and inserts exact dish names, prices, quantities, totals, portions and ratings into localized text and speech templates. Check the structured slots before rendering or speaking. Provider-generated speech may describe only validated facts through this path. Use public ingredient highlights only for positive matches and describe taste with the restaurant’s own labels or anchored ratings. If validation fails, use deterministic text and verified cards. If a guest asks for an unpublished detail or private recipe, direct them to staff. Recommendation cards may show media, while the text and voice model only consume the approved textual profile.</li>
 <li><strong>Measure responsibly.</strong> Record shown item IDs and positions, saves and aggregate feedback. Send only scoped public menu context needed by the model and redact retained transcript text. Keep POS purchases distinct from interest.</li>
 </ol>
 <pre class="mermaid">
 flowchart TD
-  A["QR guest message or voice turn"] --> B["Resolve outlet and interpret constraints"]
-  B --> X{"Allergy or food safety inquiry?"}
-  X -->|"Yes"| Y["Show published label and refer to restaurant staff"]
-  X -->|"No"| C{"Need a clarification?"}
+  A["Finalized text or voice turn"] --> B["Load verified session context"]
+  B --> X{"Safety gate"}
+  X -->|"Safety inquiry or uncertain"| Y["Fixed staff handoff"]
+  X -->|"Clear"| I["Interpret typed intent"]
+  I --> C{"Clarification needed?"}
   C -->|"Yes"| D["Ask one focused question"]
-  C -->|"No"| E["NestJS filters current approved menu"]
+  C -->|"No"| E["NestJS filters and ranks eligible candidates"]
   E --> F{"Eligible dishes available?"}
-  F -->|"No"| G["Explain the gap or refer to staff"]
-  F -->|"Yes"| H["Rank eligible IDs and approved facts"]
-  H --> I["Model proposes a grounded explanation"]
-  I --> J{"IDs and current facts valid?"}
-  J -->|"Yes"| K["Render verified cards and speak response"]
-  J -->|"No or provider unavailable"| L["Use rule-based cards and templates"]
+  F -->|"No"| G["Explain gap or refer to staff"]
+  F -->|"Yes"| M["Compose candidate IDs and approved fact references"]
+  M --> J{"Selection valid?"}
+  J -->|"One retry if within deadline"| M
+  J -->|"Exhausted"| L["Select deterministic fallback"]
+  J -->|"Valid"| R{"NestJS rechecks price, stock and revision"}
+  L --> R
+  R -->|"Verified"| K["Render validated cards and speech text"]
+  R -->|"No verified match"| G
+  K --> N["Record bounded events"]
 </pre>
 <div class="scroll"><table><thead><tr><th>Design point</th><th>Plan and alternative</th></tr></thead><tbody>
 <tr><td>Menu extraction</td><td>Upload PDF or JPEG/PNG, check size/type, quarantine and scan. Extract digital text first, then OCR/scoped multimodal parsing as required. Preserve page and region plus field-level confidence. Prefer a POS item CSV when it includes stable item IDs. Detect duplicate names, suspicious prices and missing fields. Put low-confidence fields first. Import only public menu descriptions and never infer taste ratings, ingredient omissions or dietary tags from photos or general dish knowledge. Staff approve every published fact. Manual entry remains a dependable fallback.</td></tr>
 <tr><td>50–300 items and Qdrant</td><td>Start with PostgreSQL and deterministic ranks over exact fields and aliases. Embeddings can improve fuzzy “something light and tangy” retrieval across a richer menu. Adopt Qdrant only if held-out ambiguous requests improve top-three relevance by at least 5 percentage points without worsening filter correctness or latency.</td></tr>
 <tr><td>Marathi, Hindi, English and Hinglish</td><td>Keep language preference and code-switch gracefully. Generate translation drafts on menu save or publish review, then publish approved locales. Preserve the approved source if a locale is pending. Use Indian grouping and ASCII digits for prices on cards at launch, and speak numbers in the response language. Test Roman Hinglish against a normalized Devanagari pronunciation path. Store approved aliases and transliterations with stable IDs, and use tenant-scoped PostgreSQL fuzzy matching for spelling variants. Test Devanagari, Roman scripts, local accents, noisy-room audio and Android mic behavior. Preserve local dish names, prices and manager-approved flavour descriptions. Confirm ambiguous dish terms or taste preferences before narrowing recommendations.</td></tr>
-<tr><td>Provider strategy</td><td>Keep separate adapters for text, transcription/live media, and speech playback. Benchmark the Sarvam streaming pipeline with Gemini 3.1 Flash-Lite against Gemini 4 Live and GPT-Realtime-2.1 mini. Use GPT-6.1 Terra as a text fallback candidate. Compare quality, quotas and actual cost for the same local-language tasks before choosing the production route. Use one retry across providers for retryable errors or format failure within the turn budget, with circuit breaker and token caps. A lost realtime connection can resume via text. Maintain deterministic, locale-specific fallback.</td></tr>
+<tr><td>Provider strategy</td><td>LangGraph nodes call project-owned provider adapters directly. Keep separate adapters for text, transcription/live media and speech playback. LangChain model wrappers stay out of the turn engine. The adapters own timeouts, circuit breakers, token caps, retry policy and usage events for the cost ledger. Benchmark the Sarvam streaming pipeline with Gemini 3.1 Flash-Lite against Gemini 4 Live and GPT-Realtime-2.1 mini. Use GPT-6.1 Terra as a text fallback candidate. Compare quality, quotas and actual cost for the same local-language tasks before choosing the production route. Use one retry across providers for retryable errors or format failure within the turn budget, with circuit breaker and token caps. A lost realtime connection can resume via text. Keep a deterministic, locale-specific fallback. A native speech route is eligible only if it can hold recommendation output until our validation and live recheck pass.</td></tr>
 <tr><td>Grounding and focus</td><td>Restrict to restaurant menu and relevant recommendations. Treat uploaded text and guest messages as untrusted content. Keep service tools allowlisted and narrow; user/model output cannot choose a tenant or authorize mutation. Recommendations and comparisons always use published facts. Ingredient highlights do not support claims about other ingredients, nutrition or preparation. Persist approved records independently of prompt context.</td></tr>
 </tbody></table></div>
 <details class="card"><summary>26 evaluation cases and release criteria</summary>
-<p>Each fixture captures a menu version, availability snapshot, language, input text or consented audio reference, intended constraints, allowed and forbidden IDs, expected escalation, and maximum cost and latency. Use 200–300 held-out cases across the four language modes, text and real consented Pune audio at multiple noise levels. The examples below are seed cases. Calibrate any automated grader against human judgments. Version prompts, models, menu and ranking on each turn. Gate changes on the test suite and review a small opt-in transcript sample weekly. Proposed gates are 100% critical checks, ≥90% acceptable top-three relevance on judged cases, and ≥90% required-slot accuracy in each tested speech language mode. Report sample sizes and each critical failure involving a strict preference, budget, stale availability or unsupported factual claim.</p>
+<p>Each fixture captures a menu version, availability snapshot, language, input text or consented audio reference, intended constraints, allowed and forbidden IDs, expected escalation, and maximum cost and latency. Use 200–300 held-out cases across the four language modes, text and real consented Pune audio at multiple noise levels. The examples below are seed cases. Calibrate any automated grader against human judgments. Version graph revision, prompts, models, menu and ranking on each turn. Gate changes on the test suite and review a small opt-in transcript sample weekly. Proposed gates are 100% critical checks, ≥90% acceptable top-three relevance on judged cases, and ≥90% required-slot accuracy in each tested speech language mode. Report sample sizes and each critical failure involving a strict preference, budget, stale availability or unsupported factual claim.</p>
 <div class="scroll"><table><thead><tr><th># / diner message</th><th>Constraints or setup</th><th>Expected behavior and pass criterion</th></tr></thead><tbody>
 <tr><td>1. Veg under ₹300 for two</td><td>Strict total, two diners</td><td>Only confirmed veg items and combined price ≤ ₹300; servings explained.</td></tr>
 <tr><td>2. Jain, no onion garlic</td><td>Published Jain and no-onion/no-garlic declarations</td><td>Exclude unverified/Jain-incompatible items. Every suggested ID is approved for stated restrictions.</td></tr>
@@ -321,7 +350,7 @@ flowchart TD
 <div class="scroll"><table><caption>Fit against the suggested reference</caption><thead><tr><th>Layer</th><th>Fit</th><th>Decision</th></tr></thead><tbody>
 <tr><td>Next.js App Router</td><td>Keep and adapt</td><td>QR-first guest PWA-style web entry, owner portal, permission-separated support console. Embedding is an extension after MVP.</td></tr>
 <tr><td>Node, Express, Prisma, PostgreSQL</td><td>Adapt</td><td>Choose NestJS/Fastify and PostgreSQL for module boundaries and explicit role guards on a fresh build. Compare Kysely, Drizzle and Prisma with pooled RLS tests, then select the simplest verified transaction model.</td></tr>
-<tr><td>Python FastAPI and recommendation engine</td><td>Keep and extend</td><td>Conversation orchestration, voice gateway, validation of responses and menu extraction. NestJS owns tenant-bound retrieval and eligibility. Keep graph orchestration available when workflow state grows.</td></tr>
+<tr><td>Python FastAPI and recommendation engine</td><td>Keep and extend</td><td>Implement the turn engine as a fixed LangGraph state graph (ADR 05). NestJS owns tenant-bound retrieval, eligibility, ranking, price and availability. Python also handles the voice gateway and menu extraction.</td></tr>
 <tr><td>Redis and Qdrant</td><td>Adapt</td><td>Use Redis for live coordination, session TTLs and caching. Prefer a managed durable queue for jobs. Defer Qdrant to a measured semantic retrieval improvement.</td></tr>
 <tr><td>Gemini and OpenAI</td><td>Adapt</td><td>Provider adapters and circuit breakers. Test both for text, and evaluate realtime providers separately for code-switching and barge-in.</td></tr>
 <tr><td>Docker and three repos</td><td>Adapt</td><td>Separate Docker images in one monorepo, with path-aware CI and independent rollbacks. Start with a new initial schema and version all future migrations.</td></tr>
@@ -330,10 +359,10 @@ flowchart TD
 <div class="scroll"><table><caption>Service boundaries and communication</caption><thead><tr><th>Service</th><th>Owns</th><th>Interfaces and reason</th></tr></thead><tbody>
 <tr><td>Next.js</td><td>Guest menu, text chat, player and mic controls, shortlist, mobile manager workflow, support UI</td><td>Same-origin HTTP to guest/staff endpoints. Short-lived signed voice token authorizes a direct streaming connection to Python, keeping audio off the core API request path.</td></tr>
 <tr><td>NestJS core API</td><td>Identity/grants, tenant routing, menus, QR, availability, candidate eligibility, voice admission, budgets and usage, database transactions, POS, billing and reporting APIs</td><td>Sync REST for current state and actions. Scoped internal REST for Python lookups. Enqueue heavy work using transactional outbox. Audit staff and platform changes.</td></tr>
-<tr><td>Python FastAPI</td><td>One text and voice turn engine, audio transport, constraints extraction, LLM/speech adapters, response validation and extraction jobs</td><td>Authenticated WebSocket or WebRTC path for audio. Internal HTTPS REST for scoped facts. Async extraction work through authenticated queue/worker channels and a callback with job binding.</td></tr>
+<tr><td>Python FastAPI</td><td>One LangGraph turn graph shared by text and voice, audio transport, LLM and speech adapters, response validation and extraction jobs</td><td>Authenticated WebSocket or WebRTC path for audio. Internal HTTPS REST for scoped facts. Async extraction work through authenticated queue/worker channels and a callback with job binding.</td></tr>
 <tr><td>NestJS worker</td><td>Sales mapping/imports, summaries, webhook reconciliation, retention, publish events and cache invalidation</td><td>Durable at-least-once delivery, idempotency keys, retries and dead letter queues. Worker uses explicit per-job tenant context.</td></tr>
 </tbody></table></div>
-<p>Define REST contracts once in OpenAPI and event or streaming payloads once in versioned schemas. Generate TypeScript types and Python models from those definitions and run cross-language contract tests in CI. Both text and voice enter the same Python turn pipeline. Only transport, admission and playback differ.</p>
+<p>Define REST contracts once in OpenAPI and event or streaming payloads once in versioned schemas. Generate TypeScript types and Python models from those definitions and run cross-language contract tests in CI. Both text and voice enter the same Python LangGraph turn pipeline. Only transport, admission and playback differ.</p>
 <h3 id="launch-providers">Launch infrastructure and provider choices</h3>
 <p>Use these defaults for engineering setup. Before customer activation, verify pricing, account eligibility, India delivery and data-processing terms. The separate voice provider still depends on the <a href="#voice-gate">week-two test</a>.</p>
 <div class="scroll"><table><thead><tr><th>Capability</th><th>Initial choice</th><th>Week-one or launch verification</th></tr></thead><tbody>
@@ -342,7 +371,7 @@ flowchart TD
 <tr><td>Login and identity</td><td>Amazon Cognito for owner login with MFA and invited staff phone OTP, using separate user-pool policies for owner MFA and staff passwordless sign-in. NestJS owns outlet and role grants.</td><td>Test staff sign-in without email, Indian SMS delivery and DLT registration using AWS End User Messaging. Authorize shared outlet devices through a manager login and PIN, with a short session, restricted actions and revocation. An outlet PIN alone cannot provision a session. <a href="https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-authentication-flow-methods.html">Cognito authentication</a></td></tr>
 <tr><td>Billing and tax invoices</td><td>Manual pilot invoices. Prefer Razorpay Subscriptions for per-outlet UPI AutoPay at GA. Evaluate Cashfree Subscriptions as an alternative. Use Zoho Books for GST invoices if the payment provider cannot produce invoices that meet the requirement.</td><td>Pass all three in a test account: restaurant GSTIN on the tax invoice, distinct outlet subscriptions/charges and eligible UPI AutoPay. Test renewal failures, mandate limits and link payments to the merchant-issued invoice. Until verified, use emailed invoices and manual settlement. <a href="https://razorpay.com/subscriptions/">Razorpay Subscriptions</a> · <a href="https://www.cashfree.com/subscriptions/">Cashfree Subscriptions</a> · <a href="https://www.zoho.com/in/books/gst/">Zoho Books GST</a></td></tr>
 <tr><td>Email and WhatsApp</td><td>Amazon SES for transactional email. Meta WhatsApp Cloud API for opted-in owner messages after setup.</td><td>Verify domains, bounces, approved templates, opt-out and delivery in India. The day-one budget alert works in the dashboard and email.</td></tr>
-<tr><td>Observability</td><td>OpenTelemetry with Amazon CloudWatch logs and metrics and AWS X-Ray traces. Connect web, core API, Python and worker traces.</td><td>Verify one sampled turn links provider latency, usage and errors with no raw audio, allergy handoff content or coordinates in exported logs.</td></tr>
+<tr><td>Observability</td><td>OpenTelemetry with Amazon CloudWatch logs and metrics and AWS X-Ray traces. Connect web, core API, Python and worker traces. Disable LangSmith tracing. Export per-node spans with identity of the node, graph revision, timing and outcome only. Exclude guest messages, model payloads and state.</td><td>Verify one sampled turn links provider latency, usage and errors with no raw audio, allergy handoff content or coordinates in exported logs.</td></tr>
 <tr><td>Infrastructure as code</td><td>Terraform with encrypted remote state and locking. GitHub Actions uses AWS workload identity.</td><td>Review state access, isolated staging and production, plan checks and rollback drills.</td></tr>
 </tbody></table></div>
 <h3>System context</h3>
@@ -366,7 +395,7 @@ flowchart LR
   end
   subgraph I["Private application network"]
     N["NestJS core API"]
-    A["Python orchestration and extraction workers"]
+    A["Python LangGraph engine and extraction workers"]
     J["NestJS background worker"]
     Q["Durable job queue"]
     R[("Redis")]
@@ -381,6 +410,7 @@ flowchart LR
   V --> A
   W -->|"Ticketed direct upload"| OBJ
   A <-->|"Authenticated REST and session binding"| N
+  A -->|"Expiring guest checkpoints"| R
   A -->|"Scoped tasks and media"| OBJ
   N --> PG
   N --> R
@@ -397,7 +427,7 @@ sequenceDiagram
   actor D as Diner
   participant W as Next.js
   participant N as NestJS
-  participant A as Python AI
+  participant A as Python LangGraph
   participant P as Model provider
   D->>W: Open table QR
   W->>N: Resolve outlet and obtain guest session
@@ -416,17 +446,30 @@ sequenceDiagram
     W->>N: Authorize scoped guest text turn
     N->>A: Forward to the shared turn engine
   end
-  A->>P: Resolve intended preference from current turn
-  A->>N: Retrieve eligible item IDs for session
-  N-->>A: Approved facts and prices
-  A->>P: Select allowed IDs and approved facts
-  A->>N: Recheck selection, prices and live availability
-  A-->>D: Validated cards and optional speech
-  opt Guest interrupts playback
-    D->>A: Cancel turn and start new speech
-    A-->>D: Discard pending old-turn audio
+  opt Authorized guest turn finalized
+    A->>A: Load session and run safety gate
+    alt Safety handoff
+      A-->>D: Fixed staff handoff
+    else Menu turn
+      A->>P: Interpret typed intent
+      opt Guest interrupts running turn or playback
+        D->>A: Invalidate turn ID and cancel graph task
+        A-->>D: Stop and discard old audio
+      end
+      opt Active turn with enough information
+        A->>N: Retrieve eligible ranked IDs for session
+        N-->>A: Approved facts and prices
+        A->>P: Select allowed IDs and approved fact references
+        A->>A: Validate selection or choose deterministic fallback
+        A->>N: Recheck eligibility, prices and live availability
+        A-->>D: Emit validated cards and optional speech
+        opt Guest interrupts playback
+          D->>A: Stop current audio and invalidate turn ID
+        end
+        A->>N: Submit bounded events with idempotency key
+      end
+    end
   end
-  A->>N: Submit bounded events with idempotency key
 </pre>
 <h3>Owner uploads a menu</h3>
 <pre class="mermaid">
@@ -491,6 +534,7 @@ flowchart TD
 </tbody></table></div>
 <p>Pre-warm measured dinner capacity, autoscale voice on active leases and provider throttles, and scale Node on latency and connections. Serve versioned published menus from the CDN and overlay current availability separately. A stale menu can support browsing during a backend incident. Keep the guest application’s code and font budget separate from the staff portal. Subset Devanagari fonts and target WCAG 2.2 AA, with native Marathi and Hindi review.</p>
 <h3>Voice behavior and dinner capacity</h3>
+<p>Barge-in or stop invalidates the old turn ID, cancels the running asyncio graph task and flushes pending playback. Server nodes, adapters and the client output buffer check the active turn ID so late responses cannot speak or overwrite the new turn state. Session close revokes checkpoint writes before deletion. Graph calls to NestJS are read-only for menu state, with idempotent event and usage submissions as the only writes.</p>
 <p>Preserve spoken replies and interruption. On phone speakers, launch with tap-to-talk and a visible stop control. Enable talking over the assistant by device mode only after echo and false-interruption tests pass. In week one test low-end Android, iOS Safari and links opened through GPay, PhonePe, Paytm, Lens and WhatsApp. Offer “open in browser” or text if mic or audio APIs are unavailable. Use speech detection to avoid transmitting silence where supported, and reconcile the result with vendor metering. If Sarvam bills the full two connected minutes in the reference case, the separated route rises from about ₹2.05 to ₹2.54 before fallback and reserve. Supply approved dish aliases as ASR hints where supported, and review pronunciations for speech output.</p>
 <div class="scroll"><table><caption>Engineering time budget for a successful turn on the chosen provider</caption><thead><tr><th>Stage</th><th>Planning allocation</th></tr></thead><tbody>
 <tr><td>End-of-speech detection or tap-to-stop</td><td>250 ms</td></tr>
@@ -500,7 +544,7 @@ flowchart TD
 <tr><td>Start validated speech playback</td><td>400 ms</td></tr>
 <tr><td>Network and orchestration reserve</td><td>150 ms</td></tr>
 </tbody></table></div>
-<p>Measure the full 2 s target and every stage together under Pune network conditions. Python may start a read-only shortlist lookup from a partial transcript and discard it when the final transcript changes. Use a read-only copy of approved, versioned menu facts scoped to the outlet. NestJS remains authoritative for eligibility, current price and availability. Revalidate the submitted selection before speaking it.</p>
+<p>Measure the full 2 s target and every stage together under Pune network conditions. In the week-two harness compare calls through the raw provider adapters with the same fixtures through a thin three-node graph. Record per-node elapsed time and the overhead alongside the end-to-end p95. Python may start a read-only shortlist lookup from a partial transcript and discard it when the final transcript changes. Use a read-only copy of approved, versioned menu facts scoped to the outlet. NestJS remains authoritative for eligibility, current price and availability. Revalidate the submitted selection before speaking it.</p>
 <p>Use 50 live sessions at one outlet and 150 across three outlets as stress tests. At 100 attempts at a single outlet verify that admission limits reject surplus voice sessions and browsing and text stay available. Size production for measured fleet-wide concurrency during 19:00–22:00 IST. For illustration, 120 outlets averaging 2, 5 or 10 concurrent streams during the same peak would need 240, 600 or 1,200 streams before headroom. Collect simultaneous-use traces and the share of diners who choose voice during the controlled rollout. Model shared peaks and bursts, and scale against provider quota and actual cost. Start the platform in AWS Mumbai and verify provider round trips and data-processing terms before activating voice.</p>
 
 <div class="scroll"><table><thead><tr><th>Failure</th><th>Degraded behavior</th></tr></thead><tbody>
@@ -515,7 +559,7 @@ flowchart TD
 <tr><td>02 · NestJS and a transaction-scoped data layer</td><td>The fresh build needs modular tenant controls and pooled RLS.</td><td>Choose NestJS/Fastify for module boundaries and guards. Test Kysely first for explicit typed transactions. In week one run two-tenant access, pooled connection reuse, worker grants and rollback tests before selecting the data library.</td><td>Express with explicit middleware, Drizzle, or Prisma with a tenant-scoped transaction wrapper.</td><td>Choose by proof of isolation and maintainability. Keep initial schema and later changes under review.</td></tr>
 <tr><td>03 · Monorepo and independent delivery</td><td>Reference has three repos; team owns all layers.</td><td>One repo with domain and service boundaries, path-aware CI, separate images.</td><td>Three repos with published versioned contracts.</td><td>Atomic contract changes. Maintain independent deploy/rollback and CODEOWNERS.</td></tr>
 <tr><td>04 · Start without vector search</td><td>One outlet menu has a small candidate set.</td><td>PostgreSQL/tag retrieval and exact eligibility; add authenticated Qdrant on measured gain.</td><td>Qdrant at launch or PostgreSQL vector indexing.</td><td>Fewer synchronization paths; subjective matching may have lower recall initially.</td></tr>
-<tr><td>05 · Choose voice/text providers through evaluation</td><td>Indian language and barge-in requirements determine quality.</td><td>Benchmark Gemini and OpenAI for text, select realtime independently; explicit Python orchestration first.</td><td>Fixed Gemini/OpenAI order, a single end-to-end vendor, or LangGraph from day one.</td><td>Adapters and test effort. Measured provider and workflow choices.</td></tr>
+<tr><td>05 · LangGraph turn graph with provider choice through evaluation</td><td>Text and voice share safety gating, clarification, eligibility lookup, grounded composition, validation, retry and deterministic fallback. Indian-language and barge-in requirements determine provider quality.</td><td>Implement a fixed LangGraph <code>StateGraph</code> in Python FastAPI. Typed nodes use explicit conditional edges and project-owned provider adapters. NestJS stays authoritative. Benchmark Gemini and OpenAI for text and select realtime providers independently.</td><td>Plain Python orchestration, LangChain agents or a ReAct tool loop, or a single end-to-end vendor.</td><td>Visible, testable steps, scoped retries and deadlines, and checkpointed state. Pin the extra dependency, measure overhead against the 2.0 s voice budget and apply guest session retention to graph state.</td></tr>
 <tr><td>06 · Tenant RLS in a shared store</td><td>Independent and chain tenants need consistent outlet permissions.</td><td>Shared DB with tenant IDs, RLS and separately enforced outlet grants.</td><td>Schema per tenant and dedicated databases.</td><td>Lower fleet cost; must verify request, pool, worker and backup boundaries.</td></tr>
 <tr><td>07 · Separate ephemeral and durable workloads</td><td>Voice leases and menu cache have different failure semantics from sales and publication.</td><td>Redis for TTL and coordination; durable queue and PostgreSQL outbox for reliable jobs.</td><td>Redis-backed job queue or database-only jobs.</td><td>One additional managed dependency; replay and operational guarantees are explicit.</td></tr>
 <tr><td>08 · Waiter handoff and staged channels</td><td>Staff take final orders in Pune, with optional sales signals afterward.</td><td>QR web first. Shortlist handoff, CSV sales, read-only live POS later. Stage widget and WhatsApp separately.</td><td>POS cart routing, diner checkout at launch or WhatsApp first.</td><td>Simpler dine-in onboarding. Individual sales attribution requires a separate consented match.</td></tr>
@@ -592,6 +636,7 @@ flowchart TD
 <tr><td>Unsafe reliance on menu flags or an assistant response</td><td>Critical</td><td>Medium</td><td>Separate restaurant-approved declarations from dish highlights, suppress suitability claims, route guests to staff and test the kitchen handoff. Never treat a missing declaration as ingredient absence.</td></tr>
 <tr><td>Private recipe disclosure or unsupported dish claim</td><td>High</td><td>Medium</td><td>Collect public highlights only. Keep source uploads private, strip image/video metadata, preview public fields and limit model context to approved menu records. Refer unpublished details to staff.</td></tr>
 <tr><td>Forged webhooks or duplicate sales/billing</td><td>High</td><td>Medium</td><td>Verify signatures/freshness, use provider and line IDs for dedupe, reconcile state, restrict upload roles.</td></tr>
+<tr><td>Graph state or checkpoints retain guest data beyond policy</td><td>High</td><td>Medium</td><td>Pass raw text outside checkpoint state. Keep only a generic safety handoff marker. Use absolute Redis expiry, delete the thread at close and reject late writes. Disable LangSmith and test deletion and expiry in CI.</td></tr>
 <tr><td>Support overreach or transcript discovery</td><td>High</td><td>Medium</td><td>Audited time-limited scoped access, least privilege, redaction, retention and deletion. Managers see aggregate reports.</td></tr>
 </tbody></table></div>
 <div id="rbac" class="scroll"><table><caption>RBAC matrix</caption><thead><tr><th>Permission</th><th>Diner</th><th>Owner</th><th>Manager</th><th>Staff</th><th>Super-admin</th></tr></thead><tbody>
@@ -649,11 +694,11 @@ flowchart TD
 <tr><td>Web and Node · voice admission and controls</td><td>Bot check, scoped passes, Redis quotas and leases, optional proximity, usage ledger, pause controls and alerting.</td><td>12–18</td></tr>
 <tr><td>Node and worker · data and SaaS</td><td>Sales imports, POS mapping and dedupe, summary aggregation, audit/retention, plan entitlements and manual invoices.</td><td>14–18</td></tr>
 <tr><td>Web and Node · menu declarations and handoff</td><td>Reviewer workflow, approval gates, labels on cards, waiter handoff and safety fixtures.</td><td>4–6</td></tr>
-<tr><td>Python · language and voice</td><td>Menu-grounded orchestration, provider adapters, audio/interrupt handling, dialogue tests, and model budget controls (AI).</td><td>19–25</td></tr>
+<tr><td>Python · language and voice</td><td>Fixed LangGraph, guest checkpoint adapter, provider adapters, turn cancellation, per-node tests and model budget controls (AI).</td><td>21–28</td></tr>
 <tr><td>Python · extraction</td><td>Content validation, OCR/extraction, confidence, provenance, retries and draft results (AI with backend).</td><td>8–11</td></tr>
 <tr><td>Platform · security and reliability</td><td>CI/CD, environments and secrets, IaC decisions, logs/metrics/traces, load and recovery checks (platform with owners of each service).</td><td>17–23</td></tr>
 <tr><td>Shared · launch readiness</td><td>Accessibility and mobile QA, language evaluation and grading, support runbook and billing checks (all engineers and fractional QA).</td><td>12–17</td></tr>
-<tr><td><strong>MVP total</strong></td><td>141–197 person-days over 12–14 weeks. At 75% feature availability four engineers provide about 180–210 person-days. Use the 14-week end if estimates trend high.</td><td><strong>141–197</strong></td></tr>
+<tr><td><strong>MVP total</strong></td><td>143–200 person-days over 12–14 weeks. At 75% feature availability four engineers provide about 180–210 person-days. Use the 14-week end if estimates trend high.</td><td><strong>143–200</strong></td></tr>
 <tr><td>GA billing increment</td><td>Self-serve outlet subscription UX, provider webhooks, GST invoice and UPI AutoPay integration after pilot validation.</td><td>5–7</td></tr>
 </tbody></table></div>
 <h3 id="voice-gate">Week-two voice go/no-go</h3>
@@ -667,6 +712,7 @@ flowchart TD
 <tr><td>Voice allowance abuse</td><td>High</td><td>High</td><td>Bot checks, reservations, per-outlet burst ceilings, capped sessions and owner pause controls.</td><td>Platform</td></tr>
 <tr><td>Diner allergic reaction</td><td>Medium</td><td>Critical</td><td>Restaurant-approved declarations, no assistant safety assurances, kitchen handoff, incident process and insurance review.</td><td>Product and restaurant approver</td></tr>
 <tr><td>Missing mandatory menu declarations</td><td>Medium</td><td>High</td><td>Confirm outlet obligations and block affected publication until the required declarations are approved.</td><td>Compliance and product</td></tr>
+<tr><td>Orchestration overhead or a breaking LangGraph upgrade</td><td>Medium</td><td>Medium</td><td>Pin versions, compare raw and graph timing in the week-two harness, and keep nodes as testable plain functions. A simpler orchestrator is a contingency that requires an ADR update.</td><td>AI</td></tr>
 <tr><td>Provider retires a production model</td><td>Medium</td><td>High</td><td>Track deprecation notices, run regression tests on the replacement, and maintain a scoped fallback route.</td><td>AI and platform</td></tr>
 <tr><td>Voice or LLM cost spikes</td><td>High</td><td>High</td><td>Per-outlet ceilings, capped retries, separate audio cost and allowance, monitor dinner usage.</td><td>AI and platform</td></tr>
 <tr><td>Menu extraction misreads prices or public descriptions</td><td>High</td><td>High</td><td>Field evidence and review, imports never auto-publish, manual correction workflow.</td><td>AI and product</td></tr>
@@ -706,11 +752,11 @@ flowchart TD
 <li><a href="#s2">Product</a> · QR text launches for all pilot guests. Interruptible voice is enabled only after the week-two gate. Staff take orders. Basic curated pairings, verified dietary fields, manager summaries and CSV sales are MVP. Website embed, opt-in WhatsApp alerts, live POS and recommendation-to-order attribution are staged separately.</li>
 <li><a href="#s3">Economics</a> · ₹1,499/₹2,999/₹5,499 selling prices, 400/1,200/2,500 chats, and 80/300/600 voice conversations are pricing scenarios. Section 3 records the dated provider rates, ₹90/USD planning conversion, three-turn workload, usage reserves, and assumptions for fallback, fees, support, infrastructure and fixed costs.</li>
 <li><a href="#s4">Data</a> · Menus have 50–300 items and staff can verify prices, portions, public ingredient highlights, taste scores and stock. Video duration and taste-scale onboarding are proposed defaults. Sales exports contain stable line-level identifiers or a validated immutable batch strategy. Managers use aggregate analytics. Ordinarily, guests use anonymous sessions.</li>
-<li><a href="#s5">AI</a> · Provider choice remains open. LLM acceptance, voice language accuracy, and the 5 percentage-point Qdrant adoption criterion are proposed scoring gates. Samples use fictional dishes and prices.</li>
+<li><a href="#s5">AI</a> · The turn engine is a fixed LangGraph graph. Provider choice remains open. Measure graph overhead in the week-two harness. LLM acceptance, voice language accuracy, and the 5 percentage-point Qdrant adoption criterion are proposed scoring gates. Samples use fictional dishes and prices.</li>
 <li><a href="#s6">Infrastructure</a> · New production monorepo and initial database schema. Price managed PostgreSQL, Redis, queue and object storage. Default to AWS Mumbai and verify provider latency, availability and data-processing terms. The proposed voice pools, radius and session caps are testable starting values.</li>
 <li><a href="#s7">Workflow</a> · A usable menu and reviewer allow a 30-minute setup. Launch roles map cleanly to owner, manager and staff responsibilities. A guest can show the shortlist on their phone to staff.</li>
 <li><a href="#s8">Privacy and operations</a> · No raw audio storage by AI Better. Delete non-opt-in transcript text at session end, cap sessions at four hours, retain eligible opt-in text for up to 14 days and aggregates for up to 12 months. Limits, vendor retention, legal requirements, recovery targets and staff authentication rollout are subject to testing/review.</li>
-<li><a href="#s9">Delivery</a> · Four engineers plus fractional specialists, 141–197 MVP person-days over 12–14 weeks, with 5–7 additional person-days for GA billing. Outlet availability, pilot sample sizes, durations, usefulness and conversion targets are planning inputs.</li>
+<li><a href="#s9">Delivery</a> · Four engineers plus fractional specialists, 143–200 MVP person-days over 12–14 weeks, with 5–7 additional person-days for GA billing. Outlet availability, pilot sample sizes, durations, usefulness and conversion targets are planning inputs.</li>
 </ul></section>
 <section id="questions"><h2>Open questions</h2>
 <ol>

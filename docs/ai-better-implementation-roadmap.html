@@ -88,7 +88,7 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <summary><span class="num">01</span>Repository, contracts and CI</summary>
 <div class="body"><p class="meta"><span><strong>Leads:</strong> Platform + web + API</span><span><strong>Uses:</strong> Start here</span><a href="ai-better-plan.html#s6">Architecture reference</a></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Create the fresh monorepo for Next.js, NestJS, Python FastAPI and a worker. Set up pinned tooling, repeatable local dependencies, protected PR checks, a shared OpenAPI/stream-event contract workflow and separate development credentials. Keep feature flags off by default.</p></div>
+<div class="step"><h3>Code</h3><p>Create the fresh monorepo for Next.js, NestJS, Python FastAPI and a worker. Set up pinned tooling, repeatable local dependencies, protected PR checks, a shared OpenAPI/stream-event contract workflow and separate development credentials. Keep feature flags off by default. Use the scoped <a href="../services/ai/AGENTS.md">AI service guidance</a> for the fixed LangGraph <code>StateGraph</code>, pinned dependencies, project-owned provider adapters and disabled LangSmith.</p></div>
 <div class="step"><h3>Review</h3><p>Review service boundaries, secret handling, deployment ownership and the test commands a new developer will run. Keep generated contract types reproducible.</p></div>
 <div class="step"><h3>Test</h3><p>From a clean checkout, run all builds, smoke requests and an API schema generation check. Confirm a deliberately incompatible API change fails CI and sample credentials stay out of the repository.</p></div>
 </div>
@@ -99,11 +99,11 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <summary><span class="num">02</span>Week-two voice feasibility and provider gate</summary>
 <div class="body"><p class="meta"><span><strong>Leads:</strong> AI + frontend + QA</span><span><strong>Uses:</strong> 01</span><a href="ai-better-plan.html#voice-gate">Architecture reference</a></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Build a gated test harness with a fixed public-menu fixture and consented Pune audio. Compare Sarvam → Gemini → Sarvam with the shortlisted native voice options. Measure interruption on phone speakers and headphones, slow networks and in-app browsers. Include fixture-only manual prompts if the menu backend is still pending.</p></div>
+<div class="step"><h3>Code</h3><p>Build a gated test harness with a fixed public-menu fixture and consented Pune audio. Compare Sarvam → Gemini → Sarvam with eligible native voice options. Time the raw provider adapters and the same fixture through a three-node LangGraph skeleton using the version slated for Phase 13. Measure interruption on phone speakers and headphones, slow networks and in-app browsers. Include fixture-only manual prompts if the menu backend is still pending.</p></div>
 <div class="step"><h3>Review</h3><p>Review the sample mix, transcript handling, device coverage, provider metering, measurement boundaries and the proposed primary and fallback routes.</p></div>
-<div class="step"><h3>Test</h3><p>Score at least 60 distinct Marathi requests, 50 trials without an intended interruption and 100 representative turns. Require at least 90% Marathi required-slot accuracy, at most 5% false stops and p95 ≤ 2.0 s from end of turn to usable audio. Count timeouts as misses.</p></div>
+<div class="step"><h3>Test</h3><p>Score at least 60 distinct Marathi requests, 50 trials without an intended interruption and 100 representative turns. Require at least 90% Marathi required-slot accuracy, at most 5% false stops and p95 ≤ 2.0 s from end of turn to usable audio. Count timeouts as misses. Report paired graph overhead, per-node timing and end-to-end p95 with the graph included.</p></div>
 </div>
-<p class="gate"><strong>Pass to move on</strong>Record Pass or Text-first by the end of week two. A failed or unverified threshold keeps customer voice off and puts the remedy into the voice phase. The text path can proceed after the decision is recorded.</p>
+<p class="gate"><strong>Pass to move on</strong>Record Pass or Text-first by the end of week two. A failed or unverified threshold keeps customer voice off and puts the remedy into the voice phase. The text path can proceed after the decision is recorded. Keep the benchmark fixture scoped to this phase.</p>
 </div>
 </details>
 <details class="phase" id="phase-03">
@@ -156,7 +156,7 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <summary><span class="num">07</span>Menu import and extraction</summary>
 <div class="body"><p class="meta"><span><strong>Leads:</strong> AI + worker + staff web</span><span><strong>Uses:</strong> 04–06</span><a href="ai-better-plan.html#s5">Architecture reference</a></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Build SQS import processing with durable job states. Prefer a valid item CSV with stable POS IDs; support digital PDF and photo OCR where needed. Generate draft fields with source pointers, confidence and row-level errors.</p></div>
+<div class="step"><h3>Code</h3><p>Build SQS import processing with durable job states. Prefer a valid item CSV with stable POS IDs; support digital PDF and photo OCR where needed. Generate draft fields with source pointers, confidence and row-level errors. Keep extraction on the durable SQS job path. A separate extraction graph can be evaluated later if job-level resume becomes valuable.</p></div>
 <div class="step"><h3>Review</h3><p>Review retry semantics, tenant-safe file handling, staff correction UX and provenance. Extract suggestions only from supplied sources; keep missing taste, declarations and recipe facts unknown.</p></div>
 <div class="step"><h3>Test</h3><p>Import a valid CSV, digital PDF and blurry photo; test malformed rows, duplicate IDs, a worker retry and a replacement import. Confirm none publishes and a reviewer can correct uncertain fields.</p></div>
 </div>
@@ -202,11 +202,11 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <summary><span class="num">11</span>Guest session, privacy and text shell</summary>
 <div class="body"><p class="meta"><span><strong>Leads:</strong> Guest web + backend</span><span><strong>Uses:</strong> 03, 09</span><a href="ai-better-plan.html#s8">Architecture reference</a></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Create anonymous outlet-scoped sessions, guest notice and entry into text chat. Wire rate limits, opt-in, expiry, deletion and telemetry that keeps sensitive content out of logs. Keep the actual AI response route inactive until its safety checks pass.</p></div>
+<div class="step"><h3>Code</h3><p>Create anonymous outlet-scoped sessions, guest notice and entry into text chat. Wire rate limits, opt-in, expiry and deletion around the server-bound graph thread. Check Redis compatibility and absolute four-hour checkpoint expiry before adopting a saver. Keep raw text out of checkpoint fields and telemetry. Keep the actual AI response route inactive until its safety checks pass.</p></div>
 <div class="step"><h3>Review</h3><p>Review text and voice-admission separation, session binding, first-party privacy notice, graceful throttling and the permissions for approved transcript review.</p></div>
-<div class="step"><h3>Test</h3><p>Test location-free text access, expired sessions, attempts to read another session, closing without consent, four-hour expiry and redacted opt-in deletion. Verify the menu still loads when chat is throttled.</p></div>
+<div class="step"><h3>Test</h3><p>Test location-free text access, expired sessions, attempts to read another session, closing without consent, absolute four-hour expiry across reads and writes, Redis thread deletion including pending writes, rejection of late writes, and redacted opt-in deletion. Verify the menu still loads when chat is throttled.</p></div>
 </div>
-<p class="gate"><strong>Pass to move on</strong>Session state is isolated and non-opted-in content is cleared at close or expiry. The mobile shell can display a safe text fallback.</p>
+<p class="gate"><strong>Pass to move on</strong>Session and graph state are isolated. Thread close or expiry removes checkpoints and non-opted-in content. The mobile shell can display a safe text fallback.</p>
 </div>
 </details>
 <details class="phase" id="phase-12">
@@ -222,11 +222,11 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 </details>
 <details class="phase" id="phase-13">
 <summary><span class="num">13</span>Grounded multilingual text conversation</summary>
-<div class="body"><p class="meta"><span><strong>Leads:</strong> AI + backend + guest web</span><span><strong>Uses:</strong> 11–12</span><a href="ai-better-plan.html#s5">Architecture reference</a></p>
+<div class="body"><p class="meta"><span><strong>Leads:</strong> AI + backend + guest web</span><span><strong>Uses:</strong> 11–12</span><a href="ai-better-plan.html#turn-graph">Architecture reference</a></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Build the shared Python turn engine with Gemini text, tested fallback, constrained fact references and deterministic formatting. Gate allergy and gluten-free safety questions before recommendation generation, then refer to staff. Add approved locale names, aliases, excerpts and natural but grounded responses.</p></div>
-<div class="step"><h3>Review</h3><p>Review menu grounding, safety-handoff behavior, separation of provider and core authority, untrusted input handling and the amount of context sent to models.</p></div>
-<div class="step"><h3>Test</h3><p>Run the initial seed cases and multilingual held-out fixtures; exercise vendor failure, unapproved dish IDs, stale versions and a guest mentioning peanuts or asking if an item is gluten-free. Verify the assistant gives no safety assurance.</p></div>
+<div class="step"><h3>Code</h3><p>Build the fixed LangGraph <code>StateGraph</code> with typed nodes, direct provider adapters, checked NestJS facts and deterministic formatting. The model handles structured intent and response selection. Gate allergy and gluten-free safety questions before recommendation generation, then refer to staff. Add approved locale names, aliases, excerpts and natural but grounded responses.</p></div>
+<div class="step"><h3>Review</h3><p>Review menu grounding, safety-handoff behavior, NestJS authority, explicit edges, bounded fallback, checkpoint boundaries and progress-only streaming before validation and live recheck.</p></div>
+<div class="step"><h3>Test</h3><p>Test each node with fake adapters. Run all 26 seed cases and multilingual fixtures through the compiled graph. Cover fallback exhaustion, invalid IDs, stale prices or availability, conditional routing, and raw allergy text staying out of checkpoints. Verify no recommendation output appears before the NestJS recheck.</p></div>
 </div>
 <p class="gate"><strong>Pass to move on</strong>Public text can be enabled after the approved-facts and handoff checks pass. A provider failure still returns verified menu options when available.</p>
 </div>
@@ -259,9 +259,9 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <summary><span class="num">16</span>Interruptible live voice</summary>
 <div class="body"><p class="meta"><span><strong>Leads:</strong> AI + frontend + QA</span><span><strong>Uses:</strong> 02, 13, 15</span><a href="ai-better-plan.html#voice-gate">Architecture reference</a></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Attach live speech to the same turn engine and validations. Add microphone, audio, cancellation, captions, stop controls and resumable connections. Keep per-outlet enablement off unless the feasibility and integrated acceptance checks pass.</p></div>
+<div class="step"><h3>Code</h3><p>Attach live speech to the same compiled graph and validations. Key asyncio cancellation and output by active turn ID. Add microphone, audio, captions, stop controls and resumable connections. Keep per-outlet enablement off unless the feasibility and integrated acceptance checks pass.</p></div>
 <div class="step"><h3>Review</h3><p>Review echo behavior, audio playback before validation, partial transcript use, privacy notice, real provider cost and the text fallback on unsupported browsers.</p></div>
-<div class="step"><h3>Test</h3><p>Re-run the week-two gate on the integrated path. Test real Marathi/Hindi/Hinglish venue audio, Android/iPhone, interrupted and stale turns, slow 4G, quota failures and spoken prices. Verify opt-out text fallback.</p></div>
+<div class="step"><h3>Test</h3><p>Re-run the week-two gate on the integrated path. Test real Marathi/Hindi/Hinglish venue audio, Android/iPhone, a barge-in mid-graph and during playback, slow 4G, quota failures and spoken prices. Confirm cancelled turns produce no stale audio, state writes or recommendation events. Verify opt-out text fallback.</p></div>
 </div>
 <p class="gate"><strong>Pass to move on</strong>Current quality and quota evidence supports enabling the outlet, or the feature remains disabled and the next phase proceeds text-first under the recorded decision.</p>
 </div>
@@ -307,7 +307,7 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <div class="steps">
 <div class="step"><h3>Code</h3><p>Finish Terraform and AWS Mumbai rollout, secure environments, tracing, logs and alerts, synthetic checks, backup/restore and rollback. Harden the assembled HTTP, queue and audio flows. Address independent security findings before exposing customer data.</p></div>
 <div class="step"><h3>Review</h3><p>Review tenant and staff controls, privacy and food-labelling gates, secrets, accessibility, provider contracts, costs and incident ownership. Review a reproducible deploy and rollback from staging.</p></div>
-<div class="step"><h3>Test</h3><p>Run end-to-end journeys and the planned 200–300 held-out evaluation cases, then verify backup restore and rollback, privacy deletion checks, mobile performance and multi-outlet failure tests. If voice is a candidate for activation, exercise 50 single-outlet sessions, 150 across three outlets, and a 100-attempt overload case in a controlled environment.</p></div>
+<div class="step"><h3>Test</h3><p>Run end-to-end journeys and all 200–300 held-out evaluation cases on the pinned production graph revision, then verify backup restore and rollback, privacy deletion and checkpoint expiry, content-free OpenTelemetry spans, mobile performance and multi-outlet failure tests. If voice is a candidate for activation, exercise 50 single-outlet sessions, 150 across three outlets, and a 100-attempt overload case in a controlled environment.</p></div>
 </div>
 <p class="gate"><strong>Pass to move on</strong>Evidence shows the covered release meets its acceptance goals. Approved outlets, operational owners and rollback steps are recorded. Keep uncertified voice routes disabled.</p>
 </div>
