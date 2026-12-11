@@ -2,16 +2,16 @@
 
 **Status: Closed** (10 December 2026)
 
-This is the project status recorded on request. Local verification is recorded below. GitHub review, CI run, and branch-protection evidence are still missing. [Phase 01 roadmap](../ai-better-implementation-roadmap.html#phase-01)
+This is the project status recorded on request. Local and hosted verification are recorded below. The roadmap exit gate remains open while required PR checks are unenforced on `dev`. [Phase 01 roadmap](../ai-better-implementation-roadmap.html#phase-01)
 
 ## PRs, commits and reviewer
 
 | Item | Record |
 | --- | --- |
-| Remote base | `dev` at `071b5faed30bc16d00f64a2280a17555310c9b44`, which adds the implementation roadmap |
-| Implementation commit | Local `e57b13e3ff039273bd0adead6c2eea8ea8394afe` on `feature/shared-contracts`. It contains the foundation scaffold and generated contracts. |
-| Later changes | Feature flags, secret scanning, PR workflows, web, and worker were present as uncommitted workspace changes when this record was written. |
-| PRs | GitHub returned zero PRs across all states for this repository. |
+| Remote baseline | `dev` includes the Phase 01 workspace commit `ae679f21adcd4f29be46e40122a6457232ad5553` and the subsequent merge `4e4efe8a2acb56dc8ab69d415a0fa6dd123a7910`. |
+| Contracts commit | `e57b13e3ff039273bd0adead6c2eea8ea8394afe` contains the foundation scaffold and generated contracts. |
+| Workspace completion | `ae679f2` adds feature flags, secret scanning, PR workflows, Next.js web, and the Python SQS worker. |
+| Hosted verification PR | [PR #1](https://github.com/AI-saurabh-h/TasteMate/pull/1) merged into `dev` after all three CI jobs passed. It carried the LangGraph design update and verified the Phase 01 baseline through CI. |
 | Reviewer | No reviewer or approval is recorded. |
 
 [GitHub pull requests](https://github.com/AI-saurabh-h/TasteMate/pulls?q=is%3Apr)
@@ -36,7 +36,7 @@ The clean-checkout gate was run on a temporary snapshot of the workspace before 
 | `sh tests/env-ignore.sh`, `gitleaks git --redact --no-banner`, `actionlint` | Passed locally. Gitleaks reported no leaks in the verified snapshot. |
 | `pnpm dev:deps`, `bash infra/ci-smoke.sh` | The latest local run of `pnpm smoke` passed for Next.js, NestJS, FastAPI, the worker, PostgreSQL, Redis, and LocalStack without production credentials. |
 
-**GitHub CI:** GitHub returned zero Actions runs. The PR workflow defines build, test, contract, Gitleaks, and smoke jobs. Their hosted outcomes are unverified. [CI workflow](../../.github/workflows/ci.yml) · [GitHub Actions](https://github.com/AI-saurabh-h/TasteMate/actions)
+**GitHub CI:** All hosted PR jobs passed for PR #1: lint, test, build and contracts, smoke, and Gitleaks. Secret scanning also passed on the push of the merge commit to `dev`. [PR CI run](https://github.com/AI-saurabh-h/TasteMate/actions/runs/48515410908) · [Push scan](https://github.com/AI-saurabh-h/TasteMate/actions/runs/48515941741)
 
 ### Negative PR evidence
 
@@ -47,7 +47,7 @@ The clean-checkout gate was run on a temporary snapshot of the workspace before 
 
 ## Branch protection
 
-GitHub reported `dev` as unprotected, with status-check enforcement off, zero required checks, and no active rules or repository rulesets returned. The detailed classic-protection endpoint returned HTTP 403. The workflow jobs are defined in the repository, and their enforcement on `dev` is unverified beyond the public branch metadata. [Branch metadata](https://api.github.com/repos/AI-saurabh-h/TasteMate/branches/dev) · [Active branch rules](https://api.github.com/repos/AI-saurabh-h/TasteMate/rules/branches/dev)
+GitHub reports `dev` as unprotected, with zero required checks and no active rules. GitHub returned HTTP 403 when the current integration attempted to create a ruleset requiring pull requests and the three observed CI checks. A repository administrator with settings access can enable the ruleset. [Branch metadata](https://api.github.com/repos/AI-saurabh-h/TasteMate/branches/dev) · [Repository rules settings](https://github.com/AI-saurabh-h/TasteMate/settings/rules)
 
 ## Release flags
 
@@ -61,5 +61,5 @@ Unset and unknown flags evaluate to false. This records the repository baseline 
 ## What Phase 02 relies on
 
 - The contracts package provides versioned chat and voice events, OpenAPI specs, generated TypeScript types, and drift and compatibility checks for the voice feasibility harness. [Contracts](../../packages/contracts/README.md)
-- PR CI provides locked installs and automated checks for changes to the harness or contracts. Hosted execution and required-check enforcement still need evidence. [CI workflow](../../.github/workflows/ci.yml)
+- PR CI provides locked installs and automated checks for changes to the harness or contracts. Hosted execution passed on PR #1. Required-check enforcement is still pending. [CI workflow](../../.github/workflows/ci.yml)
 - The smoke script starts the local services and checks their health against Docker Compose dependencies, giving the harness a reproducible local baseline. The voice flag stays OFF until the Phase 02 decision. [Smoke startup](../../infra/ci-smoke.sh) · [Phase 02 roadmap](../ai-better-implementation-roadmap.html#phase-02)

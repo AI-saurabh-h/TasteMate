@@ -77,6 +77,13 @@ jobs:
         run: pnpm --recursive run build
       - name: Start dependencies
         run: pnpm dev:deps
+      - name: Test PostgreSQL tenant isolation and catalogue drafts
+        env:
+          DATABASE_MIGRATION_URL: postgresql://tastemate:tastemate_dev@127.0.0.1:5432/tastemate
+          PHASE03_TEST_DATABASE_URL: postgresql://tastemate:tastemate_dev@127.0.0.1:5432/tastemate
+        run: |
+          pnpm --filter @tastemate/api db:migrate
+          pnpm --filter @tastemate/api test:isolation
       - name: Test worker against LocalStack SQS
         run: uv run --project apps/worker --locked pytest apps/worker
       - name: Start services and run smoke checks

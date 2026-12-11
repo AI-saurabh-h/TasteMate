@@ -6,13 +6,19 @@
     "build": "tsc --project tsconfig.build.json",
     "test": "jest",
     "lint": "eslint . && prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "node scripts/migrate.mjs",
+    "test:isolation": "node -e \"if (!process.env.PHASE03_TEST_DATABASE_URL) throw Error('Set PHASE03_TEST_DATABASE_URL for a disposable database')\" && jest --runInBand tenant-isolation",
+    "db:create-outlet-admin": "node scripts/create-outlet-admin.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",
     "@nestjs/core": "^11.1.0",
     "@nestjs/platform-express": "^11.1.0",
     "@tastemate/shared": "workspace:*",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.14.2",
+    "pg": "8.16.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
@@ -22,6 +28,7 @@
     "@nestjs/swagger": "11.2.6",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.0.0",
+    "@types/pg": "8.15.6",
     "eslint": "^9.39.0",
     "jest": "^30.0.0",
     "prettier": "^3.6.0",

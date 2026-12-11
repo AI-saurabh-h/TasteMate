@@ -31,7 +31,7 @@ The graph arm was 1,448 ms faster in this one sequential pair. Provider timing v
 
 ## Reproduce the private fixture run
 
-The benchmark protocol and fixture harness are in the local Phase 02 workspace. This progress update publishes only the decision record to `dev`. With the harness available, run from the repository root with a short synthetic English WAV, configured Sarvam and OpenAI credentials, and output paths outside Git:
+The [benchmark protocol](phase-02-protocol.md) and fixture harness are included in this repository. Run from the repository root with a short synthetic English WAV, configured Sarvam and OpenAI credentials, and output paths outside Git:
 
 ```sh
 output_dir=$(mktemp -d)

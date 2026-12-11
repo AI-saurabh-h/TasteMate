@@ -1,0 +1,64 @@
+.shell {
+  min-height: calc(100dvh - 16px);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  color: #22332b;
+  background: #f4f3eb;
+  font-family: system-ui, sans-serif;
+}
+
+.panel {
+  width: min(100%, 24rem);
+  padding: clamp(1rem, 5vw, 2rem);
+  border: 1px solid #dfded1;
+  border-radius: 1rem;
+  background: #fffdf7;
+}
+
+.panel h1 {
+  margin: 0 0 1.5rem;
+  font:
+    500 1.9rem/1.15 Georgia,
+    serif;
+}
+
+.form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.form p {
+  margin: 0;
+  color: #942d20;
+}
+
+.form input,
+.panel button {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.form input {
+  min-width: 0;
+  margin-bottom: 0.5rem;
+  border: 1px solid #8a958a;
+}
+
+.panel button {
+  border: 0;
+  color: white;
+  background: #245742;
+  cursor: pointer;
+}
+
+.panel button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.panel :focus-visible {
+  outline: 3px solid #875b26;
+  outline-offset: 2px;
+}

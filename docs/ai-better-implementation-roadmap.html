@@ -23,7 +23,7 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <a href="#foundation">Foundation</a><div class="links">
 <a href="#phase-01">01 · Repository, contracts and CI</a>
 <a href="#phase-02">02 · Week-two voice feasibility and provider gate</a>
-<a href="#phase-03">03 · Identity, outlet roles and tenant isolation</a>
+<a href="#phase-03">03 · Outlet admin sign-in and tenant isolation</a>
 </div>
 <a href="#menu">Restaurant menu</a><div class="links">
 <a href="#phase-04">04 · Catalogue and chain ownership</a>
@@ -107,14 +107,14 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 </div>
 </details>
 <details class="phase" id="phase-03">
-<summary><span class="num">03</span>Identity, outlet roles and tenant isolation</summary>
-<div class="body"><p class="meta"><span><strong>Leads:</strong> Backend + security</span><span><strong>Uses:</strong> 01</span><a href="ai-better-plan.html#rbac">Architecture reference</a></p>
+<summary><span class="num">03</span>Outlet admin sign-in and tenant isolation</summary>
+<div class="body"><p class="meta"><span><strong>Leads:</strong> Backend + web</span><span><strong>Uses:</strong> 01</span><a href="ai-better-plan.html#rbac">Architecture reference</a></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Implement the initial PostgreSQL tenant and outlet model, Cognito owner MFA, invited staff phone OTP, scoped shared-device sessions and role policies. Select the database library after proving transaction-scoped row-level security. Propagate tenant context into workers.</p></div>
-<div class="step"><h3>Review</h3><p>Review trust boundaries, identity-to-outlet mapping, least privilege, revocation and the difference between owner, manager, staff and platform roles.</p></div>
-<div class="step"><h3>Test</h3><p>Use two tenants and multiple outlets. Exercise pooled connection reuse, missing tenant context, scope changes, role downgrade, expired device access and a worker retry. Test sandbox OTP delivery in India or record the delivery blocker.</p></div>
+<div class="step"><h3>Code</h3><p>Provision one admin account per outlet. The manager or chef signs in with the outlet’s login ID and password to manage its menu, prices and ingredients. There are no separate waiter accounts, one-time codes or account verification steps. Enforce outlet scope using transaction-scoped PostgreSQL row-level security. Verify tenant and outlet scope again on worker retry.</p></div>
+<div class="step"><h3>Review</h3><p>Review account uniqueness, outlet boundaries, password storage, session expiry and revocation, and the separation between the provisioning and runtime database roles.</p></div>
+<div class="step"><h3>Test</h3><p>Use two tenants and multiple outlets. Exercise valid and invalid login, expiry and sign-out, duplicate account provisioning, pooled connection reuse, missing or mismatched scope, and worker retry after a grant is revoked.</p></div>
 </div>
-<p class="gate"><strong>Pass to move on</strong>All sensitive access fails closed outside its scope. The architectural data-library choice is documented and the owner/staff sign-in paths pass in the intended environment.</p>
+<p class="gate"><strong>Pass to move on</strong>Each outlet can sign in with its provisioned account, and sensitive access fails closed outside that outlet.</p>
 </div>
 </details>
 </section>

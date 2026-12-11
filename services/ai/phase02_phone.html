@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TasteMate phone voice test</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; font: 1rem/1.55 system-ui, sans-serif; color: #23332b; background: #f5f4eb; }
+    main { max-width: 460px; margin: min(8vh, 56px) auto; padding: 24px; border-radius: 20px; background: #fffdf6; border: 1px solid #dddacf; }
+    h1 { margin: 0; font: 500 2rem/1.1 Georgia, serif; }
+    .example { padding: 14px; background: #eef1e6; border-radius: 10px; }
+    label { display: flex; align-items: start; gap: 10px; }
+    input { width: 20px; height: 20px; flex-shrink: 0; accent-color: #265844; }
+    button { background: #265844; color: white; border: none; border-radius: 10px; min-height: 48px; padding: 8px 18px; font: inherit; font-weight: 650; width: 100%; margin-top: 12px; }
+    button:disabled { opacity: .48; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #94571a; outline-offset: 3px; }
+    #status { min-height: 3em; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>TasteMate phone voice test</h1>
+    <p class="example">Try saying <span lang="mr">“भाजी बिर्याणी आहे का?”</span></p>
+    <label><input id="consent" type="checkbox"> I agree to send this test recording to Sarvam and its transcript to Google. Use sample speech only.</label>
+    <button id="action" disabled>Record a question</button>
+    <p id="status" role="status">Use your phone speaker or headphones.</p>
+  </main>
+  <script>
+    const action = document.querySelector("#action");
+    const consent = document.querySelector("#consent");
+    const status = document.querySelector("#status");
+    let state = "idle";
+    let recorder;
+    let audio;
+    let source;
+    let timer;
+    let cancelRequest;
+    let stoppedAt;
+
+    function setState(next, detail) {
+      state = next;
+      action.textContent = {
+        idle: "Record a question",
+        opening: "Opening microphone…",
+        recording: "Finish question",
+        waiting: "Cancel reply",
+        playing: "Stop playback",
+      }[next];
+      action.disabled = next === "opening" || (next === "idle" && !consent.checked);
+      status.textContent = detail;
+    }
+
+    async function playReply(blob) {
+      const request = new AbortController();
+      cancelRequest = request;
+      setState("waiting", "Waiting for the reply…");
+      try {
+        const reply = await fetch("turn", {
+          method: "POST",
+          headers: {"Content-Type": blob.type, "X-Phase02-Phone": "1"},
+          body: blob,
+          signal: request.signal,
+        });
+        if (!reply.ok) throw new Error(`Test turn failed (HTTP ${reply.status}).`);
+        const buffer = await audio.decodeAudioData(await reply.arrayBuffer());
+        if (request.signal.aborted) return;
+
+        const clip = audio.createBufferSource();
+        clip.buffer = buffer;
+        clip.connect(audio.destination);
+        source = clip;
+        clip.onended = () => {
+          if (source !== clip) return;
+          source = null;
+          setState("idle", "Reply finished.");
+        };
+        clip.start();
+        const ms = Math.round(performance.now() - stoppedAt);
+        setState("playing", `Playing reply · ${ms} ms to browser playback start (estimate)`);
+      } catch (error) {
+        if (!request.signal.aborted) setState("idle", error.message);
+      } finally {
+        if (cancelRequest === request) cancelRequest = null;
+      }
+    }
+
+    function finishQuestion() {
+      clearTimeout(timer);
+      stoppedAt = performance.now();
+      recorder.stop();
+      setState("opening", "Preparing the recording…");
+    }
+
+    async function record() {
+      const policy = document.permissionsPolicy ?? document.featurePolicy;
+      if (policy?.allowsFeature("microphone") === false) {
+        setState("idle", "This preview cannot access the microphone here. Open its link in a full Chrome or Safari tab.");
+        return;
+      }
+
+      if (!window.isSecureContext || !navigator.mediaDevices || !window.MediaRecorder) {
+        setState("idle", "Open the HTTPS preview in Chrome or Safari to use the microphone.");
+        return;
+      }
+
+      setState("opening", "Opening microphone…");
+      let mic;
+      try {
+        audio ??= new AudioContext();
+        await audio.resume();
+        mic = await navigator.mediaDevices.getUserMedia({audio: true});
+        const formats = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
+        const mimeType = formats.find(type => MediaRecorder.isTypeSupported(type));
+        if (!mimeType) throw new Error("This browser has no supported recording format.");
+        const chunks = [];
+        recorder = new MediaRecorder(mic, {mimeType});
+        recorder.ondataavailable = event => chunks.push(event.data);
+        recorder.onstop = () => {
+          mic.getTracks().forEach(track => track.stop());
+          void playReply(new Blob(chunks, {type: recorder.mimeType}));
+        };
+        recorder.start();
+        setState("recording", "Listening · up to 15 seconds");
+        timer = setTimeout(finishQuestion, 15000);
+      } catch (error) {
+        mic?.getTracks().forEach(track => track.stop());
+        if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
+          setState("idle", "Microphone access is blocked. Allow it for this site and for Chrome in your phone settings, then reload.");
+        } else if (error.name === "NotReadableError") {
+          setState("idle", "The microphone is unavailable. Close any other app using it and try again.");
+        } else {
+          setState("idle", error.message || "Could not start the microphone.");
+        }
+      }
+    }
+
+    consent.addEventListener("change", () => {
+      if (state === "idle") action.disabled = !consent.checked;
+    });
+    action.addEventListener("click", () => {
+      if (state === "idle") void record();
+      else if (state === "recording") finishQuestion();
+      else if (state === "waiting") {
+        cancelRequest.abort();
+        setState("idle", "Reply cancelled.");
+      } else if (state === "playing") {
+        const clip = source;
+        source = null;
+        clip.stop();
+        setState("idle", "Playback stopped.");
+      }
+    });
+  </script>
+</body>
+</html>

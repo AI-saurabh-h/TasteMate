@@ -7,8 +7,10 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Literal
+from uuid import UUID
 
 import boto3
+import psycopg
 import uvicorn
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
@@ -24,6 +26,30 @@ logger = logging.getLogger("uvicorn.error")
 
 class MessageEnvelope(BaseModel):
     tenant_id: str = Field(min_length=1, max_length=128)
+    job_id: UUID | None = None
+
+
+class JobAuthorizationUnavailable(Exception):
+    pass
+
+
+def authorize_job(job_id: UUID, tenant_id: UUID) -> tuple[str, str] | None:
+    connection = os.environ.get("WORKER_DATABASE_URL")
+    if not connection:
+        raise JobAuthorizationUnavailable(
+            "Scoped delivery requires WORKER_DATABASE_URL"
+        )
+    with psycopg.connect(connection, connect_timeout=2) as db:
+        row = db.execute(
+            "SELECT tenant_id::text, outlet_id::text FROM identity.authorize_worker_job(%s, %s)",
+            (job_id, tenant_id),
+        ).fetchone()
+    if row is None:
+        return None
+    tenant, outlet = row
+    if not isinstance(tenant, str) or not isinstance(outlet, str):
+        raise JobAuthorizationUnavailable("Invalid scope from the job authority")
+    return tenant, outlet
 
 
 def create_sqs_client() -> SQSClient:
@@ -58,10 +84,32 @@ def poll_once(sqs: SQSClient, queue_url: str) -> None:
             logger.warning("invalid_message_envelope")
             continue
 
+        event = {"event": "message_received", "tenant_id": envelope.tenant_id}
+        if envelope.job_id is None and os.environ.get("WORKER_DATABASE_URL"):
+            sqs.delete_message(
+                QueueUrl=queue_url, ReceiptHandle=message["ReceiptHandle"]
+            )
+            logger.warning("scoped_job_rejected")
+            continue
+        if envelope.job_id is not None:
+            try:
+                claimed_tenant = UUID(envelope.tenant_id)
+            except ValueError:
+                scope = None
+            else:
+                # Every delivery, including SQS retries, rechecks the current grant.
+                scope = authorize_job(envelope.job_id, claimed_tenant)
+
+            if scope is None:
+                sqs.delete_message(
+                    QueueUrl=queue_url, ReceiptHandle=message["ReceiptHandle"]
+                )
+                logger.warning("scoped_job_rejected")
+                continue
+            event["tenant_id"], event["outlet_id"] = scope
+
         sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=message["ReceiptHandle"])
-        logger.info(
-            json.dumps({"event": "message_received", "tenant_id": envelope.tenant_id})
-        )
+        logger.info(json.dumps(event))
 
 
 async def consume(
@@ -70,9 +118,14 @@ async def consume(
     while not stop.is_set():
         try:
             await asyncio.to_thread(poll_once, sqs, queue_url)
-        except (BotoCoreError, ClientError) as error:
+        except (
+            BotoCoreError,
+            ClientError,
+            psycopg.Error,
+            JobAuthorizationUnavailable,
+        ) as error:
             app.state.ready = False
-            logger.warning("sqs_poll_failed: %s", type(error).__name__)
+            logger.warning("worker_poll_failed: %s", type(error).__name__)
             await asyncio.sleep(1)
         else:
             app.state.ready = True

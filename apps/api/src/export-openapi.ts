@@ -9,6 +9,7 @@ async function exportOpenApi(): Promise<void> {
     const config = new DocumentBuilder()
       .setTitle("TasteMate API")
       .setVersion("1.0.0")
+      .addBearerAuth()
       .build();
     const document = SwaggerModule.createDocument(app, config);
     process.stdout.write(JSON.stringify(document));
