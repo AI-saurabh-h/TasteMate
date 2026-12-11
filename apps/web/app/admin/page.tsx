@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "./actions";
 import styles from "./admin.module.css";
@@ -34,6 +35,9 @@ export default async function OutletAdmin() {
     <main className={styles.shell}>
       <section className={styles.panel}>
         <h1>{outletName}</h1>
+        <p>
+          <Link href="/admin/catalogue">Edit menu draft</Link>
+        </p>
         <form action={signOut}>
           <button>Sign out</button>
         </form>

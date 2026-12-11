@@ -127,6 +127,84 @@
           "identity"
         ]
       }
+    },
+    "/v1/catalogue/outlet-draft": {
+      "get": {
+        "operationId": "CatalogueController_read",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutletDraftResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue"
+        ]
+      },
+      "put": {
+        "operationId": "CatalogueController_save",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOutletDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedDraftResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue"
+        ]
+      }
     }
   },
   "info": {
@@ -200,6 +278,236 @@
           "tenantId",
           "outletId",
           "outletName"
+        ]
+      },
+      "Label": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "Option": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pricePaise": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pricePaise"
+        ]
+      },
+      "Dish": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            }
+          },
+          "addOns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "categoryId",
+          "variants",
+          "addOns"
+        ]
+      },
+      "Draft": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Label"
+            }
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dish"
+            }
+          },
+          "priceOverrides": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "categories",
+          "dishes",
+          "priceOverrides"
+        ]
+      },
+      "EffectiveOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pricePaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "priceSource": {
+            "type": "string",
+            "enum": [
+              "master",
+              "outlet-override",
+              "outlet-local"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pricePaise",
+          "priceSource"
+        ]
+      },
+      "EffectiveDish": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EffectiveOption"
+            }
+          },
+          "addOns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EffectiveOption"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "categoryId",
+          "variants",
+          "addOns"
+        ]
+      },
+      "OutletDraftResponse": {
+        "type": "object",
+        "properties": {
+          "outletRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "masterRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "draft": {
+            "$ref": "#/components/schemas/Draft"
+          },
+          "master": {
+            "$ref": "#/components/schemas/Draft"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Label"
+            }
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EffectiveDish"
+            }
+          }
+        },
+        "required": [
+          "outletRevision",
+          "masterRevision",
+          "draft",
+          "master",
+          "categories",
+          "dishes"
+        ]
+      },
+      "UpdateOutletDraft": {
+        "type": "object",
+        "properties": {
+          "outletRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "masterRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "draft": {
+            "$ref": "#/components/schemas/Draft"
+          }
+        },
+        "required": [
+          "outletRevision",
+          "masterRevision",
+          "draft"
+        ]
+      },
+      "SavedDraftResponse": {
+        "type": "object",
+        "properties": {
+          "outletRevision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "outletRevision"
         ]
       }
     }

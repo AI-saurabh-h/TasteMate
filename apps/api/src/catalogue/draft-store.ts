@@ -1,9 +1,15 @@
 import type { Pool, PoolClient } from "pg";
 import {
+  applyTenantScope,
   withTenantScope,
   type TenantScope,
 } from "../identity/tenant-transaction";
-import { emptyDraft, previewCatalogue, type CatalogueDraft } from "./draft";
+import {
+  CatalogueInputError,
+  emptyDraft,
+  previewCatalogue,
+  type CatalogueDraft,
+} from "./draft";
 
 interface DraftRow {
   id: string;
@@ -56,6 +62,8 @@ export class CatalogueDraftStore {
       return {
         masterRevision: master?.revision ?? 0,
         outletRevision: outlet?.revision ?? 0,
+        draft: outlet?.contents ?? emptyDraft(),
+        master: master?.contents ?? emptyDraft(),
         ...previewCatalogue(
           master?.contents ?? emptyDraft(),
           outlet?.contents ?? emptyDraft(),
@@ -64,11 +72,27 @@ export class CatalogueDraftStore {
     });
   }
 
-  save(scope: TenantScope, contents: CatalogueDraft, expectedRevision: number) {
+  save(
+    scope: TenantScope,
+    contents: CatalogueDraft,
+    expectedRevision: number,
+    expectedMasterRevision?: number,
+  ) {
     return withTenantScope(this.pool, scope, async (client) => {
+      // Serialize saves across a chain so validation sees the final counterpart draft.
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+        [scope.tenantId],
+      );
       const outletId = scope.outletId ?? null;
       if (outletId) {
         const master = await findDraft(client, scope.tenantId, null);
+        if (
+          expectedMasterRevision !== undefined &&
+          expectedMasterRevision !== (master?.revision ?? 0)
+        ) {
+          throw new CatalogueDraftConflict();
+        }
         const masterContents = master?.contents ?? emptyDraft();
         previewCatalogue(masterContents, contents);
         const inheritedIds = new Set(
@@ -82,13 +106,23 @@ export class CatalogueDraftStore {
             !inheritedIds.has(id) &&
             previous?.contents.priceOverrides[id] !== price
           ) {
-            throw new Error(
+            throw new CatalogueInputError(
               "Only inherited options can receive new price overrides.",
             );
           }
         }
       } else {
         previewCatalogue(contents, emptyDraft());
+        const { rows: outlets } = await client.query<{ id: string }>(
+          "SELECT id FROM identity.outlets WHERE tenant_id = $1",
+          [scope.tenantId],
+        );
+        for (const { id } of outlets) {
+          await applyTenantScope(client, { ...scope, outletId: id });
+          const outlet = await findDraft(client, scope.tenantId, id);
+          if (outlet) previewCatalogue(contents, outlet.contents);
+        }
+        await applyTenantScope(client, scope);
       }
 
       const result =

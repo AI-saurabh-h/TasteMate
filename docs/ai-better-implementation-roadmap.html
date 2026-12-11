@@ -80,6 +80,18 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <tr><td>Commercial pilot</td><td><a href="#phase-17">17</a>–<a href="#phase-21">21</a></td><td>Sales reporting, manual invoices and operational controls support a 2–3 outlet rollout.</td></tr>
 <tr><td>General availability</td><td><a href="#phase-22">22</a>–<a href="#phase-24">24</a></td><td>The approved billing path is verified, GA rolls out by cohort and the first live POS connector is a separate increment.</td></tr>
 </tbody></table></div>
+<h3 id="manual-checkpoints">Manual testing milestones</h3>
+<p>At each milestone, share a testable build, a test login or QR where needed, and the checks below. Record owner feedback in the progress report. Fix blocking issues and retest before moving to the next milestone. Phase 04 is the first owner review. It has passed local verification and awaits a manual run on the owner’s phone.</p>
+<div class="table-wrap"><table><thead><tr><th>Phases</th><th>Milestone</th><th>What to try</th></tr></thead><tbody>
+<tr><td><a href="#phase-01">01</a>–<a href="#phase-04">04</a></td><td>Outlet admin and menu drafts</td><td>Sign in as the outlet admin on your phone. Add a category, dish, variant and add-on. Save, reopen and edit the draft. With a chain fixture, set a local price and clear it to inherit the chain price. Sign out and verify the editor requires sign-in.</td></tr>
+<tr><td><a href="#phase-05">05</a>–<a href="#phase-08">08</a></td><td>Menu preparation and publication</td><td>Add dish facts and a photo, review an imported menu, approve the draft and publish it. Check the published language and verify later draft edits stay private until published.</td></tr>
+<tr><td><a href="#phase-09">09</a>–<a href="#phase-11">11</a></td><td>Guest QR and live menu</td><td>Scan the outlet QR in your phone camera, browse as a guest, change a dish to sold out as admin, then verify the guest menu updates. Try the guest privacy controls and text shell.</td></tr>
+<tr><td><a href="#phase-12">12</a>–<a href="#phase-14">14</a></td><td>Text recommendation and waiter handoff</td><td>Ask for a dish in Marathi with a budget and diet preference. Check the recommendation against the menu, then show the shortlist and refreshed total to the waiter.</td></tr>
+<tr><td><a href="#phase-15">15</a>–<a href="#phase-16">16</a></td><td>Voice go/no-go</td><td>If voice qualifies for testing, try it on a target phone, interrupt playback, and check the return to text. Keep the formal Marathi accuracy, false-stop and playback latency results in the voice gate record.</td></tr>
+<tr><td><a href="#phase-17">17</a>–<a href="#phase-20">20</a></td><td>Pilot release candidate</td><td>Import a sample POS sales CSV, check outlet totals and dashboard access, and verify usage alerts and a manual pilot invoice. Run the release candidate on staging.</td></tr>
+<tr><td><a href="#phase-21">21</a>–<a href="#phase-23">23</a></td><td>Pilot feedback and rollout</td><td>Review pilot feedback, retest fixes, and verify the self-serve billing flow in a sandbox before rollout.</td></tr>
+<tr><td><a href="#phase-24">24</a></td><td>Live POS verification</td><td>Connect a test POS account and reconcile imported totals against its source report. Check that access is read-only.</td></tr>
+</tbody></table></div>
 <p>The architecture estimates <strong>12–14 weeks for the MVP build</strong> and a <strong>3–4 week controlled rollout</strong>. Phase length varies with scope and with the work needed to verify it. Re-estimate as the team closes phases. Keep the early voice decision at the end of week two.</p>
 </section>
 

@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { hashPassword } from "./password";
+import { CatalogueController } from "../catalogue/catalogue.controller";
 import { IdentityController } from "./identity.controller";
 import { IdentityStore } from "./identity.store";
 import {
@@ -274,6 +275,24 @@ integration("transaction-scoped PostgreSQL isolation", () => {
       CatalogueDraftConflict,
     );
 
+    const outletDraft = emptyDraft();
+    outletDraft.dishes.push({
+      id: "local-rice",
+      name: "Outlet rice",
+      categoryId: "mains",
+      variants: [{ id: "local-regular", name: "Regular", pricePaise: 10000 }],
+      addOns: [],
+    });
+    await store.save(
+      outletScope,
+      { ...outletDraft, priceOverrides: override.priceOverrides },
+      1,
+    );
+    await expect(
+      store.save(masterScope, emptyDraft(), updated.revision),
+    ).rejects.toThrow("Each dish needs a category");
+    expect((await store.preview(siblingScope)).masterRevision).toBe(2);
+
     const variant = async (scope: TenantScope) =>
       (await store.preview(scope)).dishes[0].variants[0];
     expect(await variant(outletScope)).toMatchObject({
@@ -292,7 +311,7 @@ integration("transaction-scoped PostgreSQL isolation", () => {
     await store.save(
       outletScope,
       changePriceOverride(override, master, "regular", null),
-      1,
+      2,
     );
     expect(await variant(outletScope)).toMatchObject({
       pricePaise: 12000,
@@ -342,7 +361,7 @@ integration("transaction-scoped PostgreSQL isolation", () => {
     ).rejects.toMatchObject({ code: "23505" });
 
     @Module({
-      controllers: [IdentityController],
+      controllers: [IdentityController, CatalogueController],
       providers: [{ provide: IdentityStore, useValue: store }],
     })
     class TestIdentityModule {}
@@ -381,6 +400,84 @@ integration("transaction-scoped PostgreSQL isolation", () => {
         outletId: outletA,
         outletName: "A1",
       });
+      const catalogue = `${await app.getUrl()}/v1/catalogue/outlet-draft`;
+      const draftResponse = await fetch(catalogue, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(draftResponse.status).toBe(200);
+      expect(draftResponse.headers.get("cache-control")).toBe("no-store");
+      const snapshot = await draftResponse.json();
+      const update = {
+        outletRevision: snapshot.outletRevision,
+        masterRevision: snapshot.masterRevision,
+        draft: {
+          categories: [{ id: "desserts", name: "Desserts" }],
+          dishes: [
+            {
+              id: "pudding",
+              name: "Pudding",
+              categoryId: "desserts",
+              variants: [{ id: "small", name: "Small", pricePaise: 10000 }],
+              addOns: [{ id: "topping", name: "Topping", pricePaise: 900 }],
+            },
+          ],
+          priceOverrides: { regular: 9000 },
+        },
+      };
+      const saveDraft = (input: unknown) =>
+        fetch(catalogue, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(input),
+        });
+      expect((await fetch(catalogue)).status).toBe(401);
+      expect((await saveDraft({ ...update, outletId: outletB })).status).toBe(
+        400,
+      );
+      expect((await saveDraft({ ...update, masterRevision: 0 })).status).toBe(
+        409,
+      );
+      expect(
+        (
+          await saveDraft({
+            ...update,
+            draft: { ...update.draft, priceOverrides: { regular: 1.5 } },
+          })
+        ).status,
+      ).toBe(400);
+      const saved = await saveDraft(update);
+      expect(saved.status).toBe(200);
+      expect(await saved.json()).toEqual({
+        outletRevision: snapshot.outletRevision + 1,
+      });
+      expect((await saveDraft(update)).status).toBe(409);
+      const reloaded = await fetch(catalogue, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(await reloaded.json()).toMatchObject({
+        draft: update.draft,
+        dishes: expect.arrayContaining([
+          expect.objectContaining({
+            id: "rice",
+            variants: [
+              expect.objectContaining({
+                priceSource: "outlet-override",
+                pricePaise: 9000,
+              }),
+            ],
+          }),
+        ]),
+      });
+      const other = await new CatalogueDraftStore(runtime).preview({
+        tenantId: tenantB,
+        principalId: ownerB,
+        outletId: outletB,
+      });
+      expect(other.dishes.map(({ id }) => id)).not.toContain("pudding");
+
       // A caller cannot select another restaurant by substituting query parameters.
       expect(
         await (await scope(token, `?outletId=${outletB}`)).json(),
@@ -395,6 +492,7 @@ integration("transaction-scoped PostgreSQL isolation", () => {
         ).status,
       ).toBe(204);
       expect((await scope(token)).status).toBe(401);
+      expect((await saveDraft(update)).status).toBe(401);
 
       const expired = await getToken();
       await admin.query(

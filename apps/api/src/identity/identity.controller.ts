@@ -17,6 +17,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { IsString, Length, Matches } from "class-validator";
+import { bearer } from "./bearer";
 import { IdentityStore } from "./identity.store";
 
 class SignInRequest {
@@ -47,14 +48,6 @@ class OutletResponse {
 
   @ApiProperty()
   outletName!: string;
-}
-
-function bearer(authorization?: string): string {
-  const match = /^Bearer (tm_admin_[A-Za-z0-9_-]{43})$/i.exec(
-    authorization ?? "",
-  );
-  if (!match) throw new UnauthorizedException("Sign-in is required.");
-  return match[1];
 }
 
 @ApiTags("identity")

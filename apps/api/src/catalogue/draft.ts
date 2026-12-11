@@ -1,3 +1,5 @@
+export class CatalogueInputError extends Error {}
+
 export interface CatalogueLabel {
   id: string;
   name: string;
@@ -32,7 +34,7 @@ export function emptyDraft(): CatalogueDraft {
 
 export function assertPaise(price: number): void {
   if (!Number.isSafeInteger(price) || price < 0) {
-    throw new Error("Prices must be nonnegative integer paise.");
+    throw new CatalogueInputError("Prices must be nonnegative integer paise.");
   }
 }
 
@@ -40,7 +42,9 @@ function assertUniqueLabels(labels: CatalogueLabel[]): Set<string> {
   const ids = new Set<string>();
   for (const label of labels) {
     if (!label.name.trim() || !label.id.trim() || ids.has(label.id)) {
-      throw new Error("Catalogue entries need a name and a unique stable ID.");
+      throw new CatalogueInputError(
+        "Catalogue entries need a name and a unique stable ID.",
+      );
     }
     ids.add(label.id);
   }
@@ -57,7 +61,9 @@ export function previewCatalogue(
   assertUniqueLabels(dishes);
   for (const dish of dishes) {
     if (!categoryIds.has(dish.categoryId) || dish.variants.length === 0) {
-      throw new Error("Each dish needs a category and at least one variant.");
+      throw new CatalogueInputError(
+        "Each dish needs a category and at least one variant.",
+      );
     }
   }
 
@@ -75,7 +81,7 @@ export function previewCatalogue(
     assertPaise(pricePaise);
   }
   if (Object.keys(master.priceOverrides).length > 0) {
-    throw new Error("Price overrides belong to outlet drafts.");
+    throw new CatalogueInputError("Price overrides belong to outlet drafts.");
   }
   // An old override stays in the draft if a master option is removed. It has
   // no effect until that stable ID exists again, and can still be cleared.
@@ -121,7 +127,8 @@ export function changePriceOverride(
   const exists = master.dishes.some((dish) =>
     [...dish.variants, ...dish.addOns].some(({ id }) => id === optionId),
   );
-  if (!exists) throw new Error("Only inherited options can be overridden.");
+  if (!exists)
+    throw new CatalogueInputError("Only inherited options can be overridden.");
   return {
     ...draft,
     priceOverrides: { ...draft.priceOverrides, [optionId]: pricePaise },

@@ -5,5 +5,6 @@ import { IdentityStore } from "./identity.store";
 @Module({
   controllers: [IdentityController],
   providers: [IdentityStore],
+  exports: [IdentityStore],
 })
 export class IdentityModule {}

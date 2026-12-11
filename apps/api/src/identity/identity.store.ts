@@ -46,7 +46,7 @@ export class IdentityStore implements OnModuleDestroy {
     return this.pool?.end();
   }
 
-  private async database(): Promise<Pool> {
+  async database(): Promise<Pool> {
     const pool = this.pool;
     if (!pool)
       throw new ServiceUnavailableException(
