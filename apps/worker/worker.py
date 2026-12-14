@@ -16,6 +16,7 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from botocore.session import Session
 from fastapi import FastAPI, HTTPException
+from menu_import import process_import
 from pydantic import BaseModel, Field, ValidationError
 
 if TYPE_CHECKING:
@@ -27,6 +28,7 @@ logger = logging.getLogger("uvicorn.error")
 class MessageEnvelope(BaseModel):
     tenant_id: str = Field(min_length=1, max_length=128)
     job_id: UUID | None = None
+    kind: Literal["menu_import"] | None = None
 
 
 class JobAuthorizationUnavailable(Exception):
@@ -75,7 +77,10 @@ def create_sqs_client() -> SQSClient:
 
 def poll_once(sqs: SQSClient, queue_url: str) -> None:
     response = sqs.receive_message(
-        QueueUrl=queue_url, MaxNumberOfMessages=1, WaitTimeSeconds=2
+        QueueUrl=queue_url,
+        MaxNumberOfMessages=1,
+        WaitTimeSeconds=2,
+        VisibilityTimeout=120,
     )
     for message in response.get("Messages", []):
         try:
@@ -107,6 +112,10 @@ def poll_once(sqs: SQSClient, queue_url: str) -> None:
                 logger.warning("scoped_job_rejected")
                 continue
             event["tenant_id"], event["outlet_id"] = scope
+            if envelope.kind == "menu_import":
+                process_import(
+                    os.environ["WORKER_DATABASE_URL"], envelope.job_id, claimed_tenant
+                )
 
         sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=message["ReceiptHandle"])
         logger.info(json.dumps(event))
@@ -123,6 +132,7 @@ async def consume(
             ClientError,
             psycopg.Error,
             JobAuthorizationUnavailable,
+            OSError,
         ) as error:
             app.state.ready = False
             logger.warning("worker_poll_failed: %s", type(error).__name__)

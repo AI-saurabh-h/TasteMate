@@ -80,6 +80,358 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalogue/outlet-draft/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CatalogueController_review"];
+        put?: never;
+        post: operations["CatalogueController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/dish-media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MediaController_list"];
+        put?: never;
+        post: operations["MediaController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/dish-media/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MediaController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/dish-media/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["MediaController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/dish-media/{id}/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MediaController_rendition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/menu-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MenuImportController_status"];
+        put?: never;
+        post: operations["MenuImportController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/menu-imports/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MenuImportController_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/menu-imports/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MenuImportController_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/menu-publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicationController_status"];
+        put?: never;
+        post: operations["PublicationController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/menu-publication/locale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PublicationController_saveLocale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/menu-publication/locale/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicationController_approveLocale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/menu-publication/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicationController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublishedMenuController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/menu-qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminQrController_status"];
+        put?: never;
+        post: operations["AdminQrController_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/qr/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GuestQrController_menu"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/qr/{code}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GuestQrController_availability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/qr/{code}/media/{id}/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GuestQrController_media"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/menu-availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AvailabilityController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/menu-availability/{dishId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AvailabilityController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/sessions/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GuestChatController_read"];
+        put?: never;
+        post: operations["GuestChatController_start"];
+        delete: operations["GuestChatController_close"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/sessions/{code}/turn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["GuestChatController_turn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/sessions/{code}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["GuestChatController_erase"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -103,6 +455,31 @@ export interface components {
             id: string;
             name: string;
         };
+        DishProfile: {
+            ingredients?: string;
+            portion?: string;
+            texture?: string;
+            gravy?: string;
+            aroma?: string;
+            colour?: string;
+            temperature?: string;
+            prepStyle?: string;
+            accompaniments?: string;
+            occasion?: string;
+            allergens?: string;
+            servingSize?: string;
+            servingUnit?: string;
+            source?: string;
+            sweetness?: number | "na";
+            sourness?: number | "na";
+            bitterness?: number | "na";
+            saltiness?: number | "na";
+            umami?: number | "na";
+            heat?: number | "na";
+            /** @enum {string} */
+            diet?: "veg" | "non-veg" | "egg";
+            calories?: number;
+        };
         Option: {
             id: string;
             name: string;
@@ -111,6 +488,7 @@ export interface components {
         Dish: {
             id: string;
             name: string;
+            profile?: components["schemas"]["DishProfile"];
             categoryId: string;
             variants: components["schemas"]["Option"][];
             addOns: components["schemas"]["Option"][];
@@ -144,6 +522,47 @@ export interface components {
             categories: components["schemas"]["Label"][];
             dishes: components["schemas"]["EffectiveDish"][];
         };
+        GuestDishProfile: {
+            ingredients?: string;
+            portion?: string;
+            texture?: string;
+            gravy?: string;
+            aroma?: string;
+            colour?: string;
+            temperature?: string;
+            prepStyle?: string;
+            accompaniments?: string;
+            occasion?: string;
+            allergens?: string;
+            servingSize?: string;
+            servingUnit?: string;
+            sweetness?: number | "na";
+            sourness?: number | "na";
+            bitterness?: number | "na";
+            saltiness?: number | "na";
+            umami?: number | "na";
+            heat?: number | "na";
+            calories?: number;
+            /** @enum {string} */
+            menuMark?: "veg" | "non-veg";
+            containsEgg?: boolean;
+        };
+        GuestDish: {
+            id: string;
+            name: string;
+            pricePaise: number;
+            profile: components["schemas"]["GuestDishProfile"];
+        };
+        MenuReview: {
+            outletRevision: number;
+            approved: boolean;
+            readyToPublish: boolean;
+            blockers: string[];
+            preview: components["schemas"]["GuestDish"][];
+        };
+        ApproveMenu: {
+            outletRevision: number;
+        };
         UpdateOutletDraft: {
             outletRevision: number;
             masterRevision: number;
@@ -151,6 +570,190 @@ export interface components {
         };
         SavedDraftResponse: {
             outletRevision: number;
+        };
+        MediaAsset: {
+            /** Format: uuid */
+            id: string;
+            dishId: string;
+            /** @enum {string} */
+            kind: "photo" | "video";
+            altText: string;
+            approved: boolean;
+        };
+        ImportSuggestion: {
+            row: number;
+            source: string;
+            name: string;
+            pricePaise: number | null;
+            externalId: string | null;
+            /** @enum {string} */
+            confidence: "low" | "medium" | "high";
+            errors: string[];
+        };
+        MenuImport: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            format: "csv" | "pdf" | "photo";
+            /** @enum {string} */
+            state: "queued" | "processing" | "ready" | "failed" | "applied";
+            rows: components["schemas"]["ImportSuggestion"][];
+            message?: string;
+        };
+        ImportStatus: {
+            current: components["schemas"]["MenuImport"] | null;
+            outletRevision: number;
+        };
+        CorrectedRow: {
+            row: number;
+            name: string;
+            pricePaise: number;
+            externalId?: string;
+        };
+        ApplyImport: {
+            outletRevision: number;
+            rows: components["schemas"]["CorrectedRow"][];
+        };
+        MenuVersion: {
+            version: number;
+            draftRevision: number;
+            restoredFrom: number | null;
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        LocalizedName: {
+            dishId: string;
+            name: string;
+        };
+        LocaleStatus: {
+            /** @enum {string} */
+            locale: "en" | "hi" | "mr";
+            revision: number;
+            draftRevision: number;
+            names: components["schemas"]["LocalizedName"][];
+            approved: boolean;
+        };
+        PublicationStatus: {
+            draftRevision: number;
+            currentVersion: number;
+            history: components["schemas"]["MenuVersion"][];
+            locales: components["schemas"]["LocaleStatus"][];
+        };
+        SaveLocale: {
+            /** @enum {string} */
+            locale: "en" | "hi" | "mr";
+            revision: number;
+            draftRevision: number;
+            names: components["schemas"]["LocalizedName"][];
+        };
+        LocaleDraft: {
+            /** @enum {string} */
+            locale: "en" | "hi" | "mr";
+            revision: number;
+            draftRevision: number;
+        };
+        PublishMenu: {
+            currentVersion: number;
+            draftRevision: number;
+            approvedLocales: components["schemas"]["LocaleDraft"][];
+        };
+        RestoreMenu: {
+            currentVersion: number;
+            version: number;
+        };
+        DishStatus: {
+            dishId: string;
+            /** @enum {string} */
+            status: "available" | "sold_out" | "outside_hours";
+        };
+        AvailabilityOverlay: {
+            version: number;
+            dishes: components["schemas"]["DishStatus"][];
+        };
+        PublishedAsset: {
+            /** Format: uuid */
+            id: string;
+            dishId: string;
+            /** @enum {string} */
+            kind: "photo" | "video";
+            altText: string;
+        };
+        PublishedMenu: {
+            availability?: components["schemas"]["AvailabilityOverlay"];
+            version: number;
+            /** @enum {string} */
+            locale?: "en" | "hi" | "mr";
+            dishes: components["schemas"]["GuestDish"][];
+            media: components["schemas"]["PublishedAsset"][];
+        };
+        MenuQr: {
+            code: string;
+            /** Format: date-time */
+            issuedAt: string;
+        };
+        MenuQrStatus: {
+            qr: components["schemas"]["MenuQr"] | null;
+        };
+        IssueMenuQr: {
+            currentCode: string | null;
+        };
+        GuestQrMenu: {
+            restaurantName: string;
+            menu: components["schemas"]["PublishedMenu"] | null;
+        };
+        StaffDishAvailability: {
+            revision: number;
+            /** @enum {string} */
+            stock: "available" | "today" | "persistent";
+            /** @example 11:30 */
+            serviceFrom: string | null;
+            /** @example 22:30 */
+            serviceTo: string | null;
+            dishId: string;
+            name: string;
+            /** @enum {string} */
+            status: "available" | "sold_out" | "outside_hours";
+        };
+        StaffAvailability: {
+            version: number;
+            dishes: components["schemas"]["StaffDishAvailability"][];
+        };
+        UpdateDishAvailability: {
+            revision: number;
+            /** @enum {string} */
+            stock: "available" | "today" | "persistent";
+            /** @example 11:30 */
+            serviceFrom: string | null;
+            /** @example 22:30 */
+            serviceTo: string | null;
+        };
+        SavedAvailability: {
+            revision: number;
+        };
+        StartGuestSession: {
+            /** @enum {string} */
+            locale: "en" | "hi" | "mr";
+            /** @enum {string} */
+            notice: "v1";
+            consent: boolean;
+        };
+        GuestSessionStatus: {
+            /** @enum {string} */
+            locale: "en" | "hi" | "mr";
+            /** Format: date-time */
+            expiresAt: string;
+            consent: boolean;
+        };
+        StartedGuestSession: {
+            token: string;
+            deletionToken?: string;
+            session: components["schemas"]["GuestSessionStatus"];
+        };
+        ChatMessage: {
+            message: string;
+        };
+        ChatReply: {
+            reply: string;
         };
     };
     responses: never;
@@ -290,6 +893,658 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SavedDraftResponse"];
                 };
+            };
+        };
+    };
+    CatalogueController_review: {
+        parameters: {
+            query?: never;
+            header: {
+                authorization: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuReview"];
+                };
+            };
+        };
+    };
+    CatalogueController_approve: {
+        parameters: {
+            query?: never;
+            header: {
+                authorization: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveMenu"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuReview"];
+                };
+            };
+        };
+    };
+    MediaController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAsset"][];
+                };
+            };
+        };
+    };
+    MediaController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    dishId: string;
+                    altText: string;
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAsset"];
+                };
+            };
+        };
+    };
+    MediaController_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAsset"];
+                };
+            };
+        };
+    };
+    MediaController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MediaController_rendition: {
+        parameters: {
+            query: {
+                view: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                    "video/mp4": string;
+                };
+            };
+        };
+    };
+    MenuImportController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportStatus"];
+                };
+            };
+        };
+    };
+    MenuImportController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuImport"];
+                };
+            };
+        };
+    };
+    MenuImportController_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuImport"];
+                };
+            };
+        };
+    };
+    MenuImportController_apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyImport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuImport"];
+                };
+            };
+        };
+    };
+    PublicationController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationStatus"];
+                };
+            };
+        };
+    };
+    PublicationController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishMenu"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuVersion"];
+                };
+            };
+        };
+    };
+    PublicationController_saveLocale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLocale"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocaleStatus"];
+                };
+            };
+        };
+    };
+    PublicationController_approveLocale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocaleDraft"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocaleStatus"];
+                };
+            };
+        };
+    };
+    PublicationController_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreMenu"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuVersion"];
+                };
+            };
+        };
+    };
+    PublishedMenuController_read: {
+        parameters: {
+            query?: {
+                locale?: "en" | "hi" | "mr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedMenu"];
+                };
+            };
+        };
+    };
+    AdminQrController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuQrStatus"];
+                };
+            };
+        };
+    };
+    AdminQrController_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueMenuQr"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuQr"];
+                };
+            };
+        };
+    };
+    GuestQrController_menu: {
+        parameters: {
+            query?: {
+                locale?: "en" | "hi" | "mr";
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestQrMenu"];
+                };
+            };
+        };
+    };
+    GuestQrController_availability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityOverlay"];
+                };
+            };
+        };
+    };
+    GuestQrController_media: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                id: string;
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                    "video/mp4": string;
+                };
+            };
+        };
+    };
+    AvailabilityController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAvailability"];
+                };
+            };
+        };
+    };
+    AvailabilityController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dishId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDishAvailability"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedAvailability"];
+                };
+            };
+        };
+    };
+    GuestChatController_read: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestSessionStatus"];
+                };
+            };
+        };
+    };
+    GuestChatController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartGuestSession"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedGuestSession"];
+                };
+            };
+        };
+    };
+    GuestChatController_close: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-guest-session"?: string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GuestChatController_turn: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatMessage"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatReply"];
+                };
+            };
+        };
+    };
+    GuestChatController_erase: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-review": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

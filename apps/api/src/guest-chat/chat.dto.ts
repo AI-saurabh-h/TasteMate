@@ -1,0 +1,51 @@
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Equals, IsBoolean, IsIn, IsString, Length } from "class-validator";
+import { locales, type Locale } from "../publication/publication.dto";
+
+export class StartGuestSession {
+  @ApiProperty({ enum: locales })
+  @IsIn(locales)
+  locale!: Locale;
+
+  @ApiProperty({ enum: ["v1"] })
+  @Equals("v1")
+  notice!: "v1";
+
+  @ApiProperty()
+  @IsBoolean()
+  consent!: boolean;
+}
+
+export class GuestSessionStatus {
+  @ApiProperty({ enum: locales })
+  locale!: Locale;
+
+  @ApiProperty({ format: "date-time" })
+  expiresAt!: string;
+
+  @ApiProperty()
+  consent!: boolean;
+}
+
+export class StartedGuestSession {
+  @ApiProperty()
+  token!: string;
+
+  @ApiPropertyOptional()
+  deletionToken?: string;
+
+  @ApiProperty({ type: GuestSessionStatus })
+  session!: GuestSessionStatus;
+}
+
+export class ChatMessage {
+  @ApiProperty({ minLength: 1, maxLength: 500 })
+  @IsString()
+  @Length(1, 500)
+  message!: string;
+}
+
+export class ChatReply {
+  @ApiProperty()
+  reply!: string;
+}

@@ -12,8 +12,7 @@ export async function saveDraft(input: DraftUpdate) {
   if (response?.status === 409) {
     return {
       conflict: true,
-      message:
-        "The outlet or chain draft changed. Reload the latest draft before saving.",
+      message: "The menu draft changed. Reload the latest draft before saving.",
     };
   }
   if (response?.status === 400) {

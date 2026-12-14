@@ -39,6 +39,19 @@ await client.connect();
 
 try {
   await client.query("BEGIN");
+  await client.query("LOCK TABLE identity.outlets IN SHARE ROW EXCLUSIVE MODE");
+  const { rows: installed } = await client.query(
+    "SELECT id FROM identity.outlets LIMIT 2",
+  );
+  if (
+    installed.length > 1 ||
+    (installed.length === 1 &&
+      (!useExistingOutlet || installed[0].id !== existingOutletId))
+  ) {
+    throw new Error(
+      "This installation supports one restaurant. Use the existing outlet.",
+    );
+  }
   let outlet;
   if (useExistingOutlet) {
     const result = await client.query(

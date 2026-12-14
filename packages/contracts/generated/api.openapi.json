@@ -205,6 +205,1079 @@
           "catalogue"
         ]
       }
+    },
+    "/v1/catalogue/outlet-draft/review": {
+      "get": {
+        "operationId": "CatalogueController_review",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuReview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogueController_approve",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveMenu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuReview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/v1/dish-media": {
+      "get": {
+        "operationId": "MediaController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaAsset"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "dish media"
+        ]
+      },
+      "post": {
+        "operationId": "MediaController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "dishId",
+                  "altText",
+                  "file"
+                ],
+                "properties": {
+                  "dishId": {
+                    "type": "string"
+                  },
+                  "altText": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "dish media"
+        ]
+      }
+    },
+    "/v1/dish-media/{id}/approve": {
+      "post": {
+        "operationId": "MediaController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "dish media"
+        ]
+      }
+    },
+    "/v1/dish-media/{id}": {
+      "delete": {
+        "operationId": "MediaController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "dish media"
+        ]
+      }
+    },
+    "/v1/dish-media/{id}/{part}": {
+      "get": {
+        "operationId": "MediaController_rendition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "part",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "dish media"
+        ]
+      }
+    },
+    "/v1/menu-imports": {
+      "get": {
+        "operationId": "MenuImportController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu import"
+        ]
+      },
+      "post": {
+        "operationId": "MenuImportController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuImport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu import"
+        ]
+      }
+    },
+    "/v1/menu-imports/{id}/retry": {
+      "post": {
+        "operationId": "MenuImportController_retry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuImport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu import"
+        ]
+      }
+    },
+    "/v1/menu-imports/{id}/apply": {
+      "post": {
+        "operationId": "MenuImportController_apply",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyImport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuImport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu import"
+        ]
+      }
+    },
+    "/v1/menu-publication": {
+      "get": {
+        "operationId": "PublicationController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu publication"
+        ]
+      },
+      "post": {
+        "operationId": "PublicationController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishMenu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuVersion"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu publication"
+        ]
+      }
+    },
+    "/v1/menu-publication/locale": {
+      "put": {
+        "operationId": "PublicationController_saveLocale",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLocale"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocaleStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu publication"
+        ]
+      }
+    },
+    "/v1/menu-publication/locale/approve": {
+      "post": {
+        "operationId": "PublicationController_approveLocale",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocaleDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocaleStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu publication"
+        ]
+      }
+    },
+    "/v1/menu-publication/restore": {
+      "post": {
+        "operationId": "PublicationController_restore",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreMenu"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuVersion"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu publication"
+        ]
+      }
+    },
+    "/v1/public/menu": {
+      "get": {
+        "operationId": "PublishedMenuController_read",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "hi",
+                "mr"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedMenu"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "published menu"
+        ]
+      }
+    },
+    "/v1/menu-qr": {
+      "get": {
+        "operationId": "AdminQrController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuQrStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu QR"
+        ]
+      },
+      "post": {
+        "operationId": "AdminQrController_issue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueMenuQr"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuQr"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu QR"
+        ]
+      }
+    },
+    "/v1/public/qr/{code}": {
+      "get": {
+        "operationId": "GuestQrController_menu",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "hi",
+                "mr"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestQrMenu"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "guest QR menu"
+        ]
+      }
+    },
+    "/v1/public/qr/{code}/availability": {
+      "get": {
+        "operationId": "GuestQrController_availability",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityOverlay"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "guest QR menu"
+        ]
+      }
+    },
+    "/v1/public/qr/{code}/media/{id}/{part}": {
+      "get": {
+        "operationId": "GuestQrController_media",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "part",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "guest QR menu"
+        ]
+      }
+    },
+    "/v1/menu-availability": {
+      "get": {
+        "operationId": "AvailabilityController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffAvailability"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu availability"
+        ]
+      }
+    },
+    "/v1/menu-availability/{dishId}": {
+      "put": {
+        "operationId": "AvailabilityController_update",
+        "parameters": [
+          {
+            "name": "dishId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDishAvailability"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedAvailability"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu availability"
+        ]
+      }
+    },
+    "/v1/guest/sessions/{code}": {
+      "post": {
+        "operationId": "GuestChatController_start",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartGuestSession"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedGuestSession"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "guest chat"
+        ]
+      },
+      "get": {
+        "operationId": "GuestChatController_read",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestSessionStatus"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "guest chat"
+        ]
+      },
+      "delete": {
+        "operationId": "GuestChatController_close",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "guest chat"
+        ]
+      }
+    },
+    "/v1/guest/sessions/{code}/turn": {
+      "post": {
+        "operationId": "GuestChatController_turn",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMessage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReply"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "guest chat"
+        ]
+      }
+    },
+    "/v1/guest/sessions/{code}/review": {
+      "delete": {
+        "operationId": "GuestChatController_erase",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-guest-review",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "guest chat"
+        ]
+      }
     }
   },
   "info": {
@@ -295,6 +1368,170 @@
           "name"
         ]
       },
+      "DishProfile": {
+        "type": "object",
+        "properties": {
+          "ingredients": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "portion": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "texture": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "gravy": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "aroma": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "colour": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "temperature": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "prepStyle": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "accompaniments": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "occasion": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "allergens": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "servingSize": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "servingUnit": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "sweetness": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "sourness": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "bitterness": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "saltiness": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "umami": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "heat": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "diet": {
+            "type": "string",
+            "enum": [
+              "veg",
+              "non-veg",
+              "egg"
+            ]
+          },
+          "calories": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      },
       "Option": {
         "type": "object",
         "properties": {
@@ -323,6 +1560,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/DishProfile"
           },
           "categoryId": {
             "type": "string"
@@ -478,6 +1718,238 @@
           "dishes"
         ]
       },
+      "GuestDishProfile": {
+        "type": "object",
+        "properties": {
+          "ingredients": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "portion": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "texture": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "gravy": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "aroma": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "colour": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "temperature": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "prepStyle": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "accompaniments": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "occasion": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "allergens": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "servingSize": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "servingUnit": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "sweetness": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "sourness": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "bitterness": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "saltiness": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "umami": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "heat": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "na"
+                ]
+              }
+            ]
+          },
+          "calories": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "menuMark": {
+            "type": "string",
+            "enum": [
+              "veg",
+              "non-veg"
+            ]
+          },
+          "containsEgg": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GuestDish": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pricePaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "profile": {
+            "$ref": "#/components/schemas/GuestDishProfile"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pricePaise",
+          "profile"
+        ]
+      },
+      "MenuReview": {
+        "type": "object",
+        "properties": {
+          "outletRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "approved": {
+            "type": "boolean"
+          },
+          "readyToPublish": {
+            "type": "boolean"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preview": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestDish"
+            }
+          }
+        },
+        "required": [
+          "outletRevision",
+          "approved",
+          "readyToPublish",
+          "blockers",
+          "preview"
+        ]
+      },
+      "ApproveMenu": {
+        "type": "object",
+        "properties": {
+          "outletRevision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "outletRevision"
+        ]
+      },
       "UpdateOutletDraft": {
         "type": "object",
         "properties": {
@@ -508,6 +1980,777 @@
         },
         "required": [
           "outletRevision"
+        ]
+      },
+      "MediaAsset": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dishId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "video"
+            ]
+          },
+          "altText": {
+            "type": "string"
+          },
+          "approved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "dishId",
+          "kind",
+          "altText",
+          "approved"
+        ]
+      },
+      "ImportSuggestion": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pricePaise": {
+            "type": "integer",
+            "nullable": true
+          },
+          "externalId": {
+            "type": "string",
+            "nullable": true
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "row",
+          "source",
+          "name",
+          "pricePaise",
+          "externalId",
+          "confidence",
+          "errors"
+        ]
+      },
+      "MenuImport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "pdf",
+              "photo"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "processing",
+              "ready",
+              "failed",
+              "applied"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportSuggestion"
+            }
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "format",
+          "state",
+          "rows"
+        ]
+      },
+      "ImportStatus": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MenuImport"
+              }
+            ]
+          },
+          "outletRevision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "current",
+          "outletRevision"
+        ]
+      },
+      "CorrectedRow": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "pricePaise": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "externalId": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "row",
+          "name",
+          "pricePaise"
+        ]
+      },
+      "ApplyImport": {
+        "type": "object",
+        "properties": {
+          "outletRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorrectedRow"
+            }
+          }
+        },
+        "required": [
+          "outletRevision",
+          "rows"
+        ]
+      },
+      "MenuVersion": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "draftRevision": {
+            "type": "integer"
+          },
+          "restoredFrom": {
+            "type": "integer",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "version",
+          "draftRevision",
+          "restoredFrom",
+          "publishedAt"
+        ]
+      },
+      "LocalizedName": {
+        "type": "object",
+        "properties": {
+          "dishId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "dishId",
+          "name"
+        ]
+      },
+      "LocaleStatus": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "draftRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalizedName"
+            }
+          },
+          "approved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "locale",
+          "revision",
+          "draftRevision",
+          "names",
+          "approved"
+        ]
+      },
+      "PublicationStatus": {
+        "type": "object",
+        "properties": {
+          "draftRevision": {
+            "type": "integer"
+          },
+          "currentVersion": {
+            "type": "integer"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuVersion"
+            }
+          },
+          "locales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocaleStatus"
+            }
+          }
+        },
+        "required": [
+          "draftRevision",
+          "currentVersion",
+          "history",
+          "locales"
+        ]
+      },
+      "SaveLocale": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "draftRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalizedName"
+            }
+          }
+        },
+        "required": [
+          "locale",
+          "revision",
+          "draftRevision",
+          "names"
+        ]
+      },
+      "LocaleDraft": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "draftRevision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "locale",
+          "revision",
+          "draftRevision"
+        ]
+      },
+      "PublishMenu": {
+        "type": "object",
+        "properties": {
+          "currentVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "draftRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "approvedLocales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocaleDraft"
+            }
+          }
+        },
+        "required": [
+          "currentVersion",
+          "draftRevision",
+          "approvedLocales"
+        ]
+      },
+      "RestoreMenu": {
+        "type": "object",
+        "properties": {
+          "currentVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "currentVersion",
+          "version"
+        ]
+      },
+      "DishStatus": {
+        "type": "object",
+        "properties": {
+          "dishId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "sold_out",
+              "outside_hours"
+            ]
+          }
+        },
+        "required": [
+          "dishId",
+          "status"
+        ]
+      },
+      "AvailabilityOverlay": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DishStatus"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "dishes"
+        ]
+      },
+      "PublishedAsset": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dishId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "video"
+            ]
+          },
+          "altText": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dishId",
+          "kind",
+          "altText"
+        ]
+      },
+      "PublishedMenu": {
+        "type": "object",
+        "properties": {
+          "availability": {
+            "$ref": "#/components/schemas/AvailabilityOverlay"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestDish"
+            }
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublishedAsset"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "dishes",
+          "media"
+        ]
+      },
+      "MenuQr": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 16
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "code",
+          "issuedAt"
+        ]
+      },
+      "MenuQrStatus": {
+        "type": "object",
+        "properties": {
+          "qr": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MenuQr"
+              }
+            ]
+          }
+        },
+        "required": [
+          "qr"
+        ]
+      },
+      "IssueMenuQr": {
+        "type": "object",
+        "properties": {
+          "currentCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "currentCode"
+        ]
+      },
+      "GuestQrMenu": {
+        "type": "object",
+        "properties": {
+          "restaurantName": {
+            "type": "string"
+          },
+          "menu": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublishedMenu"
+              }
+            ]
+          }
+        },
+        "required": [
+          "restaurantName",
+          "menu"
+        ]
+      },
+      "StaffDishAvailability": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stock": {
+            "type": "string",
+            "enum": [
+              "available",
+              "today",
+              "persistent"
+            ]
+          },
+          "serviceFrom": {
+            "type": "string",
+            "nullable": true,
+            "example": "11:30"
+          },
+          "serviceTo": {
+            "type": "string",
+            "nullable": true,
+            "example": "22:30"
+          },
+          "dishId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "sold_out",
+              "outside_hours"
+            ]
+          }
+        },
+        "required": [
+          "revision",
+          "stock",
+          "serviceFrom",
+          "serviceTo",
+          "dishId",
+          "name",
+          "status"
+        ]
+      },
+      "StaffAvailability": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffDishAvailability"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "dishes"
+        ]
+      },
+      "UpdateDishAvailability": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stock": {
+            "type": "string",
+            "enum": [
+              "available",
+              "today",
+              "persistent"
+            ]
+          },
+          "serviceFrom": {
+            "type": "string",
+            "nullable": true,
+            "example": "11:30"
+          },
+          "serviceTo": {
+            "type": "string",
+            "nullable": true,
+            "example": "22:30"
+          }
+        },
+        "required": [
+          "revision",
+          "stock",
+          "serviceFrom",
+          "serviceTo"
+        ]
+      },
+      "SavedAvailability": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "StartGuestSession": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
+          "notice": {
+            "type": "string",
+            "enum": [
+              "v1"
+            ]
+          },
+          "consent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "locale",
+          "notice",
+          "consent"
+        ]
+      },
+      "GuestSessionStatus": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "locale",
+          "expiresAt",
+          "consent"
+        ]
+      },
+      "StartedGuestSession": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "deletionToken": {
+            "type": "string"
+          },
+          "session": {
+            "$ref": "#/components/schemas/GuestSessionStatus"
+          }
+        },
+        "required": [
+          "token",
+          "session"
+        ]
+      },
+      "ChatMessage": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "ChatReply": {
+        "type": "object",
+        "properties": {
+          "reply": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reply"
         ]
       }
     }

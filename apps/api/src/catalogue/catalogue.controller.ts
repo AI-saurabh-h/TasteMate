@@ -6,6 +6,8 @@ import {
   Get,
   Header,
   Headers,
+  HttpCode,
+  Post,
   Put,
   UnauthorizedException,
   UsePipes,
@@ -15,10 +17,11 @@ import { ApiBearerAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { bearer } from "../identity/bearer";
 import { IdentityStore } from "../identity/identity.store";
 import {
+  ApproveMenu,
+  MenuReview,
   OutletDraftResponse,
   SavedDraftResponse,
   UpdateOutletDraft,
-  validateOverrides,
 } from "./catalogue.dto";
 import { CatalogueDraftConflict, CatalogueDraftStore } from "./draft-store";
 import { CatalogueInputError } from "./draft";
@@ -50,7 +53,42 @@ export class CatalogueController {
   @ApiOkResponse({ type: OutletDraftResponse })
   async read(@Headers("authorization") authorization?: string) {
     const { scope, store } = await this.access(authorization);
-    return store.preview(scope);
+    return store.readRestaurant(scope);
+  }
+
+  @Get("review")
+  @Header("Cache-Control", "no-store")
+  @ApiOkResponse({ type: MenuReview })
+  async review(@Headers("authorization") authorization?: string) {
+    const { scope, store } = await this.access(authorization);
+    return store.reviewRestaurant(
+      scope,
+      process.env.MENU_LABELLING_REQUIRED !== "false",
+    );
+  }
+
+  @Post("review")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @ApiOkResponse({ type: MenuReview })
+  async approve(
+    @Body() input: ApproveMenu,
+    @Headers("authorization") authorization?: string,
+  ) {
+    const { scope, store } = await this.access(authorization);
+    try {
+      return await store.approveRestaurant(
+        scope,
+        input.outletRevision,
+        process.env.MENU_LABELLING_REQUIRED !== "false",
+      );
+    } catch (error) {
+      if (error instanceof CatalogueDraftConflict)
+        throw new ConflictException(error.message);
+      if (error instanceof CatalogueInputError)
+        throw new BadRequestException(error.message);
+      throw error;
+    }
   }
 
   @Put()
@@ -61,13 +99,19 @@ export class CatalogueController {
     @Headers("authorization") authorization?: string,
   ) {
     const { scope, store } = await this.access(authorization);
-    validateOverrides(input.draft.priceOverrides);
+    if (input.masterRevision !== 0) {
+      throw new ConflictException("Reload to use the restaurant menu draft.");
+    }
+    if (Object.keys(input.draft.priceOverrides).length > 0) {
+      throw new BadRequestException(
+        "Set prices directly on the restaurant menu.",
+      );
+    }
     try {
-      const saved = await store.save(
+      const saved = await store.saveRestaurant(
         scope,
         input.draft,
         input.outletRevision,
-        input.masterRevision,
       );
       return { outletRevision: saved.revision };
     } catch (error) {

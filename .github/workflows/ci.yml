@@ -84,6 +84,10 @@ jobs:
         run: |
           pnpm --filter @tastemate/api db:migrate
           pnpm --filter @tastemate/api test:isolation
+      - name: Test guest session and review retention on Redis
+        env:
+          GUEST_REDIS_TEST_URL: redis://127.0.0.1:6379/15
+        run: pnpm --filter @tastemate/api exec jest --runInBand session.store
       - name: Test worker against LocalStack SQS
         run: uv run --project apps/worker --locked pytest apps/worker
       - name: Start services and run smoke checks

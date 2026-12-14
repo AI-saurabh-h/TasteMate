@@ -12,6 +12,8 @@
     "db:create-outlet-admin": "node scripts/create-outlet-admin.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@aws-sdk/client-sqs": "3.1189.0",
     "@nestjs/common": "^11.1.0",
     "@nestjs/core": "^11.1.0",
     "@nestjs/platform-express": "^11.1.0",
@@ -19,6 +21,7 @@
     "class-transformer": "0.5.1",
     "class-validator": "0.14.2",
     "pg": "8.16.3",
+    "redis": "5.12.5",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
@@ -26,6 +29,7 @@
     "@eslint/js": "^9.39.0",
     "@nestjs/cli": "^11.0.0",
     "@nestjs/swagger": "11.2.6",
+    "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.0.0",
     "@types/pg": "8.15.6",

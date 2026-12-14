@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "./actions";
 import styles from "./admin.module.css";
@@ -36,7 +35,30 @@ export default async function OutletAdmin() {
       <section className={styles.panel}>
         <h1>{outletName}</h1>
         <p>
-          <Link href="/admin/catalogue">Edit menu draft</Link>
+          <a href="/admin/catalogue">Edit menu draft</a>
+        </p>
+        <p>
+          <a href="/admin/dish-details">Edit dish details</a>
+        </p>
+        <p>
+          <a href="/admin/dish-media">Edit dish photos and videos</a>
+        </p>
+        <p>
+          <a href="/admin/menu-import">Import menu</a>
+        </p>
+        <p>
+          <a href="/admin/menu-publication">Publish menu</a>
+        </p>
+        <p>
+          <a href="/admin/menu-qr">Menu QR code</a>
+        </p>
+        {process.env.VOICE_PREVIEW_TOKEN && (
+          <p>
+            <a href="/admin/voice-test">Test menu voice</a>
+          </p>
+        )}
+        <p>
+          <a href="/admin/menu-availability">Dish availability</a>
         </p>
         <form action={signOut}>
           <button>Sign out</button>

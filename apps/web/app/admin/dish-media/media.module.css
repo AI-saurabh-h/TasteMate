@@ -1,0 +1,8 @@
+.media {
+  display: block;
+  width: min(100%, 26rem);
+  height: auto;
+  max-height: 24rem;
+  object-fit: contain;
+  margin-block: 0.5rem;
+}

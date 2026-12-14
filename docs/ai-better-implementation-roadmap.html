@@ -26,7 +26,7 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <a href="#phase-03">03 · Outlet admin sign-in and tenant isolation</a>
 </div>
 <a href="#menu">Restaurant menu</a><div class="links">
-<a href="#phase-04">04 · Catalogue and chain ownership</a>
+<a href="#phase-04">04 · Single-restaurant catalogue</a>
 <a href="#phase-05">05 · Dish profiles and approved menu declarations</a>
 <a href="#phase-06">06 · Dish photos and short videos</a>
 <a href="#phase-07">07 · Menu import and extraction</a>
@@ -62,7 +62,7 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <main id="main">
 <header>
 <h1>AI Better implementation roadmap</h1>
-<p class="lead">24 phases from a fresh repository to the first live POS connector. Complete one phase at a time. Review the change, run the phase tests and record the result before starting the next one.</p>
+<p class="lead">24 phases from a fresh repository to the first live POS connector. The current build targets one restaurant. Chain and multi-outlet capabilities in later phases are deferred. Complete one phase at a time. Review the change, run the phase tests and record the result before starting the next one.</p>
 <div class="context quiet small"><span><strong>Source:</strong> <a href="ai-better-plan.html">Architecture and product plan</a></span><span><strong>Sequence:</strong> foundation → restaurant menu → recommendations → voice → pilot → general availability</span></div>
 </header>
 <section id="workflow">
@@ -83,7 +83,7 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <h3 id="manual-checkpoints">Manual testing milestones</h3>
 <p>At each milestone, share a testable build, a test login or QR where needed, and the checks below. Record owner feedback in the progress report. Fix blocking issues and retest before moving to the next milestone. Phase 04 is the first owner review. It has passed local verification and awaits a manual run on the owner’s phone.</p>
 <div class="table-wrap"><table><thead><tr><th>Phases</th><th>Milestone</th><th>What to try</th></tr></thead><tbody>
-<tr><td><a href="#phase-01">01</a>–<a href="#phase-04">04</a></td><td>Outlet admin and menu drafts</td><td>Sign in as the outlet admin on your phone. Add a category, dish, variant and add-on. Save, reopen and edit the draft. With a chain fixture, set a local price and clear it to inherit the chain price. Sign out and verify the editor requires sign-in.</td></tr>
+<tr><td><a href="#phase-01">01</a>–<a href="#phase-04">04</a></td><td>Outlet admin and menu drafts</td><td>Sign in as the outlet admin on your phone. Add a dish by entering its name and price. Save, reopen and edit the draft. Change a dish price and verify it after reopening. Sign out and verify the editor requires sign-in.</td></tr>
 <tr><td><a href="#phase-05">05</a>–<a href="#phase-08">08</a></td><td>Menu preparation and publication</td><td>Add dish facts and a photo, review an imported menu, approve the draft and publish it. Check the published language and verify later draft edits stay private until published.</td></tr>
 <tr><td><a href="#phase-09">09</a>–<a href="#phase-11">11</a></td><td>Guest QR and live menu</td><td>Scan the outlet QR in your phone camera, browse as a guest, change a dish to sold out as admin, then verify the guest menu updates. Try the guest privacy controls and text shell.</td></tr>
 <tr><td><a href="#phase-12">12</a>–<a href="#phase-14">14</a></td><td>Text recommendation and waiter handoff</td><td>Ask for a dish in Marathi with a budget and diet preference. Check the recommendation against the menu, then show the shortlist and refreshed total to the waiter.</td></tr>
@@ -132,23 +132,23 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 </section>
 <section id="menu"><div class="stage-header"><h2>Restaurant menu</h2><p>Restaurant staff can create, approve, publish and update the facts that guests see.</p></div>
 <details class="phase" id="phase-04">
-<summary><span class="num">04</span>Catalogue and chain ownership</summary>
-<div class="body"><p class="meta"><span><strong>Leads:</strong> Backend + staff web</span><span><strong>Uses:</strong> 03</span><a href="ai-better-plan.html#s4">Architecture reference</a></p>
+<summary><span class="num">04</span>Single-restaurant catalogue</summary>
+<div class="body"><p class="meta"><span><strong>Leads:</strong> Backend + staff web</span><span><strong>Uses:</strong> 03</span></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Add dish, category, variant, add-on, stable ID and pricing drafts. Model the chain master catalogue, outlet-specific dishes and inherited overrides. Give managers a phone-friendly create/edit flow and head office explicit master approval rights.</p></div>
-<div class="step"><h3>Review</h3><p>Review who can edit each field, money in paise, explicit override clearing and conflict behavior when two staff members edit the same draft.</p></div>
-<div class="step"><h3>Test</h3><p>Create one independent outlet and a two-outlet chain. Edit a master price, verify an outlet price override persists, check a second outlet inherits the new value, and confirm an unauthorized override is rejected.</p></div>
+<div class="step"><h3>Code</h3><p>Give the restaurant admin a phone-friendly draft editor for dish names and prices.</p></div>
+<div class="step"><h3>Review</h3><p>Review stable IDs, money in paise and revision conflicts.</p></div>
+<div class="step"><h3>Test</h3><p>Create a dish, change a dish price, save, reopen and verify the new price.</p></div>
 </div>
-<p class="gate"><strong>Pass to move on</strong>Staff can maintain a complete draft. Chain users can predict which outlet values inherit a master change before anything is published.</p>
+<p class="gate"><strong>Pass to move on</strong>The admin can maintain a complete restaurant menu draft.</p>
 </div>
 </details>
 <details class="phase" id="phase-05">
 <summary><span class="num">05</span>Dish profiles and approved menu declarations</summary>
 <div class="body"><p class="meta"><span><strong>Leads:</strong> Backend + staff web + restaurant reviewer</span><span><strong>Uses:</strong> 04</span><a href="ai-better-plan.html#dish-profile">Architecture reference</a></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Add selected key ingredients, portion, six 1–10 taste ratings, texture by component, gravy thickness, and optional aroma, colour, temperature, prep style, accompaniments and occasion tags. Capture reviewed veg/non-veg marks, calories per serving with size/unit, allergen declarations and provenance. Model outlet labelling policy and head-office approval for changed local diet or allergen facts.</p></div>
+<div class="step"><h3>Code</h3><p>Add selected key ingredients, portion, six 1–10 taste ratings, texture by component, gravy thickness, and optional aroma, colour, temperature, prep style, accompaniments and occasion tags. Capture reviewed veg/non-veg marks, calories per serving with size/unit, allergen declarations and provenance. Model the restaurant’s labelling policy and require review before diet or allergen declarations qualify for publication.</p></div>
 <div class="step"><h3>Review</h3><p>Review the manager’s quick form, required display fields, blank versus unrated values, egg symbol treatment where applicable, and what the restaurant can publish without exposing recipes.</p></div>
-<div class="step"><h3>Test</h3><p>Save profiles with scored, unrated and not-applicable values. Test numerical range boundaries, ingredient omissions, protected local overrides, required declarations on variants and a complete ready-to-publish fixture.</p></div>
+<div class="step"><h3>Test</h3><p>Save profiles with scored, unrated and not-applicable values. Test numerical range boundaries, ingredient omissions, unreviewed declarations, required declarations on dishes and a complete ready-to-publish fixture.</p></div>
 </div>
 <p class="gate"><strong>Pass to move on</strong>The preview shows only approved public dish facts. A regulated fixture with missing declarations cannot qualify for publishing. Counsel validates the actual pilot outlet classifications before activation.</p>
 </div>
@@ -157,7 +157,7 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <summary><span class="num">06</span>Dish photos and short videos</summary>
 <div class="body"><p class="meta"><span><strong>Leads:</strong> Staff web + platform</span><span><strong>Uses:</strong> 04–05</span><a href="ai-better-plan.html#dish-serving-details">Architecture reference</a></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Implement scoped S3 upload, private originals, approved renditions and image/video posters. Support optional dish and variant media, alternative text, processing status and guest playback on tap.</p></div>
+<div class="step"><h3>Code</h3><p>Implement scoped S3 upload, private originals, approved renditions and image/video posters. Support optional dish media, alternative text, processing status and guest playback on tap.</p></div>
 <div class="step"><h3>Review</h3><p>Review tenant ownership, file type and size controls, private storage, metadata removal, revocation and mobile data use.</p></div>
 <div class="step"><h3>Test</h3><p>Exercise a rejected file and an interrupted upload, confirm cross-outlet media lookup fails, verify removing or replacing media is reflected in the approved view and inspect initial guest requests for zero automatic video downloads.</p></div>
 </div>
@@ -179,9 +179,9 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <summary><span class="num">08</span>Approval, localization and versioned publication</summary>
 <div class="body"><p class="meta"><span><strong>Leads:</strong> Backend + staff web</span><span><strong>Uses:</strong> 04–07</span><a href="ai-better-plan.html#s4">Architecture reference</a></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Render a staff preview of the effective outlet snapshot. Review and publish drafts and approved locales to selected outlets. Preserve permitted overrides, approved-source locale fallback, immutable versions and the outbox that updates cache pointers.</p></div>
-<div class="step"><h3>Review</h3><p>Review chain fan-out, version checks, approval grants, legal field validation, rollback semantics and visibility of per-outlet success/failure.</p></div>
-<div class="step"><h3>Test</h3><p>Publish to two selected outlets, simulate a third outlet failing validation, retry the failed target and confirm successful targets remain stable. Test a stale edit, an unapproved translation and a missing required declaration.</p></div>
+<div class="step"><h3>Code</h3><p>Render a staff preview of the effective outlet snapshot. Review and publish the restaurant’s draft and approved translations. Use the approved source when a translation is unavailable. Store immutable versions and an outbox event that advances the current-menu pointer.</p></div>
+<div class="step"><h3>Review</h3><p>Review version checks, publication permissions, declaration validation and restoration of a previous version.</p></div>
+<div class="step"><h3>Test</h3><p>Publish the restaurant’s approved draft, edit it and verify the guest version stays stable. Restore an earlier snapshot as a new version. Test a stale edit, an unapproved translation and a missing required declaration.</p></div>
 </div>
 <p class="gate"><strong>Pass to move on</strong>A guest-facing version is created only after approval; each outlet can trace its effective menu back to the approved revision.</p>
 </div>
@@ -201,9 +201,9 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 <summary><span class="num">10</span>Live availability and service windows</summary>
 <div class="body"><p class="meta"><span><strong>Leads:</strong> Backend + staff web</span><span><strong>Uses:</strong> 08–09</span><a href="ai-better-plan.html#s4">Architecture reference</a></p>
 <div class="steps">
-<div class="step"><h3>Code</h3><p>Implement location-scoped sold-outs and hours for dishes, variants and add-ons. Add one-tap manager/staff controls, service-day expiry and a live availability overlay separate from the published CDN menu.</p></div>
+<div class="step"><h3>Code</h3><p>Implement sold-outs and daily serving hours per dish in the single-restaurant menu. Add one-tap admin controls, local service-day expiry and a live overlay separate from publication.</p></div>
 <div class="step"><h3>Review</h3><p>Review outlet timezone, role grants, concurrent updates, persistent versus resettable overrides and what guests see when inventory is stale.</p></div>
-<div class="step"><h3>Test</h3><p>Mark a half portion or add-on sold out while the full dish stays available, change a stock flag between two live availability reads, and test the next local service-day boundary and backend outage.</p></div>
+<div class="step"><h3>Test</h3><p>Mark a dish sold out and confirm the open QR menu and voice tester reflect the change. Test stale edits, local service-day expiry, overnight serving hours and backend outage.</p></div>
 </div>
 <p class="gate"><strong>Pass to move on</strong>The browse overlay and availability API respect current flags within the published freshness target. The recommendation engine can use this API to check stock again before answering. Stale display and unavailable recommendation handling are explicit.</p>
 </div>
@@ -256,6 +256,7 @@ main{margin-left:var(--nav);max-width:calc(var(--nav) + 64rem);padding:clamp(1re
 </details>
 </section>
 <section id="voice"><div class="stage-header"><h2>Voice and spend</h2><p>The same recommendation engine can speak once admission, metering and real-device tests pass.</p></div>
+<div class="panel callout"><strong>Current priority · Voice</strong><p>Test the published-menu voice turn in the private admin preview first. Use the results to drive the admission and live voice work below. The phone benchmark and restaurant admission checks still gate guest activation. <a href="phases/voice-preview.md">Private voice preview</a></p></div>
 <details class="phase" id="phase-15">
 <summary><span class="num">15</span>Voice admission, usage and controls</summary>
 <div class="body"><p class="meta"><span><strong>Leads:</strong> Backend + platform + staff web</span><span><strong>Uses:</strong> 03, 11, 13</span><a href="ai-better-plan.html#voice-admission">Architecture reference</a></p>

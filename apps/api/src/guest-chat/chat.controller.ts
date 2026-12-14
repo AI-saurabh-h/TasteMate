@@ -1,0 +1,160 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  HttpException,
+  HttpStatus,
+  NotFoundException,
+  Param,
+  Post,
+  UsePipes,
+  ValidationPipe,
+} from "@nestjs/common";
+import {
+  ApiCreatedResponse,
+  ApiHeader,
+  ApiOkResponse,
+  ApiTags,
+} from "@nestjs/swagger";
+import { IdentityStore } from "../identity/identity.store";
+import type { Locale } from "../publication/publication.dto";
+import { qrCodePattern } from "../qr-menu/qr.dto";
+import { QrService } from "../qr-menu/qr.service";
+import {
+  ChatMessage,
+  ChatReply,
+  GuestSessionStatus,
+  StartGuestSession,
+  StartedGuestSession,
+} from "./chat.dto";
+import { GuestSessionStore } from "./session.store";
+
+const fallback = {
+  en: "You can browse the menu for dish information. Ask the restaurant staff about ingredients, allergies or recommendations.",
+  hi: "व्यंजनों की जानकारी मेनू में देखें। सामग्री, एलर्जी या सुझावों के लिए रेस्तरां के कर्मचारियों से पूछें।",
+  mr: "पदार्थांची माहिती मेनूमध्ये पाहा. साहित्य, ॲलर्जी किंवा शिफारशींसाठी रेस्टॉरंटच्या कर्मचाऱ्यांना विचारा.",
+};
+
+@ApiTags("guest chat")
+@UsePipes(
+  new ValidationPipe({
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    validationError: { target: false, value: false },
+  }),
+)
+@Controller("v1/guest/sessions/:code")
+export class GuestChatController {
+  constructor(
+    private readonly sessions: GuestSessionStore,
+    private readonly qr: QrService,
+    private readonly identity: IdentityStore,
+  ) {}
+
+  private async requireMenu(code: string, locale: Locale) {
+    const result = await this.qr.read(
+      await this.identity.database(),
+      code,
+      locale,
+    );
+    if (!result.menu)
+      throw new NotFoundException(
+        "The restaurant menu has not been published.",
+      );
+  }
+
+  @Post()
+  @Header("Cache-Control", "no-store")
+  @ApiCreatedResponse({ type: StartedGuestSession })
+  async start(@Param("code") code: string, @Body() input: StartGuestSession) {
+    await this.requireMenu(code, input.locale);
+    const session = await this.sessions.open(code, input.locale, input.consent);
+    if (!session)
+      throw new HttpException(
+        "Chat is busy. Try again shortly.",
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    return session;
+  }
+
+  @Get()
+  @Header("Cache-Control", "no-store")
+  @ApiHeader({ name: "x-guest-session", required: true })
+  @ApiOkResponse({ type: GuestSessionStatus })
+  async read(
+    @Param("code") code: string,
+    @Headers("x-guest-session") token = "",
+  ) {
+    const session = await this.sessions.read(code, token);
+    if (!session) throw new NotFoundException("The chat session has ended.");
+    await this.requireMenu(code, session.locale);
+    return session;
+  }
+
+  @Post("turn")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @ApiHeader({ name: "x-guest-session", required: true })
+  @ApiOkResponse({ type: ChatReply })
+  async turn(
+    @Param("code") code: string,
+    @Headers("x-guest-session") token = "",
+    @Body() input: ChatMessage,
+  ) {
+    if (!input.message.trim())
+      throw new BadRequestException("Enter a question.");
+    // The shell accepts a bounded question without persisting or forwarding the content.
+    const claim = await this.sessions.begin(code, token);
+    if (claim.result === "limited" || claim.result === "pending")
+      throw new HttpException(
+        "Wait a moment before sending another question.",
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    if (claim.result !== "ok" || !claim.locale || !claim.turn)
+      throw new NotFoundException("The chat session has ended.");
+    try {
+      await this.requireMenu(code, claim.locale);
+      if (!(await this.sessions.finish(code, token, claim.turn)))
+        throw new NotFoundException("The chat session has ended.");
+      return { reply: fallback[claim.locale] };
+    } catch (error) {
+      await this.sessions
+        .abandon(code, token, claim.turn)
+        .catch(() => undefined);
+      throw error;
+    }
+  }
+
+  @Delete()
+  @HttpCode(204)
+  @Header("Cache-Control", "no-store")
+  @ApiHeader({ name: "x-guest-session", required: false })
+  async close(
+    @Param("code") code: string,
+    @Headers("x-guest-session") token = "",
+  ) {
+    if (!qrCodePattern.test(code) || !(await this.sessions.close(code, token)))
+      throw new NotFoundException("The chat session has ended.");
+  }
+
+  @Delete("review")
+  @HttpCode(204)
+  @Header("Cache-Control", "no-store")
+  @ApiHeader({ name: "x-guest-review", required: true })
+  async erase(
+    @Param("code") code: string,
+    @Headers("x-guest-review") receipt = "",
+  ) {
+    if (
+      !qrCodePattern.test(code) ||
+      !(await this.sessions.eraseReview(code, receipt))
+    )
+      throw new NotFoundException("The review record is unavailable.");
+  }
+}

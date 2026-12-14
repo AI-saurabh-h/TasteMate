@@ -3,103 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveDraft } from "./actions";
-import type { Dish, Draft, Option, OutletDraft } from "./types";
+import type { Dish, Draft, OutletDraft } from "./types";
 import styles from "./catalogue.module.css";
-
-const rupees = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-});
-const newLabel = () => ({ id: crypto.randomUUID(), name: "" });
-const newOption = () => ({ ...newLabel(), pricePaise: 0 });
-
-function PriceField({
-  value,
-  onChange,
-}: {
-  value: number;
-  onChange: (price: number) => void;
-}) {
-  return (
-    <>
-      <input
-        required
-        type="number"
-        inputMode="numeric"
-        min={0}
-        step={1}
-        max={Number.MAX_SAFE_INTEGER}
-        value={Number.isNaN(value) ? "" : value}
-        onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
-      />
-      {Number.isFinite(value) && <small>{rupees.format(value / 100)}</small>}
-    </>
-  );
-}
-
-function OptionsEditor({
-  title,
-  options,
-  required,
-  onChange,
-}: {
-  title: string;
-  options: Option[];
-  required?: boolean;
-  onChange: (options: Option[]) => void;
-}) {
-  return (
-    <fieldset>
-      <legend>{title}</legend>
-      {options.map((option, index) => (
-        <div className={styles.card} key={option.id}>
-          <label>
-            Name
-            <input
-              required
-              maxLength={120}
-              value={option.name}
-              onChange={(event) => {
-                onChange(
-                  options.map((entry, i) =>
-                    i === index
-                      ? { ...entry, name: event.target.value }
-                      : entry,
-                  ),
-                );
-              }}
-            />
-          </label>
-          <label>
-            Price (paise)
-            <PriceField
-              value={option.pricePaise}
-              onChange={(pricePaise) => {
-                onChange(
-                  options.map((entry, i) =>
-                    i === index ? { ...entry, pricePaise } : entry,
-                  ),
-                );
-              }}
-            />
-          </label>
-          <button
-            type="button"
-            disabled={required && options.length === 1}
-            onClick={() =>
-              onChange(options.filter(({ id }) => id !== option.id))
-            }
-          >
-            Remove {option.name || title.toLowerCase()}
-          </button>
-        </div>
-      ))}
-      <button type="button" onClick={() => onChange([...options, newOption()])}>
-        Add {title.toLowerCase()}
-      </button>
-    </fieldset>
-  );
-}
 
 export function CatalogueEditor({ snapshot }: { snapshot: OutletDraft }) {
   const [draft, setDraft] = useState<Draft>(snapshot.draft);
@@ -108,7 +13,6 @@ export function CatalogueEditor({ snapshot }: { snapshot: OutletDraft }) {
   const [conflict, setConflict] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const categories = [...snapshot.master.categories, ...draft.categories];
 
   function updateDish(dish: Dish) {
     setDraft((current) => ({
@@ -119,29 +23,36 @@ export function CatalogueEditor({ snapshot }: { snapshot: OutletDraft }) {
     }));
   }
 
-  function setOverride(id: string, price: number | null) {
-    setDraft((current) => {
-      const priceOverrides = { ...current.priceOverrides };
-      if (price === null) delete priceOverrides[id];
-      else priceOverrides[id] = price;
-      return { ...current, priceOverrides };
-    });
-  }
-
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
         if (pending || conflict) return;
+        const form = new FormData(event.currentTarget);
+        const updatedDraft = {
+          ...draft,
+          dishes: draft.dishes.map((dish) => ({
+            ...dish,
+            variants: dish.variants.map((variant, index) =>
+              index === 0
+                ? {
+                    ...variant,
+                    pricePaise: Math.round(Number(form.get(dish.id)) * 100),
+                  }
+                : variant,
+            ),
+          })),
+        };
         setMessage("");
         startTransition(async () => {
           const result = await saveDraft({
             masterRevision: snapshot.masterRevision,
             outletRevision: revision,
-            draft,
+            draft: updatedDraft,
           });
           if (result.revision !== undefined) {
             setRevision(result.revision);
+            setDraft(updatedDraft);
             setMessage("Draft saved.");
           } else {
             setConflict(result.conflict === true);
@@ -152,60 +63,7 @@ export function CatalogueEditor({ snapshot }: { snapshot: OutletDraft }) {
     >
       <fieldset disabled={pending} className={styles.sections}>
         <section>
-          <h2>Outlet categories</h2>
-          {draft.categories.map((category) => (
-            <div className={styles.card} key={category.id}>
-              <label>
-                Category name
-                <input
-                  required
-                  maxLength={120}
-                  value={category.name}
-                  onChange={(event) =>
-                    setDraft({
-                      ...draft,
-                      categories: draft.categories.map((entry) =>
-                        entry.id === category.id
-                          ? { ...entry, name: event.target.value }
-                          : entry,
-                      ),
-                    })
-                  }
-                />
-              </label>
-              <button
-                type="button"
-                disabled={draft.dishes.some(
-                  (dish) => dish.categoryId === category.id,
-                )}
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    categories: draft.categories.filter(
-                      ({ id }) => id !== category.id,
-                    ),
-                  })
-                }
-              >
-                Remove category
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() =>
-              setDraft({
-                ...draft,
-                categories: [...draft.categories, newLabel()],
-              })
-            }
-          >
-            Add category
-          </button>
-        </section>
-
-        <section>
-          <h2>Outlet dishes</h2>
+          <h2>Dishes</h2>
           {draft.dishes.map((dish) => (
             <div className={styles.card} key={dish.id}>
               <label>
@@ -220,32 +78,18 @@ export function CatalogueEditor({ snapshot }: { snapshot: OutletDraft }) {
                 />
               </label>
               <label>
-                Category
-                <select
+                Price (₹)
+                <input
+                  name={dish.id}
                   required
-                  value={dish.categoryId}
-                  onChange={(event) =>
-                    updateDish({ ...dish, categoryId: event.target.value })
-                  }
-                >
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name || "Untitled category"}
-                    </option>
-                  ))}
-                </select>
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={Number.MAX_SAFE_INTEGER / 100}
+                  step="0.01"
+                  defaultValue={dish.variants[0].pricePaise / 100}
+                />
               </label>
-              <OptionsEditor
-                title="Variant"
-                options={dish.variants}
-                required
-                onChange={(variants) => updateDish({ ...dish, variants })}
-              />
-              <OptionsEditor
-                title="Add-on"
-                options={dish.addOns}
-                onChange={(addOns) => updateDish({ ...dish, addOns })}
-              />
               <button
                 type="button"
                 onClick={() =>
@@ -261,81 +105,39 @@ export function CatalogueEditor({ snapshot }: { snapshot: OutletDraft }) {
           ))}
           <button
             type="button"
-            disabled={!categories.length}
-            onClick={() =>
+            onClick={() => {
+              const category = draft.categories[0] ?? {
+                id: crypto.randomUUID(),
+                name: "Menu",
+              };
               setDraft({
                 ...draft,
+                categories: draft.categories.length
+                  ? draft.categories
+                  : [category],
                 dishes: [
                   ...draft.dishes,
                   {
-                    ...newLabel(),
-                    categoryId: categories[0].id,
-                    variants: [newOption()],
+                    id: crypto.randomUUID(),
+                    name: "",
+                    categoryId: category.id,
+                    variants: [
+                      {
+                        id: crypto.randomUUID(),
+                        name: "Regular",
+                        pricePaise: 0,
+                      },
+                    ],
                     addOns: [],
                   },
                 ],
-              })
-            }
+              });
+            }}
           >
             Add dish
           </button>
-          {!categories.length && (
-            <p>Add a category to create your first dish.</p>
-          )}
         </section>
 
-        {snapshot.master.dishes.length > 0 && (
-          <section>
-            <h2>Chain menu prices</h2>
-            {snapshot.master.dishes.map((dish) => (
-              <div className={styles.card} key={dish.id}>
-                <h3>{dish.name}</h3>
-                {[...dish.variants, ...dish.addOns].map((option) => {
-                  const overridden = Object.hasOwn(
-                    draft.priceOverrides,
-                    option.id,
-                  );
-                  return (
-                    <div key={option.id} className={styles.inherited}>
-                      <strong>{option.name}</strong>
-                      <span>
-                        Chain price {rupees.format(option.pricePaise / 100)}
-                      </span>
-                      {overridden ? (
-                        <>
-                          <label>
-                            Outlet override (paise)
-                            <PriceField
-                              value={draft.priceOverrides[option.id]}
-                              onChange={(price) =>
-                                setOverride(option.id, price)
-                              }
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => setOverride(option.id, null)}
-                          >
-                            Use chain price
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOverride(option.id, option.pricePaise)
-                          }
-                        >
-                          Override at this outlet
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </section>
-        )}
         <button className={styles.save} type="submit" disabled={conflict}>
           {pending ? "Saving…" : "Save draft"}
         </button>

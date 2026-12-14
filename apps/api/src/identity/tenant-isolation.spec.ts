@@ -1,6 +1,17 @@
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { hashPassword } from "./password";
+import {
+  PublicationController,
+  PublishedMenuController,
+} from "../publication/publication.controller";
+import { MediaStorage } from "../media/media-storage";
+import { AvailabilityController } from "../availability/availability.controller";
+import { AvailabilityService } from "../availability/availability.service";
+import { AdminQrController, GuestQrController } from "../qr-menu/qr.controller";
+import { QrService } from "../qr-menu/qr.service";
+import { PublicationService } from "../publication/publication.service";
+import { OutletSessionGuard } from "./outlet-session.guard";
 import { CatalogueController } from "../catalogue/catalogue.controller";
 import { IdentityController } from "./identity.controller";
 import { IdentityStore } from "./identity.store";
@@ -91,6 +102,23 @@ integration("transaction-scoped PostgreSQL isolation", () => {
       );
       await admin.query(
         "DELETE FROM identity.outlet_admins WHERE tenant_id = ANY($1::uuid[])",
+        [[tenantA, tenantB]],
+      );
+      for (const table of [
+        "dish_availability",
+        "menu_qr",
+        "current_menu_versions",
+        "menu_publication_outbox",
+        "menu_versions",
+        "menu_locales",
+      ]) {
+        await admin.query(
+          `DELETE FROM catalogue.${table} WHERE tenant_id = ANY($1::uuid[])`,
+          [[tenantA, tenantB]],
+        );
+      }
+      await admin.query(
+        "DELETE FROM catalogue.dish_media WHERE tenant_id = ANY($1::uuid[])",
         [[tenantA, tenantB]],
       );
       await admin.query(
@@ -218,6 +246,49 @@ integration("transaction-scoped PostgreSQL isolation", () => {
     ).rejects.toMatchObject({
       code: "42501",
     });
+  });
+
+  it("keeps draft and approved media scoped to the assigned outlet", async () => {
+    const photo = randomUUID();
+    const clip = randomUUID();
+    await admin.query(
+      `INSERT INTO catalogue.dish_media
+        (id, tenant_id, outlet_id, dish_id, kind, alt_text, approved)
+       VALUES ($1, $2, $3, 'rice', 'photo', 'A bowl of rice', false),
+              ($4, $2, $5, 'rice', 'video', 'A bowl of rice', true)`,
+      [photo, tenantA, outletA, clip, siblingA],
+    );
+    const visible = (scope: TenantScope) =>
+      withTenantScope(runtime, scope, (client) =>
+        client.query("SELECT id FROM catalogue.dish_media ORDER BY id"),
+      );
+    expect(
+      (
+        await visible({
+          principalId: managerA,
+          tenantId: tenantA,
+          outletId: outletA,
+        })
+      ).rows,
+    ).toEqual([{ id: photo }]);
+    expect(
+      (
+        await visible({
+          principalId: managerA,
+          tenantId: tenantA,
+          outletId: siblingA,
+        })
+      ).rows,
+    ).toEqual([]);
+    expect(
+      (
+        await visible({
+          principalId: ownerB,
+          tenantId: tenantB,
+          outletId: outletB,
+        })
+      ).rows,
+    ).toEqual([]);
   });
 
   it("keeps the assigned outlet override and inherits the new master price elsewhere", async () => {
@@ -361,8 +432,23 @@ integration("transaction-scoped PostgreSQL isolation", () => {
     ).rejects.toMatchObject({ code: "23505" });
 
     @Module({
-      controllers: [IdentityController, CatalogueController],
-      providers: [{ provide: IdentityStore, useValue: store }],
+      controllers: [
+        IdentityController,
+        CatalogueController,
+        PublicationController,
+        PublishedMenuController,
+        AdminQrController,
+        GuestQrController,
+        AvailabilityController,
+      ],
+      providers: [
+        { provide: IdentityStore, useValue: store },
+        PublicationService,
+        AvailabilityService,
+        QrService,
+        MediaStorage,
+        OutletSessionGuard,
+      ],
     })
     class TestIdentityModule {}
 
@@ -419,9 +505,15 @@ integration("transaction-scoped PostgreSQL isolation", () => {
               categoryId: "desserts",
               variants: [{ id: "small", name: "Small", pricePaise: 10000 }],
               addOns: [{ id: "topping", name: "Topping", pricePaise: 900 }],
+              profile: {
+                ingredients: "Milk, rice",
+                sweetness: 1,
+                heat: "na",
+                umami: 10,
+              },
             },
           ],
-          priceOverrides: { regular: 9000 },
+          priceOverrides: {},
         },
       };
       const saveDraft = (input: unknown) =>
@@ -437,17 +529,33 @@ integration("transaction-scoped PostgreSQL isolation", () => {
       expect((await saveDraft({ ...update, outletId: outletB })).status).toBe(
         400,
       );
-      expect((await saveDraft({ ...update, masterRevision: 0 })).status).toBe(
+      expect((await saveDraft({ ...update, masterRevision: 1 })).status).toBe(
         409,
       );
       expect(
         (
           await saveDraft({
             ...update,
-            draft: { ...update.draft, priceOverrides: { regular: 1.5 } },
+            draft: { ...update.draft, priceOverrides: { regular: 9000 } },
           })
         ).status,
       ).toBe(400);
+      for (const sweetness of [0, 11, 2.5]) {
+        expect(
+          (
+            await saveDraft({
+              ...update,
+              draft: {
+                ...update.draft,
+                dishes: update.draft.dishes.map((dish) => ({
+                  ...dish,
+                  profile: { ...dish.profile, sweetness },
+                })),
+              },
+            })
+          ).status,
+        ).toBe(400);
+      }
       const saved = await saveDraft(update);
       expect(saved.status).toBe(200);
       expect(await saved.json()).toEqual({
@@ -457,20 +565,372 @@ integration("transaction-scoped PostgreSQL isolation", () => {
       const reloaded = await fetch(catalogue, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      expect(await reloaded.json()).toMatchObject({
-        draft: update.draft,
-        dishes: expect.arrayContaining([
+      expect(snapshot.dishes).toEqual(
+        expect.arrayContaining([
           expect.objectContaining({
             id: "rice",
             variants: [
               expect.objectContaining({
-                priceSource: "outlet-override",
-                pricePaise: 9000,
+                priceSource: "outlet-local",
+                pricePaise: 12000,
               }),
             ],
           }),
         ]),
+      );
+      expect(await reloaded.json()).toMatchObject({
+        draft: update.draft,
+        dishes: [expect.objectContaining({ id: "pudding" })],
       });
+      const getReview = () =>
+        fetch(`${catalogue}/review`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      const approve = (outletRevision: number) =>
+        fetch(`${catalogue}/review`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ outletRevision }),
+        });
+      const incompleteRevision = snapshot.outletRevision + 1;
+      expect((await fetch(`${catalogue}/review`)).status).toBe(401);
+      expect(await (await getReview()).json()).toMatchObject({
+        approved: false,
+        readyToPublish: false,
+        blockers: [expect.stringContaining("allergen declaration")],
+        preview: [],
+      });
+      expect((await approve(incompleteRevision)).status).toBe(400);
+      const publication = `${await app.getUrl()}/v1/menu-publication`;
+      const guestMenu = async (language = "mr") =>
+        fetch(`${await app.getUrl()}/v1/public/menu?locale=${language}`);
+      const publishRequest = (path: string, body: unknown, method = "POST") =>
+        fetch(publication + path, {
+          method,
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        });
+      const qrApi = `${await app.getUrl()}/v1/menu-qr`;
+      const qrGuest = `${await app.getUrl()}/v1/public/qr`;
+      const issueQr = (currentCode: string | null) =>
+        fetch(qrApi, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ currentCode }),
+        });
+      expect((await fetch(qrApi)).status).toBe(401);
+      expect((await fetch(`${qrGuest}/unknown`)).status).toBe(404);
+      const qrIssued = await issueQr(null);
+      expect(qrIssued.status).toBe(200);
+      const { code } = (await qrIssued.json()) as { code: string };
+      expect(code).toMatch(/^[A-Za-z0-9_-]{16}$/);
+      expect(await (await fetch(`${qrGuest}/${code}`)).json()).toEqual({
+        restaurantName: "A1",
+        menu: null,
+      });
+      expect((await issueQr(null)).status).toBe(409);
+      expect((await guestMenu()).status).toBe(404);
+      expect(
+        (
+          await publishRequest("", {
+            currentVersion: 0,
+            draftRevision: incompleteRevision,
+            approvedLocales: [],
+          })
+        ).status,
+      ).toBe(400);
+
+      const [dish] = update.draft.dishes;
+      const completed = {
+        ...update,
+        outletRevision: incompleteRevision,
+        draft: {
+          ...update.draft,
+          dishes: [
+            {
+              ...dish,
+              profile: {
+                ...dish.profile,
+                diet: "egg",
+                calories: 120,
+                servingSize: "100",
+                servingUnit: "g",
+                allergens: "Milk, egg",
+                source: "Internal kitchen reference",
+              },
+            },
+          ],
+        },
+      };
+      expect((await saveDraft(completed)).status).toBe(200);
+      const completeRevision = incompleteRevision + 1;
+      expect(await (await getReview()).json()).toMatchObject({
+        readyToPublish: false,
+        blockers: [],
+        preview: [],
+      });
+      expect((await approve(incompleteRevision)).status).toBe(409);
+      const approved = await approve(completeRevision);
+      expect(approved.status).toBe(200);
+      expect(await approved.json()).toEqual({
+        outletRevision: completeRevision,
+        approved: true,
+        readyToPublish: true,
+        blockers: [],
+        preview: [
+          {
+            id: "pudding",
+            name: "Pudding",
+            pricePaise: 10000,
+            profile: {
+              ingredients: "Milk, rice",
+              sweetness: 1,
+              umami: 10,
+              menuMark: "non-veg",
+              containsEgg: true,
+              calories: 120,
+              servingSize: "100",
+              servingUnit: "g",
+              allergens: "Milk, egg",
+            },
+          },
+        ],
+      });
+      const publishedPhoto = randomUUID();
+      const draftClip = randomUUID();
+      await admin.query(
+        `INSERT INTO catalogue.dish_media (id, tenant_id, outlet_id, dish_id, kind, alt_text, approved)
+         VALUES ($1, $2, $3, 'pudding', 'photo', 'Pudding photo', true),
+                ($4, $2, $3, 'pudding', 'video', 'Draft clip', false)`,
+        [publishedPhoto, tenantA, outletA, draftClip],
+      );
+      const translation = {
+        locale: "mr",
+        draftRevision: completeRevision,
+        revision: 0,
+      };
+      const marathi = "तांदळाची खीर";
+      const names = [{ dishId: "pudding", name: marathi }];
+      expect(
+        (await publishRequest("/locale", { ...translation, names }, "PUT"))
+          .status,
+      ).toBe(200);
+      expect(
+        (
+          await publishRequest("", {
+            currentVersion: 0,
+            draftRevision: completeRevision,
+            approvedLocales: [],
+          })
+        ).status,
+      ).toBe(200);
+      expect(await (await guestMenu()).json()).toMatchObject({
+        version: 1,
+        dishes: [{ name: "Pudding", pricePaise: 10000 }],
+      });
+      expect((await (await guestMenu()).json()).media).toEqual([
+        {
+          id: publishedPhoto,
+          dishId: "pudding",
+          kind: "photo",
+          altText: "Pudding photo",
+        },
+      ]);
+      await admin.query("DELETE FROM catalogue.dish_media WHERE id = $1", [
+        publishedPhoto,
+      ]);
+      expect((await (await guestMenu()).json()).media).toEqual([]);
+      const localeRevision = { ...translation, revision: 1 };
+      expect(
+        (await publishRequest("/locale/approve", localeRevision)).status,
+      ).toBe(200);
+      expect(
+        (
+          await publishRequest("", {
+            currentVersion: 1,
+            draftRevision: completeRevision,
+            approvedLocales: [],
+          })
+        ).status,
+      ).toBe(409);
+      expect(
+        (
+          await publishRequest("", {
+            currentVersion: 1,
+            draftRevision: completeRevision,
+            approvedLocales: [localeRevision],
+          })
+        ).status,
+      ).toBe(200);
+      expect(await (await guestMenu()).json()).toMatchObject({
+        version: 2,
+        locale: "mr",
+        dishes: [{ name: marathi }],
+      });
+      expect(await (await guestMenu("hi")).json()).toMatchObject({
+        version: 2,
+        dishes: [{ name: "Pudding" }],
+      });
+      expect(
+        (await publishRequest("/restore", { currentVersion: 1, version: 1 }))
+          .status,
+      ).toBe(409);
+      expect(
+        (await saveDraft({ ...completed, outletRevision: completeRevision }))
+          .status,
+      ).toBe(200);
+      expect(await (await getReview()).json()).toMatchObject({
+        approved: false,
+        readyToPublish: false,
+        preview: [],
+      });
+
+      expect(
+        (
+          await publishRequest("", {
+            currentVersion: 2,
+            draftRevision: completeRevision,
+            approvedLocales: [localeRevision],
+          })
+        ).status,
+      ).toBe(409);
+      expect(await (await guestMenu()).json()).toMatchObject({
+        version: 2,
+        dishes: [{ name: marathi }],
+      });
+      const rollback = await publishRequest("/restore", {
+        currentVersion: 2,
+        version: 1,
+      });
+      expect(rollback.status).toBe(200);
+      expect(await rollback.json()).toMatchObject({
+        version: 3,
+        restoredFrom: 1,
+        draftRevision: completeRevision,
+      });
+      expect(await (await guestMenu()).json()).toMatchObject({
+        version: 3,
+        dishes: [{ name: "Pudding" }],
+      });
+      expect(
+        (
+          await admin.query(
+            "SELECT version FROM catalogue.menu_publication_outbox WHERE outlet_id = $1 ORDER BY version",
+            [outletA],
+          )
+        ).rows,
+      ).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }]);
+      const guestSnapshot = await (
+        await fetch(`${qrGuest}/${code}?locale=mr`)
+      ).json();
+      expect(guestSnapshot).toMatchObject({
+        restaurantName: "A1",
+        menu: {
+          version: 3,
+          dishes: [{ name: "Pudding" }],
+        },
+      });
+      expect(
+        (await fetch(`${qrGuest}/${code}/media/${draftClip}/display`)).status,
+      ).toBe(404);
+      expect(
+        (await fetch(`${qrGuest}/${code}/media/${publishedPhoto}/display`))
+          .status,
+      ).toBe(404);
+      const replaced = await issueQr(code);
+      expect(replaced.status).toBe(200);
+      const { code: replacement } = (await replaced.json()) as { code: string };
+      expect(replacement).not.toBe(code);
+      expect((await fetch(`${qrGuest}/${code}`)).status).toBe(404);
+      expect((await fetch(`${qrGuest}/${replacement}`)).status).toBe(200);
+      await expect(
+        withTenantScope(
+          runtime,
+          { principalId: managerA, tenantId: tenantA, outletId: outletA },
+          (client) =>
+            client.query(
+              "UPDATE catalogue.menu_versions SET snapshot = '{}'::jsonb",
+            ),
+        ),
+      ).rejects.toMatchObject({ code: "42501" });
+      const stockUrl = `${await app.getUrl()}/v1/menu-availability`;
+      const qrStock = `${qrGuest}/${replacement}/availability`;
+      const readStock = async () => (await fetch(qrStock)).json();
+      const setStock = (data: object, id = "pudding") =>
+        fetch(`${stockUrl}/${id}`, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(data),
+        });
+      const today = {
+        revision: 0,
+        stock: "today",
+        serviceFrom: null,
+        serviceTo: null,
+      };
+      expect((await fetch(stockUrl)).status).toBe(401);
+      expect(await readStock()).toMatchObject({
+        version: 3,
+        dishes: [{ dishId: "pudding", status: "available" }],
+      });
+      expect((await setStock(today, "unknown")).status).toBe(404);
+      expect((await setStock({ ...today, serviceFrom: "10:00" })).status).toBe(
+        400,
+      );
+      const updates = await Promise.all([setStock(today), setStock(today)]);
+      expect(updates.map(({ status }) => status).sort()).toEqual([200, 409]);
+      expect(await readStock()).toMatchObject({
+        version: 3,
+        dishes: [{ status: "sold_out" }],
+      });
+      expect((await (await guestMenu()).json()).availability).toMatchObject({
+        dishes: [{ status: "sold_out" }],
+      });
+      expect((await fetch(`${qrGuest}/${code}/availability`)).status).toBe(404);
+      const expiredStock = await admin.query(
+        `UPDATE catalogue.dish_availability SET sold_out_until = now() - interval '1 second'
+         WHERE outlet_id = $1 AND (sold_out_until AT TIME ZONE 'Asia/Kolkata')::time = '00:00'`,
+        [outletA],
+      );
+      expect(expiredStock.rowCount).toBe(1);
+      expect(await readStock()).toMatchObject({
+        version: 3,
+        dishes: [{ status: "available" }],
+      });
+      expect(
+        (await setStock({ ...today, revision: 1, stock: "persistent" })).status,
+      ).toBe(200);
+      expect(await readStock()).toMatchObject({
+        dishes: [{ status: "sold_out" }],
+      });
+      expect(
+        (await setStock({ ...today, revision: 2, stock: "available" })).status,
+      ).toBe(200);
+      expect(await readStock()).toMatchObject({
+        dishes: [{ status: "available" }],
+      });
+
+      const serviceHours = await admin.query(
+        `SELECT catalogue.dish_service_status('available', NULL, '22:00', '04:00', stamp) AS status
+         FROM unnest(ARRAY['2026-12-11T16:30Z', '2026-12-11T21:30Z', '2026-12-11T22:30Z']::timestamptz[]) AS stamp`,
+      );
+      expect(serviceHours.rows.map(({ status }) => status)).toEqual([
+        "available",
+        "available",
+        "outside_hours",
+      ]);
       const other = await new CatalogueDraftStore(runtime).preview({
         tenantId: tenantB,
         principalId: ownerB,
@@ -558,6 +1018,33 @@ integration("transaction-scoped PostgreSQL isolation", () => {
           [job, tenantA, outletA, managerA],
         ),
       );
+      await withTenantScope(runtime, scope, (client) =>
+        client.query(
+          "INSERT INTO catalogue.menu_imports (id, tenant_id, outlet_id, checksum, format, source) VALUES ($1, $2, $3, 'fixture', 'csv', $4)",
+          [job, tenantA, outletA, Buffer.from("name,price\nTea,20")],
+        ),
+      );
+      const hidden = await withTenantScope(
+        runtime,
+        { principalId: ownerB, tenantId: tenantB, outletId: outletB },
+        (client) =>
+          client.query("SELECT id FROM catalogue.menu_imports WHERE id = $1", [
+            job,
+          ]),
+      );
+      expect(hidden.rows).toEqual([]);
+      const claim = randomUUID();
+      const claimImport = (tenantId: string) =>
+        worker.query(
+          "SELECT format FROM identity.claim_menu_import($1, $2, $3)",
+          [job, tenantId, claim],
+        );
+      expect((await claimImport(tenantB)).rows).toEqual([]);
+      expect((await claimImport(tenantA)).rows).toEqual([{ format: "csv" }]);
+      expect((await claimImport(tenantA)).rows).toEqual([]);
+      await expect(
+        worker.query("SELECT source FROM catalogue.menu_imports"),
+      ).rejects.toMatchObject({ code: "42501" });
       const authorize = (tenantId: string) =>
         worker.query(
           "SELECT tenant_id, outlet_id FROM identity.authorize_worker_job($1, $2)",
@@ -579,6 +1066,18 @@ integration("transaction-scoped PostgreSQL isolation", () => {
         [managerA],
       );
       expect(await readRoles()).toEqual(["staff"]);
+      await worker.query(
+        "SELECT identity.finish_menu_import($1, $2, $3, $4, false)",
+        [job, tenantA, claim, { rows: [] }],
+      );
+      expect(
+        (
+          await admin.query(
+            "SELECT state FROM catalogue.menu_imports WHERE id = $1",
+            [job],
+          )
+        ).rows,
+      ).toEqual([{ state: "processing" }]);
       // Simulate redelivery of the same job after the original manager loses access.
       expect((await authorize(tenantA)).rows).toEqual([]);
       await admin.query(

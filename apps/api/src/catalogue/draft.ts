@@ -1,3 +1,5 @@
+import type { DishProfile } from "./catalogue.dto";
+
 export class CatalogueInputError extends Error {}
 
 export interface CatalogueLabel {
@@ -11,6 +13,7 @@ export interface PricedOption extends CatalogueLabel {
 
 export interface DishDraft extends CatalogueLabel {
   categoryId: string;
+  profile?: DishProfile;
   variants: PricedOption[];
   addOns: PricedOption[];
 }

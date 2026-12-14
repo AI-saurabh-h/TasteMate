@@ -1,0 +1,26 @@
+.card {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  border: 1px solid #cbd6c9;
+  border-radius: 1rem;
+  margin-block: 1.5rem;
+  padding: 1.25rem;
+}
+.card img {
+  max-width: 100%;
+  height: auto;
+}
+.card a {
+  overflow-wrap: anywhere;
+}
+@media print {
+  .controls {
+    display: none;
+  }
+  .card {
+    border-color: black;
+    color: black;
+    break-inside: avoid;
+  }
+}
