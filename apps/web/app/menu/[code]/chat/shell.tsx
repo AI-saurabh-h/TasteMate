@@ -122,8 +122,15 @@ export function ChatShell({
                       <li key={`${card.dishId}-${index}`}>
                         <strong>{card.name}</strong>
                         <p>
-                          {card.quantity} × {formatRupees(card.unitPricePaise)}{" "}
-                          = {formatRupees(card.subtotalPaise)}
+                          {card.quantity === 1 ? (
+                            formatRupees(card.unitPricePaise)
+                          ) : (
+                            <>
+                              {card.quantity} ×{" "}
+                              {formatRupees(card.unitPricePaise)} ={" "}
+                              {formatRupees(card.subtotalPaise)}
+                            </>
+                          )}
                         </p>
                         {card.portion && <p>{card.portion}</p>}
                         {card.approvedDetail && <p>{card.approvedDetail}</p>}
