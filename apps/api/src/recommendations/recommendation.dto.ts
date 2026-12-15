@@ -301,6 +301,9 @@ export class CheckRequest extends CandidateRequest {
 }
 
 export class CheckedLine extends Selection {
+  @ApiPropertyOptional({ type: [String] })
+  matchedTextures?: string[];
+
   @ApiProperty({ type: GuestDish })
   dish!: GuestDish;
 

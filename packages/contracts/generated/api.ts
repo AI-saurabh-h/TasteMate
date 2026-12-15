@@ -1025,6 +1025,7 @@ export interface components {
             /** @description Null to share across all groups. */
             groupId: string | null;
             quantity: number;
+            matchedTextures?: string[];
             dish: components["schemas"]["GuestDish"];
             subtotalPaise: number;
             /** @enum {string} */

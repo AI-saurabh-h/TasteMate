@@ -318,3 +318,50 @@ def test_stale_second_option_stops_render() -> None:
     assert (
         not result.cards and "₹" not in result.reply and "phrase" not in result.stageMs
     )
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Crispy dish please",
+        "kuch kurkura",
+        "कुरकुरा चाहिए",
+        "काही कुरकुरीत",
+        "something crunchy",
+    ],
+)
+def test_crispy_followup(question: str) -> None:
+    def filtered(intent: Intent, timeout: float) -> Candidates:
+        assert [(f.field, f.value, f.mode) for f in intent.facts] == [
+            ("texture", "crisp", "required")
+        ]
+        batch = fetch(intent, timeout)
+        batch.groups[0].dishes = [d for d in batch.groups[0].dishes if d.id == "dosa"]
+        return batch
+
+    def recheck(
+        intent: Intent, batch: Candidates, choices: list[Selection], timeout: float
+    ) -> Checked:
+        result = verify(intent, batch, choices, timeout)
+        result.lines[0].matchedTextures = ["Crisp exterior"]
+        return result
+
+    tools = MenuTools(filtered, recheck)
+    result = run_text_turn(turn(question), tools)
+    assert result.cards[0].approvedDetail == "Crisp exterior"
+    assert "Masala Dosa" in result.reply and "₹135" in result.reply
+    follow = run_text_turn(
+        turn("anything else").model_copy(update={"memory": result.memory}), tools
+    )
+    assert not follow.cards and follow.memory.followUp == "texture"
+
+
+def test_ordinary_followups() -> None:
+    result = run_text_turn(turn("I am hungry"), TOOLS)
+    assert len(result.cards) == 2
+    assert "Masala Dosa" in run_text_turn(turn("dosa hai kya"), TOOLS).reply
+    assert "Heat 3/10" in run_text_turn(turn("is dosa spicy"), TOOLS).reply
+    assert len(run_text_turn(turn("idli vs dosa"), TOOLS).cards) == 2
+    assert local_interpret("crispy but not too spicy", TurnMemory()).taste == "mild"
+    intent = local_interpret("yes", TurnMemory(followUp="filling")).intent
+    assert intent and intent.preferFilling

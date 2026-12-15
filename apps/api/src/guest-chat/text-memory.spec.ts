@@ -16,3 +16,19 @@ it("keeps only bounded structured guest preferences", () => {
     replyStyle: "hi-Latn",
   });
 });
+
+it("persists only known sensory preferences and prompts", () => {
+  const memory = {
+    texture: "crisp",
+    taste: "mild",
+    followUp: "texture",
+  } as const;
+  expect(boundedMemory(memory)).toEqual(memory);
+  expect(
+    boundedMemory(
+      JSON.parse(
+        '{"texture":"guest text","taste":"raw","followUp":"prompt"}',
+      ) as typeof memory,
+    ),
+  ).toEqual({});
+});

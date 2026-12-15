@@ -13,7 +13,22 @@ const diets = ["veg", "non-veg", "egg", "vegan", "jain"] as const;
 
 const styles = ["en", "hi", "mr", "hi-Latn", "mr-Latn"] as const;
 
+const textures = [
+  "crisp",
+  "soft",
+  "crisp_soft",
+  "creamy",
+  "fluffy",
+  "chewy",
+  "flaky",
+  "smooth",
+] as const;
+const tastes = ["mild", "spicy", "sweet", "tangy"] as const;
+const prompts = ["filling", "budget", "texture", "suggest"] as const;
 export interface TurnMemory {
+  texture?: (typeof textures)[number];
+  taste?: (typeof tastes)[number];
+  followUp?: (typeof prompts)[number];
   replyStyle?: (typeof styles)[number];
   shownDishIds?: string[];
   rejectedDishIds?: string[];
@@ -36,6 +51,11 @@ export function boundedMemory(input?: TurnMemory | null): TurnMemory {
       .filter((id) => typeof id === "string" && dishIdPattern.test(id))
       .slice(-limit);
   return {
+    ...(input.texture &&
+      textures.includes(input.texture) && { texture: input.texture }),
+    ...(input.taste && tastes.includes(input.taste) && { taste: input.taste }),
+    ...(input.followUp &&
+      prompts.includes(input.followUp) && { followUp: input.followUp }),
     ...(input.replyStyle &&
       styles.includes(input.replyStyle) && { replyStyle: input.replyStyle }),
     ...(typeof input.preferFilling === "boolean" && {

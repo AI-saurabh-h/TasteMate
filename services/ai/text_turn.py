@@ -18,6 +18,7 @@ from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
 from pydantic import BaseModel
 
+from text_preferences import texture_request, texture_rules, taste_request, taste_rules
 from text_waiter import COPY, detail, style_for
 from text_telemetry import text_tracer
 from text_turn_models import (
@@ -25,7 +26,6 @@ from text_turn_models import (
     Checked,
     Dish,
     Phrase,
-    TasteRule,
     Composition,
     Diet,
     DinerGroup,
@@ -81,7 +81,26 @@ def rupees(paise: int) -> str:
 
 
 def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
-    text = normalize(question).strip(" ?।")
+    text = normalize(question).strip(" ?!।.")
+    if re.fullmatch(r"reset|start over|clear preferences|phir se|फिर से|पुन्हा सुरू", text):
+        return Interpretation(action="reset")
+    if memory.followUp and re.fullmatch(
+        r"yes|ok(?:ay)?|sure|yeah|haan?|ha|ho|chalega|हाँ|हां|हो|चालेल", text
+    ):
+        if memory.followUp == "budget":
+            return Interpretation(action="clarify")
+        text = {
+            "filling": "filling",
+            "texture": "any texture",
+            "suggest": "suggest something",
+        }[memory.followUp]
+    elif memory.followUp and re.fullmatch(r"no|nah|nahi|nako|नहीं|नको", text):
+        return Interpretation(action="decline")
+    if memory.followUp == "budget" and re.fullmatch(r"(?:ok(?:ay)? )?\d{2,7}", text):
+        text = "₹" + text.split()[-1]
+    text = re.sub(r"^(?:hi|hey|hello|namaste)[, ]+", "", text)
+    text = re.sub(r"[, ]+(?:please|pls|plz|thanks)$", "", text)
+
     for spelling, count in {
         "one": "1",
         "two": "2",
@@ -106,10 +125,14 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         return Interpretation(action="clarify")
 
     amount = re.search(
-        r"(?:₹\s*|\bunder\s+₹?\s*|\brs\.?\s*)(\d[\d,]*(?:\.\d{1,2})?)", text
+        r"(?:₹\s*|\b(?:under|below|up to|within|budget(?: of)?|max|less than)\s+₹?\s*|\brs\.?\s*)(\d[\d,]*(?:\.\d{1,2})?)",
+        text,
     )
     if not amount:
-        amount = re.search(r"(\d[\d,]*(?:\.\d{1,2})?)\s*(?:rupees|रुपये|रुपयात)", text)
+        amount = re.search(
+            r"(\d[\d,]*(?:\.\d{1,2})?)\s*(?:rupees|rs\b|rupaye|ke andar|रुपये|रुपयात)",
+            text,
+        )
     budget = (
         int(Decimal(amount[1].replace(",", "")) * 100) if amount else memory.budgetPaise
     )
@@ -140,11 +163,36 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         return Interpretation(action="thanks")
     more = bool(
         re.search(
-            r"\b(?:else|another|other options?|anything different|more options?|more(?! filling| spicy)|different dish|not (?:this|that|these)|no thanks|aur kuch|kuch aur|yeh? nahi[n]?|dusra|doosra|ajun kahi|a+n[ak]+hi kahi|anakhi kahi|he nako)\b|आणखी|अजून|नको|और कुछ|कुछ और|ये नहीं|यह नहीं|दूसरा",
+            r"\b(?:else|another|other options?|anything different|more options?|more(?! filling| spicy)|different dish|different options?|next|not (?:this|that|these)|no thanks|aur kuch|aur batao|aur dikhao|aur kya|kuch aur|yeh? nahi[n]?|dusra|doosra|ajun kahi|a+n[ak]+hi kahi|anakhi kahi|he nako)\b|आणखी|अजून|नको|और कुछ|कुछ और|ये नहीं|यह नहीं|दूसरा",
             text,
         )
     )
+    if (
+        re.fullmatch(r"aur|nahi|nako|no|nope|next please|और|नहीं", text)
+        and memory.lastShownDishIds
+    ):
+        more = True
     if re.search(
+        r"\b(?:not|no|without) (?:crispy|crisp|crunchy|soft|sweet)\b|(?:crispy|crunchy|soft) (?:nahi|nako)",
+        text,
+    ):
+        return Interpretation(action="clarify")
+    decline = re.fullmatch(
+        r"(?:no[, ]+)?(?:i (?:don['’]?t like|don['’]?t want|do not want)|not) (.{1,80})|(.{1,80}?) (?:nahi|nako|नहीं|नको)(?: chahiye)?",
+        text,
+    )
+    declined_name = None
+    if (
+        decline
+        and memory.lastShownDishIds
+        and not more
+        and not text.startswith(
+            ("not spicy", "not too spicy", "not very spicy", "not light")
+        )
+    ):
+        declined_name = decline[1] or decline[2]
+        more = True
+    elif re.search(
         r"\b(?:no|without|except|avoid|bina)\s+(?!thanks|non[- ]?veg)|बिना|शिवाय", text
     ):
         return Interpretation(action="clarify")
@@ -153,11 +201,6 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
     facts: list[FactRule] = []
     if re.search(r"thick gravy|जाड रस्सा|गाढ़ी ग्रेवी", text):
         facts.append(FactRule(field="gravy", mode="required", value="thick"))
-    if re.search(r"soft paneer|मऊ पनीर|नरम पनीर", text):
-        facts.append(
-            FactRule(field="texture", mode="required", value="soft", component="paneer")
-        )
-
     light = bool(
         re.search(
             r"\b(?:light|lighter|lite|halka|halki|halke)\b(?!\s+(?:on|in|colou?r|gravy))|हलक|हल्क",
@@ -166,41 +209,52 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
     )
     filling = bool(
         re.search(
-            r"\b(?:not light|filling|hearty|potbhar|pet bhar)\b|पेट भर|पोटभर", text
+            r"\b(?:not light|filling|hearty|heavy|full meal|potbhar|pet bhar)\b|पेट भर|पोटभर",
+            text,
         )
     )
-    spicy = bool(re.search(r"\b(?:spicy|spice|teekha|tikhat|mild)\b|तीखा|तिखट", text))
-    mild = bool(re.search(r"mild|less spicy|not spicy|कम तीखा|कमी तिखट", text))
+    texture = texture_request(text)
+    taste = taste_request(text)
     intent = Intent(
         groups=[DinerGroup(id="party", size=party or 1)],
         diet=diet or memory.diet,
         budgetPaise=budget,
         requireFullPortions=bool(party and party > 1),
-        preferLight=not filling and (light or bool(memory.preferLight)),
-        preferFilling=filling or (not light and bool(memory.preferFilling)),
-        facts=facts,
-        tastes=[
-            TasteRule(
-                field="heat",
-                mode="preferred",
-                min=1 if mild else 6,
-                max=4 if mild else 10,
-            )
-        ]
-        if spicy
-        else [],
     )
+    if texture and not more:
+        named = re.fullmatch(
+            r"is (?:the )?(.+?) (?:crispy|crunchy|crisp|soft)|(.+?) (?:crispy|crunchy|kurkura|soft) (?:hai kya|hai|aahe ka)|(?:what.s the texture of|texture of) (.+)",
+            text,
+        )
+        if named:
+            subject = next(group for group in named.groups() if group)
+            if len(subject) <= 120 and not re.search(
+                r"there|anything|something|any |which|dish|food", subject
+            ):
+                return Interpretation(
+                    action="texture", requestedDish=subject, intent=intent
+                )
     comparison = re.fullmatch(
         r"(.{1,120}?)\s+(?:vs\.?|versus|या|or)\s+(.{1,120})", text
     )
-    if comparison and not more and not (light or filling):
+    if comparison and not more and not (light or filling or texture or taste):
         return Interpretation(
             action="compare",
             requestedDish=comparison[1],
             secondDish=comparison[2],
             intent=intent,
         )
-    patterns: list[tuple[Literal["pairing", "lookup", "describe"], str]] = [
+    patterns: list[
+        tuple[Literal["pairing", "lookup", "describe", "ingredients", "heat"], str]
+    ] = [
+        (
+            "ingredients",
+            r"(?:what(?:'s|’s| is) in|ingredients (?:in|of)|what goes into) (?:the )?(.+)|(.+?) (?:mein kya hai|me kya hai|में क्या है|मध्ये काय आहे|ingredients)",
+        ),
+        (
+            "heat",
+            r"is (?!there |anything |something )(?:the )?(.+?) spicy|how spicy is (?:the )?(.+)|(.+?) (?:kitna teekha hai|spicy hai kya)",
+        ),
         (
             "pairing",
             r"what goes with (.+)|(.+?)\s*(?:ke saath kya|ke sath kya|sobat kay|के साथ क्या|सोबत काय)",
@@ -211,32 +265,93 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         ),
         (
             "describe",
-            r"(?:tell me about|describe|what is|बताओ) (.+)|(.+?)\s*(?:ke baare mein batao|के बारे में बताओ|बद्दल सांगा)",
+            r"(?:tell me about|describe|what is|do you have|do you serve|can i get|i want|बताओ) (?:the )?(.+)|(.+?)\s*(?:ke baare mein batao|के बारे में बताओ|बद्दल सांगा|hai kya|milega kya|मिलेगा क्या|आहे का)",
         ),
     ]
+    if memory.lastShownDishIds:
+        if re.fullmatch(r"texture|what.s the texture|how crispy|is it crispy", text):
+            return Interpretation(action="texture", requestedDish="this", intent=intent)
+        if re.fullmatch(
+            r"price|cost|how much|kitne ka(?: hai)?|kitna|कितने का|किंमत|kiti", text
+        ):
+            return Interpretation(action="lookup", requestedDish="this", intent=intent)
+        if re.fullmatch(
+            r"ingredients|usme kya hai|isme kya hai|इसमें क्या है|त्यात काय आहे", text
+        ):
+            return Interpretation(
+                action="ingredients", requestedDish="this", intent=intent
+            )
     for action, pattern in patterns:
         match = re.fullmatch(pattern, text)
-        if match and not (light or more or "popular" in text):
-            name = match[1] or match[2]
+        if (
+            match
+            and not more
+            and (
+                action != "describe"
+                or not (
+                    texture
+                    or light
+                    or filling
+                    or taste
+                    or diet
+                    or amount
+                    or count_match
+                    or re.search(
+                        r"popular|recommend|special|bestseller|something|anything|to eat",
+                        text,
+                    )
+                )
+            )
+        ):
+            name = next(group for group in match.groups() if group)
             if len(name) <= 120:
                 return Interpretation(action=action, requestedDish=name, intent=intent)
-    if re.search("popular|लोकप्रिय|मशहूर", text):
-        return Interpretation(action="popular", intent=intent)
+    popular = bool(re.search("popular|best ?seller|most ordered|लोकप्रिय|मशहूर", text))
     if (
         more
+        or popular
         or diet
         or facts
         or amount
         or count_match
         or light
         or filling
-        or spicy
+        or texture
+        or taste
         or re.search(
-            r"recommend|suggest|menu|मेनू|सुझा|सुचवा|kya hai|कुछ खा|kya milega", text
+            r"recommend|suggest|menu|मेनू|सुझा|सुचवा|kya hai|कुछ खा|kya milega|hungry|what (?:do you have|can i (?:eat|get)|should i eat)|what.s good|special|something (?:good|to eat|nice)|any texture|bhook|kuch (?:ach+ha|accha|acha|batao)|खाने में|भूख|भूक|जेवायला",
+            text,
         )
     ):
+        # A new meal request replaces the previous sensory focus. Short
+        # refinements (party, budget, alternatives) keep the previous filters.
+        refinement = more or not (
+            light or filling or texture or taste or text == "any texture"
+        )
+        if refinement:
+            texture = texture or memory.texture
+            taste = taste or memory.taste
+        if (
+            taste
+            and not texture
+            and re.search(r"^(?:but |and |make (?:that|it) |less |not too |kam )", text)
+        ):
+            texture = memory.texture
+        if refinement or text == "any texture":
+            intent.preferLight = not filling and (light or bool(memory.preferLight))
+            intent.preferFilling = filling or (not light and bool(memory.preferFilling))
+        else:
+            intent.preferLight = light and not filling
+            intent.preferFilling = filling
+        intent.facts = facts + texture_rules(texture, text)
+        intent.tastes = taste_rules(taste)
+        if taste in {"spicy", "mild"} and re.search(r"tangy|khatta|खट्टा|आंबट", text):
+            intent.tastes.extend(taste_rules("tangy"))
         return Interpretation(
-            action="more" if more else "recommend",
+            action="more" if more else "popular" if popular else "recommend",
+            texture=texture,
+            taste=taste,
+            requestedDish=declined_name,
             askParty=bool(budget is not None and not party),
             intent=intent,
             allowPortionEstimate=bool(
@@ -332,10 +447,44 @@ def labels(dish: Dish) -> list[str]:
 
 
 def matching_ids(candidates: Candidates, name: str, memory: TurnMemory) -> set[str]:
-    expected = normalize(name)
-    if expected in {"ye", "yeh", "this", "this one", "it", "यह", "ये", "हे", "या"}:
+    expected = re.sub(r"^the ", "", normalize(name))
+    if expected in {
+        "first",
+        "first 1",
+        "1",
+        "1st",
+        "pehla",
+        "pehla wala",
+        "पहला",
+        "पहिला",
+        "second",
+        "second 1",
+        "2",
+        "2nd",
+        "dusra wala",
+        "दूसरा वाला",
+    }:
+        index = (
+            1
+            if expected in {"second", "second 1", "2", "2nd", "dusra wala", "दूसरा वाला"}
+            else 0
+        )
+        return set(memory.lastShownDishIds[index : index + 1])
+    if expected in {
+        "ye",
+        "yeh",
+        "this",
+        "this one",
+        "this 1",
+        "it",
+        "यह",
+        "ये",
+        "हे",
+        "या",
+    }:
         return set(memory.lastShownDishIds)
     exact = set()
+    partial = set()
     near = set()
     for group in candidates.groups:
         for dish in group.dishes:
@@ -343,13 +492,15 @@ def matching_ids(candidates: Candidates, name: str, memory: TurnMemory) -> set[s
                 value = normalize(label)
                 if value == expected:
                     exact.add(dish.id)
+                elif len(expected) >= 3 and expected in value.split():
+                    partial.add(dish.id)
                 elif (
                     min(len(value), len(expected)) >= 4
                     and abs(len(value) - len(expected)) <= 1
                     and SequenceMatcher(None, value, expected).ratio() >= 0.8
                 ):
                     near.add(dish.id)
-    return exact or near
+    return exact or partial or near
 
 
 def default_selection(intent: Intent, candidates: Candidates) -> list[Selection]:
@@ -485,9 +636,22 @@ def run_text_turn(
         intent = local.intent
         if not intent or local.action == "clarify":
             return {"interpretation": local}
-        if local.action == "more" and re.search(
-            r"not (?:this|that|these)|no thanks|nahi|nako|नको|नहीं",
-            normalize(turn.question),
+        if local.action in {"more", "recommend"}:
+            memory.texture = local.texture
+            memory.taste = local.taste
+            memory.preferLight = intent.preferLight
+            memory.preferFilling = intent.preferFilling
+            memory.diet = intent.diet
+            memory.budgetPaise = intent.budgetPaise
+            if intent.groups[0].size > 1:
+                memory.partySize = intent.groups[0].size
+        if (
+            local.action == "more"
+            and not local.requestedDish
+            and re.search(
+                r"not (?:this|that|these)|no thanks|nahi|nako|नको|नहीं",
+                normalize(turn.question),
+            )
         ):
             memory.rejectedDishIds = history(
                 memory.rejectedDishIds, memory.lastShownDishIds
@@ -495,9 +659,21 @@ def run_text_turn(
         intent.excludeDishIds = list(
             dict.fromkeys(
                 memory.rejectedDishIds
-                + (memory.shownDishIds if local.action == "more" else [])
+                + (
+                    memory.shownDishIds
+                    if (
+                        local.action == "more"
+                        or (
+                            memory.followUp in {"filling", "texture", "budget"}
+                            and local.action == "recommend"
+                        )
+                    )
+                    and not local.requestedDish
+                    else []
+                )
             )
         )
+        memory.followUp = None
         if primary:
             try:
                 batch = tools.candidates(intent, timeout())
@@ -556,11 +732,11 @@ def run_text_turn(
                         intent.diet = intent.diet or proposed.diet
                         if intent.budgetPaise is None:
                             intent.budgetPaise = proposed.budgetPaise
-                        if not intent.facts:
+                        if not intent.facts and not local.texture:
                             intent.facts = proposed.facts
                         if not intent.tastes:
                             intent.tastes = proposed.tastes
-                        if not intent.preferFilling:
+                        if not intent.preferFilling and not local.texture:
                             intent.preferLight |= proposed.preferLight
                         size = sum(g.size for g in proposed.groups)
                         if (
@@ -612,8 +788,25 @@ def run_text_turn(
                 return {"candidates": batch}
             if interpreted.requestedDish:
                 ids = matching_ids(batch, interpreted.requestedDish, memory)
-                if len(ids) != 1:
-                    return {"ambiguous": True}
+                all_prices = (
+                    interpreted.action == "lookup"
+                    and interpreted.requestedDish == "this"
+                    and 1 < len(ids) <= 2
+                )
+                if len(ids) != 1 and not all_prices:
+                    return {"ambiguous": bool(ids)}
+                if interpreted.action == "more":
+                    memory.rejectedDishIds = history(memory.rejectedDishIds, list(ids))
+                    intent = intent.model_copy(
+                        update={
+                            "excludeDishIds": list(
+                                dict.fromkeys(
+                                    memory.shownDishIds + memory.rejectedDishIds
+                                )
+                            )
+                        }
+                    )
+                    batch = tools.candidates(intent, timeout())
                 if interpreted.secondDish:
                     other = matching_ids(batch, interpreted.secondDish, memory)
                     if len(other) != 1 or other == ids:
@@ -626,7 +819,7 @@ def run_text_turn(
                     batch = tools.candidates(intent, timeout())
                     for group in batch.groups:
                         group.dishes = [d for d in group.dishes if d.approvedPairing]
-                else:
+                elif interpreted.action != "more":
                     for group in batch.groups:
                         group.dishes = [d for d in group.dishes if d.id in ids]
             for group in batch.groups:
@@ -737,6 +930,13 @@ def run_text_turn(
 
     def clarify(state: GraphState) -> GraphState:
         parsed = state["interpretation"]
+        nonlocal memory
+        if parsed.action == "reset":
+            memory = TurnMemory(replyStyle=style)
+            return fixed("clarification", "hello")
+        if parsed.action == "decline":
+            memory.followUp = None
+            return fixed("clarification", "hello")
         if parsed.action in {"hello", "thanks"}:
             return fixed("clarification", parsed.action)
         if parsed.intent and parsed.askParty:
@@ -785,12 +985,21 @@ def run_text_turn(
             and not combo
             and all(r.lines[0].lightPreferenceBasis == "light_meal" for r in results)
         )
+        crunchy = (
+            parsed.texture == "crisp"
+            and not labelled_light
+            and not parsed.askParty
+            and parsed.action in {"recommend", "more"}
+            and all(line.matchedTextures for result in results for line in result.lines)
+        )
         for result in results:
             for line in result.lines:
                 portion = line.dish.profile.get("portion")
                 reason = state.get("reasons", {}).get(line.dishId)
-                if any(t.field == "heat" for t in intent.tastes):
-                    reason = "heat"
+                if parsed.action in {"ingredients", "heat", "texture"}:
+                    reason = parsed.action
+                elif intent.tastes:
+                    reason = intent.tastes[0].field
                 elif intent.preferFilling:
                     reason = "occasion"
                 fact = detail(line, style, reason)
@@ -808,8 +1017,27 @@ def run_text_turn(
                 name = line.dish.name
                 if line.quantity > 1:
                     name = f"{line.quantity} × {name}"
-                if labelled_light:
+                if parsed.action == "lookup" or (
+                    labelled_light and not (parsed.texture or parsed.taste)
+                ):
                     fact = None
+                elif crunchy:
+                    if parsed.taste:
+                        fact = detail(line, style, reason, include_texture=False)
+                    else:
+                        sides = line.dish.profile.get("recommendation")
+                        included = (
+                            sides.get("includedSides")
+                            if isinstance(sides, dict)
+                            else None
+                        )
+                        fact = (
+                            copy["with_side"].format(side=included[0])
+                            if isinstance(included, list)
+                            and included
+                            and isinstance(included[0], str)
+                            else None
+                        )
                 items.append(
                     f"{name} ({fact}, {rupees(line.subtotalPaise)})"
                     if fact
@@ -823,17 +1051,23 @@ def run_text_turn(
         memory.partySize = (
             None if parsed.askParty else sum(g.size for g in intent.groups)
         )
-        memory.preferLight = intent.preferLight
-        memory.preferFilling = intent.preferFilling
+        if parsed.action in {"recommend", "more", "popular"}:
+            memory.preferLight = intent.preferLight
+            memory.preferFilling = intent.preferFilling
         memory.awaiting = "party_size" if parsed.askParty else None
+        memory.followUp = None
         key = state.get("template", "suggest" if turn.memory.shownDishIds else "offer")
         if parsed.action in {"more", "popular", "compare"}:
             key = parsed.action
         if labelled_light:
             key = "light_" + key
+        elif crunchy:
+            key = "crisp_more" if parsed.action == "more" else "crisp"
         join = " + " if combo else " • " if parsed.action == "compare" else copy["join"]
         summary = join.join(items)
-        if parsed.action not in {"lookup", "describe"}:
+        if parsed.action in {"lookup", "describe", "ingredients", "heat", "texture"}:
+            summary += "।" if style == "hi" else "."
+        else:
             summary = copy[key].format(items=summary)
         if parsed.askParty:
             summary = (
@@ -853,22 +1087,34 @@ def run_text_turn(
 
     def gap(state: GraphState) -> GraphState:
         parsed = state["interpretation"]
-        if parsed.askParty:
-            return clarify(state)
-        if state.get("ambiguous"):
-            return fixed("clarification", "which")
-        if (
-            parsed.action == "more"
-            and state.get("candidates")
-            and (
-                not any(g.dishes for g in state["candidates"].groups)
-                or state.get("checked") == []
-            )
-        ):
+        if "ambiguous" in state:
+            if not state["ambiguous"]:
+                memory.followUp = "suggest"
+            return fixed("clarification", "which" if state["ambiguous"] else "missing")
+        batch = state.get("candidates")
+        if not batch:
+            return fixed("menu_fallback", "gap")
+        empty = (
+            not any(g.dishes for g in batch.groups)
+            or state.get("checked") == []
+            or state.get("selections") == []
+        )
+        if not empty or not parsed.intent:
+            return fixed("menu_fallback", "gap")
+        if parsed.intent.budgetPaise is not None and not parsed.requestedDish:
+            memory.followUp = "budget"
+            return fixed("menu_fallback", "budget_gap")
+        if parsed.texture:
+            memory.followUp = "texture"
             return fixed(
                 "menu_fallback",
-                "light_end" if parsed.intent and parsed.intent.preferLight else "empty",
+                "texture_end" if parsed.action == "more" else "texture_gap",
             )
+        if parsed.action == "more":
+            if parsed.intent.preferLight:
+                memory.followUp = "filling"
+                return fixed("menu_fallback", "light_end")
+            return fixed("menu_fallback", "empty")
         return fixed("menu_fallback", "gap")
 
     def after_gate(state: GraphState) -> Literal["handoff", "interpret"]:

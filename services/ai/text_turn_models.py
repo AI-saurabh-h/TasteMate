@@ -70,7 +70,16 @@ class Intent(Requirements):
     pairWithDishId: EntryId | None = None
 
 
+Texture = Literal[
+    "crisp", "soft", "crisp_soft", "creamy", "fluffy", "chewy", "flaky", "smooth"
+]
+Taste = Literal["mild", "spicy", "sweet", "tangy"]
+
+
 class TurnMemory(StrictModel):
+    texture: Texture | None = None
+    taste: Taste | None = None
+    followUp: Literal["filling", "budget", "texture", "suggest"] | None = None
     diet: Diet | None = None
     partySize: PartySize | None = None
     budgetPaise: Paise | None = None
@@ -89,6 +98,11 @@ class Interpretation(StrictModel):
         "more",
         "lookup",
         "describe",
+        "ingredients",
+        "heat",
+        "texture",
+        "reset",
+        "decline",
         "compare",
         "pairing",
         "clarify",
@@ -102,6 +116,8 @@ class Interpretation(StrictModel):
     intent: Intent | None = None
     allowPortionEstimate: bool = False
     askParty: bool = False
+    texture: Texture | None = None
+    taste: Taste | None = None
 
 
 class Selection(StrictModel):
@@ -157,6 +173,7 @@ class Candidates(BaseModel):
 
 
 class CheckedLine(Selection):
+    matchedTextures: list[str] = Field(default_factory=list)
     dish: Dish
     subtotalPaise: Paise
     lightPreferenceBasis: Literal["light_meal", "listed_calories"] | None = None

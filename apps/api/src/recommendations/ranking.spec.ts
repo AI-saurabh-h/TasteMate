@@ -214,3 +214,96 @@ it("excludes declined dishes from ranking and live checks", () => {
     "ineligible",
   );
 });
+
+describe("texture evidence", () => {
+  const crispy: RecommendationIntent = {
+    ...intent,
+    requireFullPortions: false,
+    facts: [{ field: "texture", value: "crisp", mode: "required" }],
+  };
+  function textureMenu(
+    texture?: string,
+    textures?: { component?: string; texture: string }[],
+  ) {
+    return prepareMenu({
+      ...published,
+      dishes: published.dishes.map((dish) =>
+        dish.id !== "paneer"
+          ? dish
+          : {
+              ...dish,
+              name: "Crispy Paneer",
+              profile: {
+                ...dish.profile,
+                texture,
+                recommendation: { textures },
+              },
+            },
+      ),
+    });
+  }
+
+  it.each([
+    "Crispy",
+    "thin, crisp",
+    "Crunchy",
+    "खुसखुशीत",
+    "Crispy on the outside, soft on the inside",
+  ])("recognizes the published tag %s", (texture) => {
+    const menu = textureMenu(texture);
+    expect(
+      rankCandidates(menu, crispy).groups[0].dishes.map((d) => d.id),
+    ).toEqual(["paneer"]);
+    expect(
+      recheckSelection(menu, submission({ intent: crispy })).lines[0]
+        .matchedTextures,
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    undefined,
+    "not crispy",
+    "soft with crispy garnish",
+    "crisp garnish",
+    "crispy if requested",
+  ])("rejects insufficient evidence %s in both tools", (texture) => {
+    const menu = textureMenu(texture, [
+      { component: "garnish", texture: "crispy" },
+    ]);
+    expect(rankCandidates(menu, crispy).groups[0].dishes).toHaveLength(0);
+    expect(recheckSelection(menu, submission({ intent: crispy })).status).toBe(
+      "ineligible",
+    );
+  });
+
+  it("preserves exterior and filling distinctions on live recheck", () => {
+    const contrast: RecommendationIntent = {
+      ...crispy,
+      facts: [
+        {
+          field: "texture",
+          component: "exterior",
+          value: "crisp",
+          mode: "required",
+        },
+        {
+          field: "texture",
+          component: "inside",
+          value: "soft",
+          mode: "required",
+        },
+      ],
+    };
+    const menu = textureMenu(undefined, [
+      { component: "outside", texture: "crispy" },
+      { component: "filling", texture: "soft" },
+    ]);
+    expect(
+      recheckSelection(menu, submission({ intent: contrast })).lines[0]
+        .matchedTextures,
+    ).toEqual(["crispy outside", "soft filling"]);
+    expect(
+      rankCandidates(textureMenu("crispy"), contrast).groups[0].dishes,
+    ).toEqual([]);
+  });
+});

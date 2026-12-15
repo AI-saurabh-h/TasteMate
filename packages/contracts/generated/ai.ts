@@ -104,6 +104,12 @@ export interface components {
         };
         /** TurnMemory */
         TurnMemory: {
+            /** Texture */
+            texture?: ("crisp" | "soft" | "crisp_soft" | "creamy" | "fluffy" | "chewy" | "flaky" | "smooth") | null;
+            /** Taste */
+            taste?: ("mild" | "spicy" | "sweet" | "tangy") | null;
+            /** Followup */
+            followUp?: ("filling" | "budget" | "texture" | "suggest") | null;
             /** Diet */
             diet?: ("veg" | "non-veg" | "egg" | "vegan" | "jain") | null;
             /** Partysize */
