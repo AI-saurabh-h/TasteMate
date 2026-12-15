@@ -3848,6 +3848,12 @@
             "minimum": 1,
             "maximum": 24
           },
+          "matchedTextures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "dish": {
             "$ref": "#/components/schemas/GuestDish"
           },

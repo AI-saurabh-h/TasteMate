@@ -264,6 +264,61 @@
       },
       "TurnMemory": {
         "properties": {
+          "texture": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "crisp",
+                  "soft",
+                  "crisp_soft",
+                  "creamy",
+                  "fluffy",
+                  "chewy",
+                  "flaky",
+                  "smooth"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texture"
+          },
+          "taste": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "mild",
+                  "spicy",
+                  "sweet",
+                  "tangy"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taste"
+          },
+          "followUp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "filling",
+                  "budget",
+                  "texture",
+                  "suggest"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Followup"
+          },
           "diet": {
             "anyOf": [
               {

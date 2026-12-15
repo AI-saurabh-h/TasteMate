@@ -8,25 +8,27 @@ def style_for(turn: TurnRequest) -> ReplyStyle:
     text = turn.question.casefold()
     if re.search("[ऀ-ॿ]", text):
         if re.search(
-            "नमस्कार|आणखी|अजून|काही|नको|काय|किती|किंमत|जण|सोबत|बद्दल|मला|पाहिजे|हव|आहे|सुचवा|हलके|हलकं|धन्यवाद मित्रा",
+            "खुसखुशीत|कुरकुरीत|तिखट|नमस्कार|आणखी|अजून|काही|नको|काय|किती|किंमत|जण|सोबत|बद्दल|मला|पाहिजे|हव|आहे|सुचवा|हलके|हलकं|धन्यवाद मित्रा",
             text,
         ):
             return "mr"
-        if re.search("क्या|कुछ|नहीं|और|चाहिए|साथ|हल्क|कितने|है|दाम|शुक्रिया|बताओ", text):
+        if re.search(
+            "कुरकुरा|खस्ता|क्या|कुछ|नहीं|और|चाहिए|साथ|हल्क|कितने|है|दाम|शुक्रिया|बताओ", text
+        ):
             return "hi"
         return "mr" if turn.locale == "mr" else "hi"
     if re.search(
-        r"\b(namaskar|dhanyavad|ajun|aankhi|aanakhi|anakhi|kahi|kaay|kay|mala|nako|kiti|sobat|pahije|aahe|ahe|hava|halka asa)\b",
+        r"\b(khuskhushit|kurkurit|tikhat|namaskar|dhanyavad|ajun|aankhi|aanakhi|anakhi|kahi|kaay|kay|mala|nako|kiti|sobat|pahije|aahe|ahe|hava|halka asa)\b",
         text,
     ):
         return "mr-Latn"
     if re.search(
-        r"\b(kya|kuch|aur|yeh?|nahi|nahin|dusra|doosra|saath|sath|kitne|chahiye|hai[n]?|halka|halki|shukriya|batao|namaste|dhanyavaad)\b",
+        r"\b(kurkura|kurkuri|khasta|teekha|kitna|usme|isme|bhai|bhook|kya|kuch|aur|yeh?|nahi|nahin|dusra|doosra|saath|sath|kitne|chahiye|hai[n]?|halka|halki|shukriya|batao|namaste|dhanyavaad)\b",
         text,
     ):
         return "hi-Latn"
     if re.search(
-        r"\b(hello|hi|hey|thanks?|thank|what|how|tell|price|recommend|else|light|lite|not|this|please|popular|filling|for|with|more|another|something|under)\b",
+        r"\b(hungry|crispy|crunchy|spicy|first|second|ingredients|hello|hi|hey|thanks?|thank|what|how|tell|price|recommend|else|light|lite|not|this|please|popular|filling|for|with|more|another|something|under)\b",
         text,
     ):
         return "en"
@@ -36,6 +38,18 @@ def style_for(turn: TurnRequest) -> ReplyStyle:
 # The model may choose a lead-in. All interpolated content comes from recheck.
 COPY = {
     "en": dict(
+        with_side="with {side}",
+        unknown_texture="Texture isn’t listed",
+        crisp="For a bit of crunch, I’d go with {items}.",
+        crisp_more="For something else with a crunch, try {items}.",
+        texture_gap="I couldn’t find a confirmed match for that texture. Shall I look at other textures?",
+        texture_end="That’s all I found with that texture. Want to try a different texture?",
+        budget_gap="I couldn’t find another option within that budget. What total would work for you?",
+        missing="I couldn’t find that on the available menu. Would you like a suggestion instead?",
+        unknown_heat="Heat isn’t listed",
+        unknown_ingredients="Ingredients aren’t listed",
+        sweetness="Sweetness",
+        sourness="Sourness",
         which="Which dish did you have in mind?",
         interim="For now, here are single-portion prices — {items}.",
         light_offer="For something light, how about {items}?",
@@ -60,6 +74,18 @@ COPY = {
         estimate="Please confirm serving sizes with staff.",
     ),
     "hi-Latn": dict(
+        with_side="{side} ke saath",
+        unknown_texture="Texture nahi likha hai",
+        crisp="Kuch kurkura khana hai toh {items} try kijiye.",
+        crisp_more="Kurkure mein {items} bhi try kar sakte hain.",
+        texture_gap="Is texture ka koi match nahi mila. Kuch alag dikhaun?",
+        texture_end="Is texture mein abhi itna hi hai. Kuch alag dikhaun?",
+        budget_gap="Is budget mein aur kuch nahi mila. Total kitne tak chalega?",
+        missing="Abhi menu mein yeh nahi mila. Kuch aur suggest karun?",
+        unknown_heat="Teekhaapan nahi likha hai",
+        unknown_ingredients="Ingredients nahi likhe hain",
+        sweetness="Mithaas",
+        sourness="Khattapan",
         which="Kaunsi dish ki baat kar rahe hain?",
         interim="Tab tak ek portion ke daam dekhiye — {items}.",
         light_offer="Light mein {items} kaisa rahega?",
@@ -84,6 +110,18 @@ COPY = {
         estimate="Serving size staff se poochh lein.",
     ),
     "hi": dict(
+        with_side="{side} के साथ",
+        unknown_texture="बनावट दर्ज नहीं है",
+        crisp="कुछ कुरकुरा पसंद है तो {items} लीजिए।",
+        crisp_more="कुरकुरे में {items} भी ले सकते हैं।",
+        texture_gap="इस बनावट का कोई विकल्प नहीं मिला। कुछ अलग दिखाऊँ?",
+        texture_end="इस बनावट में अभी इतना ही है। कुछ अलग दिखाऊँ?",
+        budget_gap="इस बजट में और कुछ नहीं मिला। कुल कितने तक चलेगा?",
+        missing="अभी मेनू में यह नहीं मिला। कुछ और सुझाऊँ?",
+        unknown_heat="तीखापन दर्ज नहीं है",
+        unknown_ingredients="सामग्री दर्ज नहीं है",
+        sweetness="मिठास",
+        sourness="खट्टापन",
         which="आप किस व्यंजन की बात कर रहे हैं?",
         interim="फ़िलहाल एक सर्विंग के दाम देखिए — {items}।",
         light_offer="कुछ हल्का लेना हो तो {items} कैसा रहेगा?",
@@ -108,6 +146,18 @@ COPY = {
         estimate="सर्विंग की मात्रा स्टाफ से पूछ लें।",
     ),
     "mr": dict(
+        with_side="{side} सोबत",
+        unknown_texture="पोताची नोंद नाही",
+        crisp="काहीतरी कुरकुरीत हवं असेल तर {items} घ्या.",
+        crisp_more="कुरकुरीत पदार्थांमध्ये {items} देखील आहे.",
+        texture_gap="अशा पोताचा पदार्थ सापडला नाही. वेगळं काही दाखवू का?",
+        texture_end="या पोताचे एवढेच पर्याय आहेत. वेगळं काही दाखवू का?",
+        budget_gap="या बजेटमध्ये आणखी काही सापडलं नाही. एकूण कितीपर्यंत चालेल?",
+        missing="सध्या मेनूमध्ये हा पदार्थ दिसत नाही. दुसरा काही सुचवू का?",
+        unknown_heat="तिखटपणाची नोंद नाही",
+        unknown_ingredients="साहित्याची नोंद नाही",
+        sweetness="गोडवा",
+        sourness="आंबटपणा",
         which="कोणता पदार्थ म्हणताय?",
         interim="तोपर्यंत एका सर्व्हिंगचे दर पाहा — {items}.",
         light_offer="हलकं हवं असेल तर {items} कसं वाटतं?",
@@ -132,6 +182,18 @@ COPY = {
         estimate="प्रमाण स्टाफला विचारून घ्या.",
     ),
     "mr-Latn": dict(
+        with_side="{side} sobat",
+        unknown_texture="Pot lihilela nahi",
+        crisp="Kahi kurkurit hava asel tar {items} ghya.",
+        crisp_more="Kurkurit padarthanmadhye {items} pan aahe.",
+        texture_gap="Asa padarth sapadla nahi. Vegla kahi dakhavu ka?",
+        texture_end="Ase evdhech paryay aahet. Vegla kahi dakhavu ka?",
+        budget_gap="Ya budgetmadhe ajun kahi sapadla nahi. Ekun kiti paryant chalel?",
+        missing="Ha padarth sadhya menu madhe disat nahi. Dusra kahi suchavu ka?",
+        unknown_heat="Tikhatpana lihilela nahi",
+        unknown_ingredients="Sahitya lihilela nahi",
+        sweetness="Godva",
+        sourness="Ambatpana",
         which="Konta padarth mhantay?",
         interim="Toparyant eka serving che dar paha — {items}.",
         light_offer="Halka hava asel tar {items} kasa vatata?",
@@ -158,9 +220,46 @@ COPY = {
 }
 
 
-def detail(line: CheckedLine, style: ReplyStyle, reason: str | None) -> str | None:
+def detail(
+    line: CheckedLine,
+    style: ReplyStyle,
+    reason: str | None,
+    *,
+    include_texture: bool = True,
+) -> str | None:
     profile = line.dish.profile
     copy = COPY[style]
+    if line.matchedTextures and include_texture:
+        return ", ".join(line.matchedTextures)
+    if reason == "texture":
+        if isinstance(profile.get("texture"), str):
+            return str(profile["texture"])
+        facts = profile.get("recommendation")
+        tags = facts.get("textures") if isinstance(facts, dict) else None
+        if isinstance(tags, list):
+            parts = [
+                " ".join(filter(None, [t.get("texture"), t.get("component")]))
+                for t in tags[:2]
+                if isinstance(t, dict)
+                and isinstance(t.get("texture"), str)
+                and isinstance(t.get("component", ""), str)
+            ]
+            if parts:
+                return ", ".join(parts)
+        return copy["unknown_texture"]
+    if reason in {"heat", "sweetness", "sourness"}:
+        value = profile.get(reason)
+        if type(value) is int and 1 <= value <= 10:
+            return f"{copy[reason]} {value}/10"
+        if reason == "heat":
+            return copy["unknown_heat"]
+    if reason == "ingredients":
+        ingredients = profile.get("ingredients")
+        return (
+            ingredients
+            if isinstance(ingredients, str) and ingredients
+            else copy["unknown_ingredients"]
+        )
     if line.lightPreferenceBasis == "light_meal":
         return copy["light"]
     if line.lightPreferenceBasis == "listed_calories" and isinstance(
@@ -172,8 +271,6 @@ def detail(line: CheckedLine, style: ReplyStyle, reason: str | None) -> str | No
         if not key:
             continue
         value = profile.get(key)
-        if key == "heat" and isinstance(value, int):
-            return f"{copy['heat']} {value}/10"
         if key == "includedSides" and isinstance(facts, dict):
             sides = facts.get(key)
             if isinstance(sides, list) and sides and isinstance(sides[0], str):

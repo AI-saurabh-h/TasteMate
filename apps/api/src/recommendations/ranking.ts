@@ -31,6 +31,53 @@ function matchesList(values: readonly string[] | undefined, expected: string) {
   return values?.some((value) => normalize(value) === expected) ?? false;
 }
 
+function textureTag(value: string) {
+  const tag = normalize(value);
+  if (/^(?:crisp|crispy|crunchy|कुरकुर[ाीे]|खस्ता|खुसखुशीत|कुरकुरीत)$/u.test(tag))
+    return "crisp";
+  if (/^(?:soft|मऊ|नरम|मुलायम)$/u.test(tag)) return "soft";
+  return tag;
+}
+
+function texturePart(value?: string) {
+  const part = normalize(value);
+  if (/^(?:outer|outside|exterior|crust|outer layer)$/u.test(part))
+    return "exterior";
+  if (/^(?:inside|interior|centre|center)$/u.test(part)) return "inside";
+  return part;
+}
+
+// Match complete published tags. A crisp garnish, a dish name, or a
+// description like "not crispy" cannot establish the dish's texture.
+function textureEvidence(
+  profile: GuestDishProfile,
+  rule: FactPreference,
+): string | undefined {
+  const wanted = textureTag(rule.value);
+  const part = texturePart(rule.component);
+  const matches = (texture: string, component?: string) => {
+    const actual = texturePart(component);
+    if (textureTag(texture) !== wanted) return false;
+    if (part === actual) return true;
+    if (part === "inside") return actual === "filling";
+    return !part && wanted === "crisp" && actual === "exterior";
+  };
+  for (const fact of profile.recommendation?.textures ?? []) {
+    if (matches(fact.texture, fact.component))
+      return [fact.texture, fact.component].filter(Boolean).join(" ");
+  }
+  for (const label of profile.texture?.split(/[,;/]|\s+and\s+/iu) ?? []) {
+    const tag = label.trim().replace(/\.$/u, "");
+    if (matches(tag)) return tag;
+    const parsed =
+      /^([\p{L}\p{M}]+)\s+(?:on (?:the )?)?(exterior|outside|crust|inside|centre|center|filling)$/iu.exec(
+        tag,
+      );
+    if (parsed && matches(parsed[1], parsed[2])) return tag;
+  }
+  return undefined;
+}
+
 function matchesFact(profile: GuestDishProfile, rule: FactPreference): boolean {
   const expected = normalize(rule.value);
   const facts = profile.recommendation;
@@ -44,19 +91,8 @@ function matchesFact(profile: GuestDishProfile, rule: FactPreference): boolean {
       );
     case "includedSide":
       return matchesList(facts?.includedSides, expected);
-    case "texture": {
-      const component = normalize(rule.component);
-      return (
-        Boolean(
-          facts?.textures?.some(
-            (fact) =>
-              normalize(fact.component) === component &&
-              normalize(fact.texture) === expected,
-          ),
-        ) ||
-        (!component && normalize(profile.texture) === expected)
-      );
-    }
+    case "texture":
+      return Boolean(textureEvidence(profile, rule));
     default:
       return normalize(profile[rule.field]) === expected;
   }
@@ -354,7 +390,15 @@ export function recheckSelection(
     const lightPreferenceBasis = input.intent.preferLight
       ? lightPreference(dish.profile)
       : undefined;
+    const matchedTextures = [input.intent, ...applicable].flatMap(({ facts }) =>
+      (facts ?? []).flatMap((rule) => {
+        if (rule.field !== "texture") return [];
+        const evidence = textureEvidence(dish.profile, rule);
+        return evidence ? [evidence] : [];
+      }),
+    );
     lines.push({
+      ...(matchedTextures.length && { matchedTextures }),
       ...line,
       dish,
       subtotalPaise: Number(subtotal),
