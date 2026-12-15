@@ -236,6 +236,7 @@ export function rankCandidates(
   ): CandidateGroup {
     const ranked = [];
     for (const dish of menu.available.values()) {
+      if (intent.excludeDishIds?.includes(dish.id)) continue;
       const score = fit(dish.profile, requirements);
       const serves = servingCount(dish);
       if (
@@ -255,6 +256,12 @@ export function rankCandidates(
       ranked.push({
         score:
           score +
+          (intent.preferFilling &&
+          /^(?:filling|hearty|full meal)$/iu.test(
+            dish.profile.occasion?.trim() ?? "",
+          )
+            ? 2
+            : 0) +
           (approvedPairing ? 2 : 0) +
           (coversGroup ? 2 : serves ? 1 : 0),
         dish: {
@@ -324,6 +331,8 @@ export function recheckSelection(
     const dish = menu.available.get(line.dishId);
     const group = line.groupId === null ? undefined : groups.get(line.groupId);
     const key = `${line.groupId ?? ""}:${line.dishId}`;
+    if (input.intent.excludeDishIds?.includes(line.dishId))
+      return reject("ineligible");
     if (!dish || (!group && line.groupId !== null) || seen.has(key))
       return reject("ineligible");
     const applicable = group ? [group] : input.intent.groups;

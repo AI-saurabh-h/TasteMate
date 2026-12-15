@@ -1,3 +1,4 @@
+import { dishIdPattern } from "../catalogue/catalogue.dto";
 import { isFeatureEnabled } from "../feature-flags";
 import type { Locale } from "../publication/publication.dto";
 import type { ChatReply } from "./chat.dto";
@@ -10,7 +11,14 @@ const outcomes = [
 ] as const;
 const diets = ["veg", "non-veg", "egg", "vegan", "jain"] as const;
 
+const styles = ["en", "hi", "mr", "hi-Latn", "mr-Latn"] as const;
+
 export interface TurnMemory {
+  replyStyle?: (typeof styles)[number];
+  shownDishIds?: string[];
+  rejectedDishIds?: string[];
+  lastShownDishIds?: string[];
+  preferFilling?: boolean;
   diet?: (typeof diets)[number];
   budgetPaise?: number;
   partySize?: number;
@@ -20,10 +28,28 @@ export interface TurnMemory {
 
 export type TurnOutcome = (typeof outcomes)[number];
 
-function boundedMemory(input?: TurnMemory | null): TurnMemory {
+export function boundedMemory(input?: TurnMemory | null): TurnMemory {
   if (!input) return {};
   const { diet, budgetPaise, partySize, preferLight, awaiting } = input;
+  const ids = (values: string[], limit: number) =>
+    values
+      .filter((id) => typeof id === "string" && dishIdPattern.test(id))
+      .slice(-limit);
   return {
+    ...(input.replyStyle &&
+      styles.includes(input.replyStyle) && { replyStyle: input.replyStyle }),
+    ...(typeof input.preferFilling === "boolean" && {
+      preferFilling: input.preferFilling,
+    }),
+    ...(Array.isArray(input.shownDishIds) && {
+      shownDishIds: ids(input.shownDishIds, 20),
+    }),
+    ...(Array.isArray(input.rejectedDishIds) && {
+      rejectedDishIds: ids(input.rejectedDishIds, 20),
+    }),
+    ...(Array.isArray(input.lastShownDishIds) && {
+      lastShownDishIds: ids(input.lastShownDishIds, 3),
+    }),
     ...(diet && diets.includes(diet) && { diet }),
     ...(budgetPaise != null &&
       Number.isSafeInteger(budgetPaise) &&

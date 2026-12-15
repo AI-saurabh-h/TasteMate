@@ -967,6 +967,8 @@ export interface components {
             requireFullPortions?: boolean;
             /** @description Prefer restaurant-labelled lighter dishes or lower listed calories per serving. */
             preferLight?: boolean;
+            preferFilling?: boolean;
+            excludeDishIds?: string[];
             /** @description True for an allergy or other food safety handoff. */
             staffHandoff: boolean;
             pairWithDishId?: string;

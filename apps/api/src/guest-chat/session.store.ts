@@ -7,7 +7,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "redis";
 import type { Locale } from "../publication/publication.dto";
 import * as scripts from "./session-scripts";
-import type { TurnMemory, TurnOutcome } from "./text-reply";
+import { boundedMemory, type TurnMemory, type TurnOutcome } from "./text-reply";
 import type { ShortlistState } from "./shortlist";
 
 const secret = () => randomBytes(32).toString("base64url");
@@ -111,7 +111,9 @@ export class GuestSessionStore implements OnModuleDestroy {
       result,
       turn,
       locale: locale as Locale | undefined,
-      memory: preferences ? (JSON.parse(preferences) as TurnMemory) : {},
+      memory: preferences
+        ? boundedMemory(JSON.parse(preferences) as TurnMemory)
+        : {},
     };
   }
 
@@ -126,7 +128,12 @@ export class GuestSessionStore implements OnModuleDestroy {
     const [result] = await this.evaluate(
       scripts.finishTurn,
       guestKeys(digest(token)),
-      [code, turn, outcome, memory ? JSON.stringify(memory) : ""],
+      [
+        code,
+        turn,
+        outcome,
+        memory ? JSON.stringify(boundedMemory(memory)) : "",
+      ],
     );
     return result === "ok";
   }

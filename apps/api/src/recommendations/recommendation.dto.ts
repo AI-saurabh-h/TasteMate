@@ -162,6 +162,18 @@ export class RecommendationIntent extends Requirements {
   @IsBoolean()
   preferLight?: boolean;
 
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  preferFilling?: boolean;
+
+  @ApiPropertyOptional({ type: [String], maxItems: 40 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @Matches(dishIdPattern, { each: true })
+  excludeDishIds?: string[];
+
   @ApiProperty({
     description: "True for an allergy or other food safety handoff.",
   })

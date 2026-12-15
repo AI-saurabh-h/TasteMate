@@ -205,3 +205,12 @@ describe("Published recommendation policy", () => {
     });
   });
 });
+
+it("excludes declined dishes from ranking and live checks", () => {
+  const menu = prepareMenu(published);
+  const more = { ...intent, excludeDishIds: ["paneer"] };
+  expect(rankCandidates(menu, more).groups[0].dishes).toEqual([]);
+  expect(recheckSelection(menu, submission({ intent: more })).status).toBe(
+    "ineligible",
+  );
+});
