@@ -5,6 +5,7 @@ import { type MenuLocale, qrCodePattern } from "../../guest-data";
 import {
   chatRequest,
   cookieScope,
+  type GuestChatReply,
   type GuestSession,
   reviewCookie,
   sessionCookie,
@@ -51,8 +52,8 @@ export async function sendQuestion(code: string, message: string) {
   if (!message.trim() || message.length > 500) return { status: 400 };
   const response = await chatRequest(code, "/turn", "POST", { message });
   if (!response.ok) return { status: response.status };
-  const { reply }: { reply: string } = await response.json();
-  return { status: 200, reply };
+  const { reply, cards }: GuestChatReply = await response.json();
+  return { status: 200, reply, cards };
 }
 
 export async function endChat(code: string) {

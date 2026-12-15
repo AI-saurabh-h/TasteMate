@@ -104,13 +104,19 @@ integration("Redis guest session lifecycle", () => {
     expect(
       await store.finish(code, opted.token, await begin(opted.token)),
     ).toBe(true);
-    expect(await inspector.hGetAll(opted.reviewKey)).toMatchObject({
+    expect(await inspector.hGetAll(opted.reviewKey)).toEqual({
+      code,
+      reviewSecret: digest(opted.deletionToken.split(".")[1]),
       guest: "[redacted]",
       outcome: "menu_fallback",
     });
+    const reviewExpiry =
+      Date.parse(opted.session.expiresAt) + (14 * 24 - 4) * 60 * 60 * 1000;
+    expect(await inspector.pExpireTime(opted.reviewKey)).toBe(reviewExpiry);
     expect(
-      (await inspector.pExpireTime(opted.reviewKey)) - Date.now(),
-    ).toBeGreaterThan(1_209_590_000);
+      await store.finish(code, opted.token, await begin(opted.token)),
+    ).toBe(true);
+    expect(await inspector.pExpireTime(opted.reviewKey)).toBe(reviewExpiry);
     expect(await store.close(code, opted.token)).toBe(true);
     expect(await inspector.exists(opted.sessionKey)).toBe(0);
     expect(await inspector.exists(opted.reviewKey)).toBe(1);
@@ -137,5 +143,62 @@ integration("Redis guest session lifecycle", () => {
     }
     expect((await store.begin(code, first.token)).result).toBe("limited");
     expect(await begin(second.token)).toBeTruthy();
+  });
+
+  it("caps starts per QR and allows new starts when the window expires", async () => {
+    const rateCode = randomBytes(12).toString("base64url");
+    const rateKey = `tastemate:guest:starts:${rateCode}`;
+    keys.push(rateKey, `tastemate:guest:starts:${otherCode}`);
+    for (let count = 0; count < 75; count++) {
+      const session = await store.open(rateCode, "en", false);
+      if (!session) throw new Error(`Start ${count + 1} was throttled early.`);
+      keys.push(...guestKeys(digest(session.token)));
+    }
+    expect(await store.open(rateCode, "en", false)).toBeNull();
+
+    const independent = await store.open(otherCode, "en", false);
+    if (independent) keys.push(...guestKeys(digest(independent.token)));
+    expect(independent).not.toBeNull();
+
+    await inspector.pExpireAt(rateKey, Date.now() - 1);
+    const next = await store.open(rateCode, "en", false);
+    if (next) keys.push(...guestKeys(digest(next.token)));
+    expect(next).not.toBeNull();
+  });
+
+  it("shares only an opted-in generic handoff and clears shortlist and feedback on close", async () => {
+    const { token, sessionKey } = await start(false);
+    const items = [
+      { dishId: "rice", quantity: 2, savedPricePaise: 12_550, extras: [] },
+    ];
+    const expires = await inspector.pExpireTime(sessionKey);
+    expect(await store.saveShortlist(code, token, 0, items, true)).toBe(
+      "handoff_unavailable",
+    );
+    const turn = await begin(token);
+    expect(await store.finish(code, token, turn, "staff_handoff")).toBe(true);
+    expect(await store.readShortlist(code, token)).toMatchObject({
+      canShareKitchenConfirmation: true,
+      kitchenConfirmation: false,
+      feedback: null,
+    });
+    expect(await store.saveShortlist(code, token, 0, items, true)).toBe("ok");
+    expect(await store.saveShortlist(code, token, 0, [], false)).toBe(
+      "conflict",
+    );
+    expect(await store.saveFeedback(code, token, false)).toBe(true);
+    expect(await store.readShortlist(code, token)).toMatchObject({
+      revision: 1,
+      items,
+      kitchenConfirmation: true,
+      feedback: false,
+    });
+    expect(await inspector.pExpireTime(sessionKey)).toBe(expires);
+    expect(await store.readShortlist(otherCode, token)).toBeNull();
+    expect(await store.close(code, token)).toBe(true);
+    expect(await store.readShortlist(code, token)).toBeNull();
+    expect(await store.saveShortlist(code, token, 1, items, false)).toBe(
+      "missing",
+    );
   });
 });

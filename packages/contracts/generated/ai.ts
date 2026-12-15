@@ -17,6 +17,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/text-turn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Text Turn */
+        post: operations["runTextTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -50,6 +67,68 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** MenuCard */
+        MenuCard: {
+            /** Dishid */
+            dishId: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Unitpricepaise */
+            unitPricePaise: number;
+            /** Subtotalpaise */
+            subtotalPaise: number;
+            /** Portion */
+            portion?: string | null;
+            /** Approveddetail */
+            approvedDetail?: string | null;
+        };
+        /** TextReply */
+        TextReply: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "recommendation" | "clarification" | "staff_handoff" | "menu_fallback";
+            /** Reply */
+            reply: string;
+            /** Cards */
+            cards?: components["schemas"]["MenuCard"][];
+            memory?: components["schemas"]["TurnMemory"];
+            /** Stagems */
+            stageMs?: {
+                [key: string]: number;
+            };
+        };
+        /** TurnMemory */
+        TurnMemory: {
+            /** Diet */
+            diet?: ("veg" | "non-veg" | "egg" | "vegan" | "jain") | null;
+            /** Partysize */
+            partySize?: number | null;
+            /** Budgetpaise */
+            budgetPaise?: number | null;
+            /** Preferlight */
+            preferLight?: boolean | null;
+            /** Awaiting */
+            awaiting?: "party_size" | null;
+        };
+        /** TurnRequest */
+        TurnRequest: {
+            /** Qrcode */
+            qrCode: string;
+            /** Turnid */
+            turnId: string;
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "hi" | "mr";
+            /** Question */
+            question: string;
+            memory?: components["schemas"]["TurnMemory"];
         };
         /** ValidationError */
         ValidationError: {
@@ -107,6 +186,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VoiceReply"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runTextTurn: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-recommendation-token"?: string;
+                "x-guest-session"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TurnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextReply"];
                 };
             };
             /** @description Validation Error */

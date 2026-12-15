@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getGuestMenu, qrCodePattern, type MenuLocale } from "../../guest-data";
 import styles from "../menu.module.css";
+import { shortlistCopy } from "../shortlist/copy";
 import { chatCopy } from "./copy";
 import { ChatShell } from "./shell";
 import {
@@ -26,7 +27,6 @@ export default async function GuestChatPage({
   if (!qrCodePattern.test(code)) notFound();
   const locale: MenuLocale =
     requested === "hi" || requested === "mr" ? requested : "en";
-  const labels = chatCopy[locale];
   const hasReceipt = jar.has(reviewCookie);
   const hasSession = jar.has(sessionCookie);
   const [menu, response] = await Promise.all([
@@ -36,9 +36,11 @@ export default async function GuestChatPage({
   if (menu.state === "missing" && !hasReceipt && !hasSession) notFound();
   const current: GuestSession | null =
     response && response.ok ? await response.json() : null;
+  const sessionLocale = current?.locale ?? locale;
+  const labels = chatCopy[sessionLocale];
   const canChat = menu.state === "live" && !!menu.data.menu;
   return (
-    <main lang={locale} className={styles.shell}>
+    <main lang={sessionLocale} className={styles.shell}>
       <header className={styles.hero}>
         <div className={styles.inner}>
           <a
@@ -47,13 +49,20 @@ export default async function GuestChatPage({
           >
             {labels.back}
           </a>
+          {" · "}
+          <a
+            href={`/menu/${code}/shortlist?locale=${sessionLocale}`}
+            style={{ color: "inherit" }}
+          >
+            {shortlistCopy[sessionLocale].title}
+          </a>
           <h1>{labels.title}</h1>
         </div>
       </header>
       <div className={`${styles.inner} ${styles.content}`}>
         <ChatShell
           code={code}
-          locale={locale}
+          locale={sessionLocale}
           current={current}
           hasReceipt={hasReceipt}
           hasSession={hasSession}

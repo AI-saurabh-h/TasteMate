@@ -27,6 +27,8 @@ const tasteScores = [
 
 function guestProfile(
   profile: DishProfile,
+  approvedDishIds: ReadonlySet<string>,
+  dishId: string,
 ): MenuReview["preview"][number]["profile"] {
   const facts: MenuReview["preview"][number]["profile"] = {};
   for (const field of publicDetails) {
@@ -40,6 +42,16 @@ function guestProfile(
   if (profile.diet) facts.menuMark = profile.diet === "veg" ? "veg" : "non-veg";
   if (profile.diet === "egg") facts.containsEgg = true;
   if (typeof profile.calories === "number") facts.calories = profile.calories;
+  if (profile.paidExtras?.length) facts.paidExtras = profile.paidExtras;
+  const recommendation = profile.recommendation;
+  if (recommendation) {
+    facts.recommendation = {
+      ...recommendation,
+      pairingDishIds: recommendation.pairingDishIds?.filter(
+        (id) => id !== dishId && approvedDishIds.has(id),
+      ),
+    };
+  }
   return facts;
 }
 
@@ -53,7 +65,11 @@ export function reviewMenu(
   for (const { name, profile } of dishes) {
     const hasCalories = typeof profile?.calories === "number";
     const hasDeclaration = Boolean(
-      profile?.diet || profile?.allergens?.trim() || hasCalories,
+      profile?.diet ||
+      profile?.allergens?.trim() ||
+      hasCalories ||
+      profile?.recommendation?.excludedIngredients?.length ||
+      profile?.recommendation?.diets?.length,
     );
     const missing: string[] = [];
     if (labellingRequired && !profile?.diet) missing.push("diet declaration");
@@ -68,9 +84,14 @@ export function reviewMenu(
     if ((labellingRequired || hasDeclaration) && !profile?.source?.trim())
       missing.push("declaration source");
     if (missing.length) blockers.push(`${name}: enter ${missing.join(", ")}.`);
+    if (profile?.recommendation?.diets?.length && profile.diet !== "veg")
+      blockers.push(
+        `${name}: confirm the vegetarian declaration before marking vegan or Jain.`,
+      );
   }
 
   const readyToPublish = approved && !blockers.length;
+  const approvedDishIds = new Set(dishes.map(({ id }) => id));
   return {
     outletRevision,
     approved,
@@ -81,7 +102,7 @@ export function reviewMenu(
           id: dish.id,
           name: dish.name,
           pricePaise: dish.variants[0].pricePaise,
-          profile: guestProfile(dish.profile ?? {}),
+          profile: guestProfile(dish.profile ?? {}, approvedDishIds, dish.id),
         }))
       : [],
   };

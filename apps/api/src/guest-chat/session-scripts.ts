@@ -48,6 +48,18 @@ if window <= now then window = now + 60000 count = 0 end
 if count >= 6 then return {'limited'} end
 redis.call('HSET', KEYS[1], 'window', window, 'count', count + 1,
   'pending', ARGV[2], 'pendingUntil', now + 15000)
+return {'ok', redis.call('HGET', KEYS[1], 'locale'),
+  redis.call('HGET', KEYS[1], 'preferences') or '{}'}
+`;
+
+export const readTurn =
+  clock +
+  active +
+  `
+if redis.call('HGET', KEYS[1], 'pending') ~= ARGV[2] or
+   (tonumber(redis.call('HGET', KEYS[1], 'pendingUntil')) or 0) <= now then
+  return {'missing'}
+end
 return {'ok', redis.call('HGET', KEYS[1], 'locale')}
 `;
 
@@ -60,13 +72,51 @@ if redis.call('HGET', KEYS[1], 'pending') ~= ARGV[2] or
   return {'missing'}
 end
 redis.call('HDEL', KEYS[1], 'pending', 'pendingUntil')
-redis.call('HSET', KEYS[1], 'checkpoint', 'menu_fallback', 'lastTurn', ARGV[2])
+redis.call('HSET', KEYS[1], 'checkpoint', ARGV[3], 'lastTurn', ARGV[2])
+if ARGV[3] == 'staff_handoff' then redis.call('HSET', KEYS[1], 'kitchenOffered', '1') end
+if ARGV[4] ~= '' then redis.call('HSET', KEYS[1], 'preferences', ARGV[4]) end
 if redis.call('HGET', KEYS[1], 'consent') == '1' then
   local expires = tonumber(redis.call('HGET', KEYS[1], 'reviewExpires'))
   redis.call('HSET', KEYS[2], 'code', ARGV[1], 'reviewSecret',
     redis.call('HGET', KEYS[1], 'reviewSecret'), 'guest', '[redacted]', 'outcome', 'menu_fallback')
   redis.call('PEXPIREAT', KEYS[2], expires)
 end
+return {'ok'}
+`;
+
+export const readShortlist =
+  clock +
+  active +
+  `
+return {'ok', redis.call('HGET', KEYS[1], 'locale'),
+  redis.call('HGET', KEYS[1], 'expires'),
+  redis.call('HGET', KEYS[1], 'shortlistRevision') or '0',
+  redis.call('HGET', KEYS[1], 'shortlist') or '[]',
+  redis.call('HGET', KEYS[1], 'kitchenOffered') or '0',
+  redis.call('HGET', KEYS[1], 'shareKitchen') or '0',
+  redis.call('HGET', KEYS[1], 'feedback') or ''}
+`;
+
+export const writeShortlist =
+  clock +
+  active +
+  `
+if (redis.call('HGET', KEYS[1], 'shortlistRevision') or '0') ~= ARGV[2] then
+  return {'conflict'}
+end
+if ARGV[4] == '1' and redis.call('HGET', KEYS[1], 'kitchenOffered') ~= '1' then
+  return {'handoff_unavailable'}
+end
+redis.call('HINCRBY', KEYS[1], 'shortlistRevision', 1)
+redis.call('HSET', KEYS[1], 'shortlist', ARGV[3], 'shareKitchen', ARGV[4])
+return {'ok'}
+`;
+
+export const writeFeedback =
+  clock +
+  active +
+  `
+redis.call('HSET', KEYS[1], 'feedback', ARGV[2])
 return {'ok'}
 `;
 

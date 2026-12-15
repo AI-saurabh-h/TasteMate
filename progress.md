@@ -15,8 +15,13 @@ Updated 14 December 2026.
 | 09 · Public QR menu and mobile browsing | Software verified locally | The admin can create, print and replace a QR card. The guest menu shows the published version, supports English, Hindi and Marathi, and fetches video on tap. A throttled Chromium test verified QR decoding, retirement and outage fallback and measured 144 KB compressed JS/CSS and 0.69 s p75 LCP. CloudFront and physical-phone checks are pending. See [Phase 09](docs/phases/phase-09.md). |
 | 10 · Live availability and service windows | Verified locally | The admin can mark a published dish sold out for today or until cleared, and set daily serving hours. The QR menu updates without republishing. The private voice tester rechecks availability before releasing an answer. See [Phase 10](docs/phases/phase-10.md). |
 | 11 · Guest session, privacy and text shell | Verified locally | Guests can start an anonymous text chat from a published QR menu. Redis enforces four-hour expiry and rate limits, and guests can delete optional redacted review records after closing chat. A phone-sized browser verified the fixed reply, deletion, and menu browsing during throttling. See [Phase 11](docs/phases/phase-11.md). |
+| 12 · Deterministic eligibility, prices and ranking | Implemented · Acceptance pending | Session-bound NestJS contracts rank approved dishes and recheck selections against current price, stock, group constraints, and budget. See [Phase 12](docs/phases/phase-12.md). |
+| 13 · Grounded multilingual text conversation | Implemented · Acceptance pending | The text graph uses approved menu facts, a staff handoff for food-safety questions, and a final NestJS recheck before release. The public text flag defaults to OFF. See [Phase 13](docs/phases/phase-13.md). |
+| 14 · Shortlist, waiter view and feedback | Implemented · Acceptance pending | Diners can save dishes and extras, review live totals, and show a large-type shortlist to staff. Optional feedback and a diner-shared kitchen confirmation expire with the guest session. See [Phase 14](docs/phases/phase-14.md). |
 
 `voice_enabled` and `text_chat_enabled` both default to OFF. The [product plan](docs/ai-better-plan.html) and [roadmap](docs/ai-better-implementation-roadmap.html) reflect the outlet-admin model.
+
+The [Phase 11 readiness audit](docs/phases/phase-11-readiness-audit.md) records the verified QR freshness issue, the hosted CI evidence gap, and test cases for the next hardening pass.
 
 ## Manual milestone 1 · Through Phase 04
 

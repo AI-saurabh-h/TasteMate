@@ -33,6 +33,7 @@ import {
   StartedGuestSession,
 } from "./chat.dto";
 import { GuestSessionStore } from "./session.store";
+import { textReply } from "./text-reply";
 
 const fallback = {
   en: "You can browse the menu for dish information. Ask the restaurant staff about ingredients, allergies or recommendations.",
@@ -120,9 +121,25 @@ export class GuestChatController {
       throw new NotFoundException("The chat session has ended.");
     try {
       await this.requireMenu(code, claim.locale);
-      if (!(await this.sessions.finish(code, token, claim.turn)))
-        throw new NotFoundException("The chat session has ended.");
-      return { reply: fallback[claim.locale] };
+      const result = await textReply({
+        qrCode: code,
+        session: token,
+        turnId: claim.turn,
+        locale: claim.locale,
+        question: input.message,
+        memory: claim.memory ?? {},
+      });
+      const finished = result
+        ? await this.sessions.finish(
+            code,
+            token,
+            claim.turn,
+            result.outcome,
+            result.memory,
+          )
+        : await this.sessions.finish(code, token, claim.turn);
+      if (!finished) throw new NotFoundException("The chat session has ended.");
+      return result?.reply ?? { reply: fallback[claim.locale] };
     } catch (error) {
       await this.sessions
         .abandon(code, token, claim.turn)

@@ -9,6 +9,7 @@ import { MediaModule } from "./media/media.module";
 import { QrModule } from "./qr-menu/qr.module";
 import { PublicationModule } from "./publication/publication.module";
 import { MenuImportModule } from "./menu-import/import.module";
+import { RecommendationModule } from "./recommendations/recommendation.module";
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { MenuImportModule } from "./menu-import/import.module";
     QrModule,
     AvailabilityModule,
     GuestChatModule,
+    RecommendationModule,
   ],
 })
 export class AppModule {}

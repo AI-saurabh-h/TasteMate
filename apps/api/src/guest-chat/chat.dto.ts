@@ -48,4 +48,30 @@ export class ChatMessage {
 export class ChatReply {
   @ApiProperty()
   reply!: string;
+
+  @ApiPropertyOptional({ type: () => [GuestMenuCard] })
+  cards?: GuestMenuCard[];
+}
+
+export class GuestMenuCard {
+  @ApiProperty()
+  dishId!: string;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty({ type: "integer" })
+  quantity!: number;
+
+  @ApiProperty({ type: "integer" })
+  unitPricePaise!: number;
+
+  @ApiProperty({ type: "integer" })
+  subtotalPaise!: number;
+
+  @ApiPropertyOptional({ type: "string", nullable: true })
+  portion?: string | null;
+
+  @ApiPropertyOptional({ type: "string", nullable: true })
+  approvedDetail?: string | null;
 }

@@ -432,6 +432,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/guest/sessions/{code}/shortlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ShortlistController_read"];
+        put: operations["ShortlistController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/sessions/{code}/waiter-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ShortlistController_waiter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/sessions/{code}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ShortlistController_feedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/recommendation-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecommendationController_candidates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/recommendation-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecommendationController_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -455,7 +535,27 @@ export interface components {
             id: string;
             name: string;
         };
+        Option: {
+            id: string;
+            name: string;
+            pricePaise: number;
+        };
+        ComponentTexture: {
+            component?: string;
+            texture: string;
+        };
+        RecommendationFacts: {
+            aliases?: string[];
+            serves?: number;
+            diets?: ("vegan" | "jain")[];
+            excludedIngredients?: string[];
+            includedSides?: string[];
+            textures?: components["schemas"]["ComponentTexture"][];
+            pairingDishIds?: string[];
+        };
         DishProfile: {
+            paidExtras?: components["schemas"]["Option"][];
+            recommendation?: components["schemas"]["RecommendationFacts"];
             ingredients?: string;
             portion?: string;
             texture?: string;
@@ -479,11 +579,6 @@ export interface components {
             /** @enum {string} */
             diet?: "veg" | "non-veg" | "egg";
             calories?: number;
-        };
-        Option: {
-            id: string;
-            name: string;
-            pricePaise: number;
         };
         Dish: {
             id: string;
@@ -523,6 +618,8 @@ export interface components {
             dishes: components["schemas"]["EffectiveDish"][];
         };
         GuestDishProfile: {
+            paidExtras?: components["schemas"]["Option"][];
+            recommendation?: components["schemas"]["RecommendationFacts"];
             ingredients?: string;
             portion?: string;
             texture?: string;
@@ -752,8 +849,198 @@ export interface components {
         ChatMessage: {
             message: string;
         };
+        GuestMenuCard: {
+            dishId: string;
+            name: string;
+            quantity: number;
+            unitPricePaise: number;
+            subtotalPaise: number;
+            portion?: string | null;
+            approvedDetail?: string | null;
+        };
         ChatReply: {
             reply: string;
+            cards?: components["schemas"]["GuestMenuCard"][];
+        };
+        QuotedExtra: {
+            name: string | null;
+            quantity: number;
+            unitPricePaise: number | null;
+            subtotalPaise: number | null;
+            available: boolean;
+            priceChanged: boolean;
+            extraId: string;
+        };
+        QuotedDish: {
+            name: string | null;
+            quantity: number;
+            unitPricePaise: number | null;
+            subtotalPaise: number | null;
+            available: boolean;
+            priceChanged: boolean;
+            dishId: string;
+            includedSides: string[];
+            extras: components["schemas"]["QuotedExtra"][];
+        };
+        ShortlistChoice: {
+            dishId: string;
+            name: string;
+            pricePaise: number;
+            paidExtras: components["schemas"]["Option"][];
+        };
+        GuestShortlist: {
+            /** @enum {string} */
+            locale: "en" | "hi" | "mr";
+            /** Format: date-time */
+            expiresAt: string;
+            menuVersion: number;
+            items: components["schemas"]["QuotedDish"][];
+            /** @description Subtotal of available dishes and paid extras at listed menu prices, in INR paise. */
+            subtotalPaise: number | null;
+            kitchenConfirmation: boolean;
+            revision: number;
+            canShareKitchenConfirmation: boolean;
+            feedback: boolean | null;
+            choices: components["schemas"]["ShortlistChoice"][];
+            pairingDishIds: string[];
+        };
+        ShortlistExtraInput: {
+            extraId: string;
+            quantity: number;
+        };
+        ShortlistItemInput: {
+            dishId: string;
+            quantity: number;
+            extras: components["schemas"]["ShortlistExtraInput"][];
+        };
+        SaveShortlist: {
+            revision: number;
+            items: components["schemas"]["ShortlistItemInput"][];
+            kitchenConfirmation: boolean;
+        };
+        WaiterShortlist: {
+            /** @enum {string} */
+            locale: "en" | "hi" | "mr";
+            /** Format: date-time */
+            expiresAt: string;
+            menuVersion: number;
+            items: components["schemas"]["QuotedDish"][];
+            /** @description Subtotal of available dishes and paid extras at listed menu prices, in INR paise. */
+            subtotalPaise: number | null;
+            kitchenConfirmation: boolean;
+        };
+        ShortlistFeedback: {
+            helpful: boolean;
+        };
+        TastePreference: {
+            /** @enum {string} */
+            mode: "required" | "preferred";
+            /** @enum {string} */
+            field: "sweetness" | "sourness" | "bitterness" | "saltiness" | "umami" | "heat";
+            min: number;
+            max: number;
+        };
+        FactPreference: {
+            /** @enum {string} */
+            mode: "required" | "preferred";
+            /** @enum {string} */
+            field: "ingredient" | "excludedIngredient" | "texture" | "gravy" | "aroma" | "colour" | "temperature" | "prepStyle" | "includedSide" | "occasion";
+            value: string;
+            /** @description Only for component-specific texture. */
+            component?: string;
+        };
+        DinerGroup: {
+            /** @enum {string} */
+            diet?: "veg" | "non-veg" | "egg" | "vegan" | "jain";
+            tastes?: components["schemas"]["TastePreference"][];
+            facts?: components["schemas"]["FactPreference"][];
+            id: string;
+            size: number;
+        };
+        RecommendationIntent: {
+            /** @enum {string} */
+            diet?: "veg" | "non-veg" | "egg" | "vegan" | "jain";
+            tastes?: components["schemas"]["TastePreference"][];
+            facts?: components["schemas"]["FactPreference"][];
+            groups: components["schemas"]["DinerGroup"][];
+            budgetPaise?: number;
+            requireFullPortions?: boolean;
+            /** @description Prefer restaurant-labelled lighter dishes or lower listed calories per serving. */
+            preferLight?: boolean;
+            /** @description True for an allergy or other food safety handoff. */
+            staffHandoff: boolean;
+            pairWithDishId?: string;
+        };
+        CandidateRequest: {
+            qrCode: string;
+            /** Format: uuid */
+            turnId: string;
+            intent: components["schemas"]["RecommendationIntent"];
+        };
+        CandidateDish: {
+            id: string;
+            name: string;
+            pricePaise: number;
+            profile: components["schemas"]["GuestDishProfile"];
+            suggestedQuantity: number;
+            suggestedSubtotalPaise: number;
+            coversGroup: boolean;
+            approvedPairing: boolean;
+        };
+        CandidateGroup: {
+            /** @description Null for dishes shared by all groups. */
+            groupId: string | null;
+            dishes: components["schemas"]["CandidateDish"][];
+        };
+        Candidates: {
+            menuVersion: number;
+            availabilityRevision: string;
+            /** @enum {string} */
+            currency: "INR";
+            /** @enum {string} */
+            priceBasis: "listed_menu_prices";
+            /** @enum {string} */
+            status: "ready" | "no_match" | "staff_handoff";
+            groups: components["schemas"]["CandidateGroup"][];
+        };
+        Selection: {
+            dishId: string;
+            /** @description Null to share across all groups. */
+            groupId: string | null;
+            quantity: number;
+        };
+        CheckRequest: {
+            qrCode: string;
+            /** Format: uuid */
+            turnId: string;
+            intent: components["schemas"]["RecommendationIntent"];
+            menuVersion: number;
+            availabilityRevision: string;
+            selection: components["schemas"]["Selection"][];
+        };
+        CheckedLine: {
+            dishId: string;
+            /** @description Null to share across all groups. */
+            groupId: string | null;
+            quantity: number;
+            dish: components["schemas"]["GuestDish"];
+            subtotalPaise: number;
+            /** @enum {string} */
+            lightPreferenceBasis?: "light_meal" | "listed_calories";
+        };
+        CheckedRecommendation: {
+            menuVersion: number;
+            availabilityRevision: string;
+            /** @enum {string} */
+            currency: "INR";
+            /** @enum {string} */
+            priceBasis: "listed_menu_prices";
+            /** @enum {string} */
+            status: "verified" | "staff_handoff" | "menu_changed" | "availability_changed" | "ineligible" | "over_budget" | "unverified_portions";
+            lines: components["schemas"]["CheckedLine"][];
+            invalidatedDishIds: string[];
+            subtotalPaise: number | null;
+            coversParty: boolean;
         };
     };
     responses: never;
@@ -1545,6 +1832,156 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ShortlistController_read: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestShortlist"];
+                };
+            };
+        };
+    };
+    ShortlistController_save: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveShortlist"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestShortlist"];
+                };
+            };
+        };
+    };
+    ShortlistController_waiter: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaiterShortlist"];
+                };
+            };
+        };
+    };
+    ShortlistController_feedback: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShortlistFeedback"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecommendationController_candidates: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+                "x-recommendation-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Candidates"];
+                };
+            };
+        };
+    };
+    RecommendationController_check: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+                "x-recommendation-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckedRecommendation"];
+                };
             };
         };
     };

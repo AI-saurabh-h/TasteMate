@@ -1278,6 +1278,265 @@
           "guest chat"
         ]
       }
+    },
+    "/v1/guest/sessions/{code}/shortlist": {
+      "get": {
+        "operationId": "ShortlistController_read",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestShortlist"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "guest shortlist"
+        ]
+      },
+      "put": {
+        "operationId": "ShortlistController_save",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveShortlist"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestShortlist"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "guest shortlist"
+        ]
+      }
+    },
+    "/v1/guest/sessions/{code}/waiter-view": {
+      "get": {
+        "operationId": "ShortlistController_waiter",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaiterShortlist"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "guest shortlist"
+        ]
+      }
+    },
+    "/v1/guest/sessions/{code}/feedback": {
+      "post": {
+        "operationId": "ShortlistController_feedback",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShortlistFeedback"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "guest shortlist"
+        ]
+      }
+    },
+    "/internal/recommendation-candidates": {
+      "post": {
+        "operationId": "RecommendationController_candidates",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-recommendation-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Candidates"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "internal recommendations"
+        ]
+      }
+    },
+    "/internal/recommendation-check": {
+      "post": {
+        "operationId": "RecommendationController_check",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-recommendation-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckedRecommendation"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "internal recommendations"
+        ]
+      }
     }
   },
   "info": {
@@ -1368,9 +1627,110 @@
           "name"
         ]
       },
+      "Option": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pricePaise": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pricePaise"
+        ]
+      },
+      "ComponentTexture": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "texture": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "texture"
+        ]
+      },
+      "RecommendationFacts": {
+        "type": "object",
+        "properties": {
+          "aliases": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "serves": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "diets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "vegan",
+                "jain"
+              ]
+            }
+          },
+          "excludedIngredients": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "includedSides": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "textures": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentTexture"
+            }
+          },
+          "pairingDishIds": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "DishProfile": {
         "type": "object",
         "properties": {
+          "paidExtras": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            }
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/RecommendationFacts"
+          },
           "ingredients": {
             "type": "string",
             "maxLength": 300
@@ -1531,26 +1891,6 @@
             "maximum": 100000
           }
         }
-      },
-      "Option": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "pricePaise": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "pricePaise"
-        ]
       },
       "Dish": {
         "type": "object",
@@ -1721,6 +2061,16 @@
       "GuestDishProfile": {
         "type": "object",
         "properties": {
+          "paidExtras": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            }
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/RecommendationFacts"
+          },
           "ingredients": {
             "type": "string",
             "maxLength": 300
@@ -2742,15 +3092,838 @@
           "message"
         ]
       },
+      "GuestMenuCard": {
+        "type": "object",
+        "properties": {
+          "dishId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "unitPricePaise": {
+            "type": "integer"
+          },
+          "subtotalPaise": {
+            "type": "integer"
+          },
+          "portion": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedDetail": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "dishId",
+          "name",
+          "quantity",
+          "unitPricePaise",
+          "subtotalPaise"
+        ]
+      },
       "ChatReply": {
         "type": "object",
         "properties": {
           "reply": {
             "type": "string"
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestMenuCard"
+            }
           }
         },
         "required": [
           "reply"
+        ]
+      },
+      "QuotedExtra": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "unitPricePaise": {
+            "type": "integer",
+            "nullable": true
+          },
+          "subtotalPaise": {
+            "type": "integer",
+            "nullable": true
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "priceChanged": {
+            "type": "boolean"
+          },
+          "extraId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "unitPricePaise",
+          "subtotalPaise",
+          "available",
+          "priceChanged",
+          "extraId"
+        ]
+      },
+      "QuotedDish": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "unitPricePaise": {
+            "type": "integer",
+            "nullable": true
+          },
+          "subtotalPaise": {
+            "type": "integer",
+            "nullable": true
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "priceChanged": {
+            "type": "boolean"
+          },
+          "dishId": {
+            "type": "string"
+          },
+          "includedSides": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "extras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotedExtra"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "unitPricePaise",
+          "subtotalPaise",
+          "available",
+          "priceChanged",
+          "dishId",
+          "includedSides",
+          "extras"
+        ]
+      },
+      "ShortlistChoice": {
+        "type": "object",
+        "properties": {
+          "dishId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pricePaise": {
+            "type": "integer"
+          },
+          "paidExtras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            }
+          }
+        },
+        "required": [
+          "dishId",
+          "name",
+          "pricePaise",
+          "paidExtras"
+        ]
+      },
+      "GuestShortlist": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "menuVersion": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotedDish"
+            }
+          },
+          "subtotalPaise": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Subtotal of available dishes and paid extras at listed menu prices, in INR paise."
+          },
+          "kitchenConfirmation": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "canShareKitchenConfirmation": {
+            "type": "boolean"
+          },
+          "feedback": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShortlistChoice"
+            }
+          },
+          "pairingDishIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "locale",
+          "expiresAt",
+          "menuVersion",
+          "items",
+          "subtotalPaise",
+          "kitchenConfirmation",
+          "revision",
+          "canShareKitchenConfirmation",
+          "feedback",
+          "choices",
+          "pairingDishIds"
+        ]
+      },
+      "ShortlistExtraInput": {
+        "type": "object",
+        "properties": {
+          "extraId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          }
+        },
+        "required": [
+          "extraId",
+          "quantity"
+        ]
+      },
+      "ShortlistItemInput": {
+        "type": "object",
+        "properties": {
+          "dishId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "extras": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShortlistExtraInput"
+            }
+          }
+        },
+        "required": [
+          "dishId",
+          "quantity",
+          "extras"
+        ]
+      },
+      "SaveShortlist": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "items": {
+            "maxItems": 24,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShortlistItemInput"
+            }
+          },
+          "kitchenConfirmation": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revision",
+          "items",
+          "kitchenConfirmation"
+        ]
+      },
+      "WaiterShortlist": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "menuVersion": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotedDish"
+            }
+          },
+          "subtotalPaise": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Subtotal of available dishes and paid extras at listed menu prices, in INR paise."
+          },
+          "kitchenConfirmation": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "locale",
+          "expiresAt",
+          "menuVersion",
+          "items",
+          "subtotalPaise",
+          "kitchenConfirmation"
+        ]
+      },
+      "ShortlistFeedback": {
+        "type": "object",
+        "properties": {
+          "helpful": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "helpful"
+        ]
+      },
+      "TastePreference": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "required",
+              "preferred"
+            ]
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "sweetness",
+              "sourness",
+              "bitterness",
+              "saltiness",
+              "umami",
+              "heat"
+            ]
+          },
+          "min": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "mode",
+          "field",
+          "min",
+          "max"
+        ]
+      },
+      "FactPreference": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "required",
+              "preferred"
+            ]
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "ingredient",
+              "excludedIngredient",
+              "texture",
+              "gravy",
+              "aroma",
+              "colour",
+              "temperature",
+              "prepStyle",
+              "includedSide",
+              "occasion"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "component": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Only for component-specific texture."
+          }
+        },
+        "required": [
+          "mode",
+          "field",
+          "value"
+        ]
+      },
+      "DinerGroup": {
+        "type": "object",
+        "properties": {
+          "diet": {
+            "type": "string",
+            "enum": [
+              "veg",
+              "non-veg",
+              "egg",
+              "vegan",
+              "jain"
+            ]
+          },
+          "tastes": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TastePreference"
+            }
+          },
+          "facts": {
+            "maxItems": 18,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FactPreference"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          }
+        },
+        "required": [
+          "id",
+          "size"
+        ]
+      },
+      "RecommendationIntent": {
+        "type": "object",
+        "properties": {
+          "diet": {
+            "type": "string",
+            "enum": [
+              "veg",
+              "non-veg",
+              "egg",
+              "vegan",
+              "jain"
+            ]
+          },
+          "tastes": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TastePreference"
+            }
+          },
+          "facts": {
+            "maxItems": 18,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FactPreference"
+            }
+          },
+          "groups": {
+            "minItems": 1,
+            "maxItems": 24,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DinerGroup"
+            }
+          },
+          "budgetPaise": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "requireFullPortions": {
+            "type": "boolean"
+          },
+          "preferLight": {
+            "type": "boolean",
+            "description": "Prefer restaurant-labelled lighter dishes or lower listed calories per serving."
+          },
+          "staffHandoff": {
+            "type": "boolean",
+            "description": "True for an allergy or other food safety handoff."
+          },
+          "pairWithDishId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "groups",
+          "staffHandoff"
+        ]
+      },
+      "CandidateRequest": {
+        "type": "object",
+        "properties": {
+          "qrCode": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 16
+          },
+          "turnId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/RecommendationIntent"
+          }
+        },
+        "required": [
+          "qrCode",
+          "turnId",
+          "intent"
+        ]
+      },
+      "CandidateDish": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pricePaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "profile": {
+            "$ref": "#/components/schemas/GuestDishProfile"
+          },
+          "suggestedQuantity": {
+            "type": "integer"
+          },
+          "suggestedSubtotalPaise": {
+            "type": "integer"
+          },
+          "coversGroup": {
+            "type": "boolean"
+          },
+          "approvedPairing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pricePaise",
+          "profile",
+          "suggestedQuantity",
+          "suggestedSubtotalPaise",
+          "coversGroup",
+          "approvedPairing"
+        ]
+      },
+      "CandidateGroup": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null for dishes shared by all groups."
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateDish"
+            }
+          }
+        },
+        "required": [
+          "groupId",
+          "dishes"
+        ]
+      },
+      "Candidates": {
+        "type": "object",
+        "properties": {
+          "menuVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "availabilityRevision": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR"
+            ]
+          },
+          "priceBasis": {
+            "type": "string",
+            "enum": [
+              "listed_menu_prices"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "no_match",
+              "staff_handoff"
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateGroup"
+            }
+          }
+        },
+        "required": [
+          "menuVersion",
+          "availabilityRevision",
+          "currency",
+          "priceBasis",
+          "status",
+          "groups"
+        ]
+      },
+      "Selection": {
+        "type": "object",
+        "properties": {
+          "dishId": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null to share across all groups."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          }
+        },
+        "required": [
+          "dishId",
+          "groupId",
+          "quantity"
+        ]
+      },
+      "CheckRequest": {
+        "type": "object",
+        "properties": {
+          "qrCode": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 16
+          },
+          "turnId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/RecommendationIntent"
+          },
+          "menuVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "availabilityRevision": {
+            "type": "string"
+          },
+          "selection": {
+            "minItems": 1,
+            "maxItems": 24,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Selection"
+            }
+          }
+        },
+        "required": [
+          "qrCode",
+          "turnId",
+          "intent",
+          "menuVersion",
+          "availabilityRevision",
+          "selection"
+        ]
+      },
+      "CheckedLine": {
+        "type": "object",
+        "properties": {
+          "dishId": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null to share across all groups."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "dish": {
+            "$ref": "#/components/schemas/GuestDish"
+          },
+          "subtotalPaise": {
+            "type": "integer"
+          },
+          "lightPreferenceBasis": {
+            "type": "string",
+            "enum": [
+              "light_meal",
+              "listed_calories"
+            ]
+          }
+        },
+        "required": [
+          "dishId",
+          "groupId",
+          "quantity",
+          "dish",
+          "subtotalPaise"
+        ]
+      },
+      "CheckedRecommendation": {
+        "type": "object",
+        "properties": {
+          "menuVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "availabilityRevision": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR"
+            ]
+          },
+          "priceBasis": {
+            "type": "string",
+            "enum": [
+              "listed_menu_prices"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "staff_handoff",
+              "menu_changed",
+              "availability_changed",
+              "ineligible",
+              "over_budget",
+              "unverified_portions"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckedLine"
+            }
+          },
+          "invalidatedDishIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "subtotalPaise": {
+            "type": "integer",
+            "nullable": true
+          },
+          "coversParty": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "menuVersion",
+          "availabilityRevision",
+          "currency",
+          "priceBasis",
+          "status",
+          "lines",
+          "invalidatedDishIds",
+          "subtotalPaise",
+          "coversParty"
         ]
       }
     }

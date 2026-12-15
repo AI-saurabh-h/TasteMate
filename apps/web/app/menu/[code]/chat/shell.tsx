@@ -2,15 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { MenuLocale } from "../../guest-data";
+import { formatRupees } from "../../guest-money";
+import { saveRecommendedDish } from "../shortlist/actions";
+import { shortlistCopy } from "../shortlist/copy";
 import { endChat, eraseReview, sendQuestion, startChat } from "./actions";
 import { chatCopy } from "./copy";
-import type { GuestSession } from "./request";
+import type { GuestChatReply, GuestSession } from "./request";
 import styles from "./chat.module.css";
 
 interface Message {
   id: number;
   question: string;
   reply: string;
+  cards?: GuestChatReply["cards"];
 }
 
 export function ChatShell({
@@ -29,6 +33,7 @@ export function ChatShell({
   canChat: boolean;
 }) {
   const labels = chatCopy[locale];
+  const shortlistLabels = shortlistCopy[locale];
   const [session, setSession] = useState(current);
   const [receipt, setReceipt] = useState(hasReceipt);
   const [sessionCookie, setSessionCookie] = useState(hasSession);
@@ -111,6 +116,38 @@ export function ChatShell({
                 <p>
                   <strong>TasteMate</strong> {entry.reply}
                 </p>
+                {entry.cards?.length ? (
+                  <ul className={styles.cards}>
+                    {entry.cards.map((card, index) => (
+                      <li key={`${card.dishId}-${index}`}>
+                        <strong>{card.name}</strong>
+                        <p>
+                          {card.quantity} × {formatRupees(card.unitPricePaise)}{" "}
+                          = {formatRupees(card.subtotalPaise)}
+                        </p>
+                        {card.portion && <p>{card.portion}</p>}
+                        {card.approvedDetail && <p>{card.approvedDetail}</p>}
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() =>
+                            void run(
+                              () =>
+                                saveRecommendedDish(
+                                  code,
+                                  card.dishId,
+                                  card.quantity,
+                                ),
+                              () => setStatus(shortlistLabels.saved),
+                            )
+                          }
+                        >
+                          {shortlistLabels.save}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </li>
             ))}
           </ol>
@@ -121,10 +158,10 @@ export function ChatShell({
               if (!text || pending) return;
               void run(
                 () => sendQuestion(code, text),
-                ({ reply }, id) => {
+                ({ reply, cards }, id) => {
                   if (!reply) return;
                   setMessages((rows) =>
-                    [...rows, { id, question: text, reply }].slice(-30),
+                    [...rows, { id, question: text, reply, cards }].slice(-30),
                   );
                   setQuestion("");
                 },
@@ -207,7 +244,9 @@ export function ChatShell({
           </button>
         )}
       </div>
-      <p role="status">{status}</p>
+      <p role="status">
+        {status || (pending && session ? labels.checking : "")}
+      </p>
     </section>
   );
 }

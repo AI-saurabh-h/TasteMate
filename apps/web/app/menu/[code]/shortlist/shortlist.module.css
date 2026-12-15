@@ -1,0 +1,88 @@
+.controls,
+.waiter {
+  max-width: 42rem;
+}
+.items {
+  display: grid;
+  padding: 0;
+  gap: 0.8rem;
+  list-style: none;
+}
+.card,
+.total {
+  padding: 0.9rem;
+  border: 1px solid #d2d9cd;
+  border-radius: 0.5rem;
+  background: #fffdf7;
+  overflow-wrap: anywhere;
+}
+.card p,
+.total p {
+  margin: 0.45rem 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.6rem 0;
+}
+.row select {
+  max-width: 100%;
+  min-height: 44px;
+  font: inherit;
+}
+.controls button,
+.primary,
+.waiter button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #56725d;
+  border-radius: 0.4rem;
+  background: #fffdf7;
+  color: #20382b;
+  font: inherit;
+  cursor: pointer;
+}
+.controls button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.controls button[aria-pressed="true"],
+.primary {
+  background: #20382b;
+  color: #fff9ea;
+}
+.primary {
+  margin: 0.75rem 0;
+  text-decoration: none;
+}
+.feedback {
+  margin: 0.7rem 0;
+  border: 1px solid #d2d9cd;
+}
+.feedback button {
+  margin-inline-end: 0.5rem;
+}
+.confirmation {
+  display: block;
+  margin: 0.8rem 0;
+  padding: 0.75rem;
+  background: #f1ead3;
+}
+.confirmation input {
+  margin-inline-end: 0.6rem;
+}
+.notice {
+  color: #96321e;
+}
+.waiter {
+  font-size: clamp(1.125rem, 4.2vw, 1.7rem);
+}
+.waiter .card strong {
+  font-size: 1.2em;
+}

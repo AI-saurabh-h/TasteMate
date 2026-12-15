@@ -49,6 +49,66 @@
         }
       }
     },
+    "/internal/text-turn": {
+      "post": {
+        "summary": "Text Turn",
+        "operationId": "runTextTurn",
+        "parameters": [
+          {
+            "name": "x-recommendation-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Recommendation-Token"
+            }
+          },
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Guest-Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TurnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextReply"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -96,6 +156,226 @@
           "status"
         ],
         "title": "HealthResponse"
+      },
+      "MenuCard": {
+        "properties": {
+          "dishId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+            "title": "Dishid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 24,
+            "minimum": 1,
+            "title": "Quantity"
+          },
+          "unitPricePaise": {
+            "type": "integer",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Unitpricepaise"
+          },
+          "subtotalPaise": {
+            "type": "integer",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Subtotalpaise"
+          },
+          "portion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portion"
+          },
+          "approvedDetail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approveddetail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dishId",
+          "name",
+          "quantity",
+          "unitPricePaise",
+          "subtotalPaise"
+        ],
+        "title": "MenuCard"
+      },
+      "TextReply": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "recommendation",
+              "clarification",
+              "staff_handoff",
+              "menu_fallback"
+            ],
+            "title": "Outcome"
+          },
+          "reply": {
+            "type": "string",
+            "title": "Reply"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/MenuCard"
+            },
+            "type": "array",
+            "title": "Cards"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/TurnMemory"
+          },
+          "stageMs": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Stagems"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome",
+          "reply"
+        ],
+        "title": "TextReply"
+      },
+      "TurnMemory": {
+        "properties": {
+          "diet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "veg",
+                  "non-veg",
+                  "egg",
+                  "vegan",
+                  "jain"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diet"
+          },
+          "partySize": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24,
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partysize"
+          },
+          "budgetPaise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budgetpaise"
+          },
+          "preferLight": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferlight"
+          },
+          "awaiting": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "party_size"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awaiting"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TurnMemory"
+      },
+      "TurnRequest": {
+        "properties": {
+          "qrCode": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16}$",
+            "title": "Qrcode"
+          },
+          "turnId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+            "title": "Turnid"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Locale"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/TurnMemory"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "qrCode",
+          "turnId",
+          "locale",
+          "question"
+        ],
+        "title": "TurnRequest"
       },
       "ValidationError": {
         "properties": {

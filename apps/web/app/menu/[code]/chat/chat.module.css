@@ -54,3 +54,15 @@
   gap: 0.65rem;
   margin-top: 0.9rem;
 }
+.cards {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 0;
+  list-style-type: none;
+}
+.transcript .cards li {
+  margin: 0;
+}
+.cards p {
+  margin: 0.3rem 0 0;
+}

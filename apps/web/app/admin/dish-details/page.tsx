@@ -20,6 +20,9 @@ export default async function DishDetailsPage() {
   const media: MediaAsset[] = mediaResponse.ok
     ? await mediaResponse.json()
     : [];
+  const names = new Map(
+    snapshot?.draft.dishes.map(({ id, name }) => [id, name]),
+  );
   return (
     <main className={styles.page}>
       <a href="/admin">Restaurant admin</a>
@@ -36,7 +39,16 @@ export default async function DishDetailsPage() {
       {snapshot?.draft.dishes.map((dish) => (
         <details key={dish.id}>
           <summary>{dish.name}</summary>
-          <DishDetailsForm dish={dish} revision={snapshot.outletRevision} />
+          <DishDetailsForm
+            dish={dish}
+            revision={snapshot.outletRevision}
+            pairingNames={
+              dish.profile?.recommendation?.pairingDishIds?.flatMap((id) => {
+                const name = names.get(id);
+                return name ? [name] : [];
+              }) ?? []
+            }
+          />
         </details>
       ))}
       {snapshot &&

@@ -1,10 +1,25 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { catalogueRequest } from "../catalogue/request";
 import { saveDraft } from "../catalogue/actions";
 import type { OutletDraft } from "../catalogue/types";
 import { details, tastes } from "./fields";
+
+function lines(form: FormData, name: string) {
+  const value = form.get(name);
+  return typeof value === "string"
+    ? [
+        ...new Set(
+          value
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean),
+        ),
+      ]
+    : [];
+}
 
 export async function saveDetails(
   dishId: string,
@@ -20,7 +35,33 @@ export async function saveDetails(
   const target = snapshot.draft.dishes.find(({ id }) => id === dishId);
   if (!target) return "This dish is no longer in the draft.";
 
-  const profile = Object.fromEntries(
+  const paidExtras = [];
+  const existingExtras = new Map(
+    target.profile?.paidExtras?.map((extra) => [
+      extra.name.toLowerCase(),
+      extra.id,
+    ]),
+  );
+  const extraNames = new Set<string>();
+  for (const line of lines(form, "paidExtras")) {
+    const match = /^([^|]+)\|\s*(\d+)(?:\.(\d{1,2}))?$/.exec(line);
+    const name = match?.[1].trim();
+    if (!match || !name)
+      return "Enter one paid extra per line as Name | Price, for example Extra chutney | 20.00.";
+    const key = name.toLowerCase();
+    const paise =
+      BigInt(match[2]) * 100n + BigInt((match[3] ?? "").padEnd(2, "0"));
+    if (extraNames.has(key) || paise > BigInt(Number.MAX_SAFE_INTEGER))
+      return "Use a unique name and a valid price for each paid extra.";
+    extraNames.add(key);
+    paidExtras.push({
+      id: existingExtras.get(key) ?? randomUUID(),
+      name,
+      pricePaise: Number(paise),
+    });
+  }
+
+  const publishedFields = Object.fromEntries(
     [
       ...Object.keys(details),
       ...Object.keys(tastes),
@@ -33,6 +74,47 @@ export async function saveDetails(
       return [[key, numeric && value !== "na" ? Number(value) : value.trim()]];
     }),
   );
+  const pairingDishIds: string[] = [];
+  for (const name of lines(form, "pairings")) {
+    const matches = snapshot.draft.dishes.filter(
+      (dish) => dish.id !== dishId && dish.name.trim() === name,
+    );
+    if (matches.length !== 1)
+      return `Pairing “${name}” must match one other dish in the draft.`;
+    pairingDishIds.push(matches[0].id);
+  }
+  const textures = lines(form, "textures").map((line) => {
+    const separator = line.indexOf(":");
+    return separator < 0
+      ? { texture: line }
+      : {
+          component: line.slice(0, separator).trim(),
+          texture: line.slice(separator + 1).trim(),
+        };
+  });
+  const serves = form.get("serves");
+  const diets = form
+    .getAll("additionalDiet")
+    .filter(
+      (value): value is "vegan" | "jain" =>
+        value === "vegan" || value === "jain",
+    );
+  const excludedIngredients = lines(form, "excludedIngredients");
+  const includedSides = lines(form, "includedSides");
+  const aliases = lines(form, "aliases");
+  const recommendation = {
+    ...(typeof serves === "string" &&
+      serves.trim() && { serves: Number(serves) }),
+    ...(diets.length > 0 && { diets }),
+    ...(excludedIngredients.length > 0 && { excludedIngredients }),
+    ...(includedSides.length > 0 && { includedSides }),
+    ...(textures.length > 0 && { textures }),
+    ...(pairingDishIds.length > 0 && { pairingDishIds }),
+    ...(aliases.length > 0 && { aliases }),
+  };
+  const profile = Object.keys(recommendation).length
+    ? { ...publishedFields, paidExtras, recommendation }
+    : { ...publishedFields, paidExtras };
   const result = await saveDraft({
     masterRevision: snapshot.masterRevision,
     outletRevision: revision,

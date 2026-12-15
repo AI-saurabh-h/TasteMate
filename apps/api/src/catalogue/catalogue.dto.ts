@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional, OmitType } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsInt,
   IsObject,
@@ -16,6 +17,75 @@ import {
   ValidateNested,
 } from "class-validator";
 
+export const dishIdPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
+export const factTextPattern = /^(?=.*\S)[^\r\n]{1,80}$/u;
+export const additionalDiets = ["vegan", "jain"] as const;
+
+export class ComponentTexture {
+  @ApiPropertyOptional({ maxLength: 80 })
+  @IsOptional()
+  @Matches(factTextPattern)
+  component?: string;
+
+  @ApiProperty({ maxLength: 80 })
+  @Matches(factTextPattern)
+  texture!: string;
+}
+
+export class RecommendationFacts {
+  @ApiPropertyOptional({ type: [String], maxItems: 12 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @Matches(factTextPattern, { each: true })
+  aliases?: string[];
+
+  @ApiPropertyOptional({ type: "integer", minimum: 1, maximum: 24 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(24)
+  serves?: number;
+
+  @ApiPropertyOptional({ enum: additionalDiets, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(2)
+  @ArrayUnique()
+  @IsIn(additionalDiets, { each: true })
+  diets?: (typeof additionalDiets)[number][];
+
+  @ApiPropertyOptional({ type: [String], maxItems: 12 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @Matches(factTextPattern, { each: true })
+  excludedIngredients?: string[];
+
+  @ApiPropertyOptional({ type: [String], maxItems: 12 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @Matches(factTextPattern, { each: true })
+  includedSides?: string[];
+
+  @ApiPropertyOptional({ type: [ComponentTexture], maxItems: 12 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @ValidateNested({ each: true })
+  @Type(() => ComponentTexture)
+  textures?: ComponentTexture[];
+
+  @ApiPropertyOptional({ type: [String], maxItems: 12 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @ArrayUnique()
+  @Matches(dishIdPattern, { each: true })
+  pairingDishIds?: string[];
+}
+
 class Label {
   @ApiProperty()
   @Matches(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/)
@@ -26,7 +96,7 @@ class Label {
   name!: string;
 }
 
-class Option extends Label {
+export class Option extends Label {
   @ApiProperty({ type: "integer", minimum: 0 })
   @IsInt()
   @Min(0)
@@ -35,6 +105,23 @@ class Option extends Label {
 }
 
 export class DishProfile {
+  @ApiPropertyOptional({ type: [Option], maxItems: 12 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @ArrayUnique((option: Option) => option?.id)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => Option)
+  paidExtras?: Option[];
+
+  @ApiPropertyOptional({ type: RecommendationFacts })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => RecommendationFacts)
+  recommendation?: RecommendationFacts;
+
   @ApiPropertyOptional({ maxLength: 300 })
   @IsOptional()
   @IsString()

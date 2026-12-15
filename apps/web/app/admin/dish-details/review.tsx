@@ -27,6 +27,7 @@ export function GuestMenuReview({
     approveDetails.bind(null, review.outletRevision),
     "",
   );
+  const names = new Map(review.preview.map(({ id, name }) => [id, name]));
 
   return (
     <section>
@@ -67,6 +68,52 @@ export function GuestMenuReview({
                 {profile.containsEgg && <li>Contains egg</li>}
                 {profile.calories !== undefined && (
                   <li>{profile.calories} kcal per serving</li>
+                )}
+                {profile.recommendation?.serves !== undefined && (
+                  <li>People served: {profile.recommendation.serves}</li>
+                )}
+                {profile.recommendation?.diets?.map((diet) => (
+                  <li key={diet}>{diet === "jain" ? "Jain" : "Vegan"}</li>
+                ))}
+                {profile.recommendation?.aliases?.length ? (
+                  <li>
+                    Also known as {profile.recommendation.aliases.join(", ")}
+                  </li>
+                ) : null}
+                {profile.recommendation?.excludedIngredients?.length ? (
+                  <li>
+                    Confirmed exclusions:{" "}
+                    {profile.recommendation.excludedIngredients.join(", ")}
+                  </li>
+                ) : null}
+                {profile.recommendation?.includedSides?.length ? (
+                  <li>
+                    Included sides:{" "}
+                    {profile.recommendation.includedSides.join(", ")}
+                  </li>
+                ) : null}
+                {profile.paidExtras?.length ? (
+                  <li>
+                    Paid extras:{" "}
+                    {profile.paidExtras
+                      .map(
+                        ({ name, pricePaise }) =>
+                          `${name} ${rupees.format(pricePaise / 100)}`,
+                      )
+                      .join(", ")}
+                  </li>
+                ) : null}
+                {profile.recommendation?.textures?.map(
+                  ({ component, texture }, index) => (
+                    <li key={index}>
+                      {component ?? "Whole dish"} texture: {texture}
+                    </li>
+                  ),
+                )}
+                {profile.recommendation?.pairingDishIds?.map((id) =>
+                  names.has(id) ? (
+                    <li key={id}>Pair with {names.get(id)}</li>
+                  ) : null,
                 )}
               </ul>
             </article>

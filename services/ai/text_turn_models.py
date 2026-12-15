@@ -1,0 +1,158 @@
+"""Typed boundaries for the guest text graph and its NestJS tools."""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Locale = Literal["en", "hi", "mr"]
+Diet = Literal["veg", "non-veg", "egg", "vegan", "jain"]
+Mode = Literal["required", "preferred"]
+FactField = Literal[
+    "ingredient",
+    "excludedIngredient",
+    "texture",
+    "gravy",
+    "aroma",
+    "colour",
+    "temperature",
+    "prepStyle",
+    "includedSide",
+    "occasion",
+]
+TasteField = Literal[
+    "sweetness", "sourness", "bitterness", "saltiness", "umami", "heat"
+]
+Outcome = Literal["recommendation", "clarification", "staff_handoff", "menu_fallback"]
+SmallText = Annotated[str, Field(min_length=1, max_length=80)]
+Paise = Annotated[int, Field(ge=0, le=9_007_199_254_740_991)]
+PartySize = Annotated[int, Field(ge=1, le=24)]
+EntryId = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")]
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class TasteRule(StrictModel):
+    field: TasteField
+    mode: Mode
+    min: Annotated[int, Field(ge=1, le=10)]
+    max: Annotated[int, Field(ge=1, le=10)]
+
+
+class FactRule(StrictModel):
+    field: FactField
+    mode: Mode
+    value: SmallText
+    component: SmallText | None = None
+
+
+class Requirements(StrictModel):
+    diet: Diet | None = None
+    tastes: list[TasteRule] = Field(default_factory=list, max_length=12)
+    facts: list[FactRule] = Field(default_factory=list, max_length=18)
+
+
+class DinerGroup(Requirements):
+    id: EntryId
+    size: PartySize
+
+
+class Intent(Requirements):
+    groups: list[DinerGroup] = Field(min_length=1, max_length=24)
+    budgetPaise: Paise | None = None
+    requireFullPortions: bool = False
+    preferLight: bool = False
+    staffHandoff: bool = False
+    pairWithDishId: EntryId | None = None
+
+
+class TurnMemory(StrictModel):
+    diet: Diet | None = None
+    partySize: PartySize | None = None
+    budgetPaise: Paise | None = None
+    preferLight: bool | None = None
+    awaiting: Literal["party_size"] | None = None
+
+
+class Interpretation(StrictModel):
+    action: Literal["recommend", "lookup", "pairing", "clarify", "handoff"]
+    requestedDish: Annotated[str, Field(min_length=1, max_length=120)] | None = None
+    intent: Intent | None = None
+    allowPortionEstimate: bool = False
+
+
+class Selection(StrictModel):
+    dishId: EntryId
+    groupId: EntryId | None
+    quantity: PartySize
+
+
+class Composition(StrictModel):
+    selections: list[Selection] = Field(min_length=1, max_length=24)
+
+
+class Dish(BaseModel):
+    id: EntryId
+    name: Annotated[str, Field(min_length=1, max_length=120)]
+    pricePaise: Paise
+    profile: dict[str, object]
+
+
+class Candidate(Dish):
+    suggestedQuantity: PartySize
+    coversGroup: bool
+    approvedPairing: bool
+
+
+class CandidatesGroup(BaseModel):
+    groupId: EntryId | None
+    dishes: list[Candidate]
+
+
+class Candidates(BaseModel):
+    menuVersion: int
+    availabilityRevision: str
+    status: Literal["ready", "no_match", "staff_handoff"]
+    groups: list[CandidatesGroup]
+
+
+class CheckedLine(Selection):
+    dish: Dish
+    subtotalPaise: Paise
+    lightPreferenceBasis: Literal["light_meal", "listed_calories"] | None = None
+
+
+class Checked(BaseModel):
+    status: str
+    lines: list[CheckedLine]
+    subtotalPaise: Paise | None
+    coversParty: bool
+
+
+class TurnRequest(StrictModel):
+    qrCode: str = Field(pattern=r"^[A-Za-z0-9_-]{16}$")
+    turnId: str = Field(
+        pattern=r"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+    )
+    locale: Locale
+    question: str = Field(min_length=1, max_length=500)
+    memory: TurnMemory = Field(default_factory=TurnMemory)
+
+
+class MenuCard(StrictModel):
+    dishId: EntryId
+    name: str
+    quantity: PartySize
+    unitPricePaise: Paise
+    subtotalPaise: Paise
+    portion: str | None = None
+    approvedDetail: str | None = None
+
+
+class TextReply(StrictModel):
+    outcome: Outcome
+    reply: str
+    cards: list[MenuCard] = Field(default_factory=list)
+    memory: TurnMemory = Field(default_factory=TurnMemory)
+    stageMs: dict[str, float] = Field(default_factory=dict)

@@ -7,6 +7,8 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "redis";
 import type { Locale } from "../publication/publication.dto";
 import * as scripts from "./session-scripts";
+import type { TurnMemory, TurnOutcome } from "./text-reply";
+import type { ShortlistState } from "./shortlist";
 
 const secret = () => randomBytes(32).toString("base64url");
 const digest = (value: string) =>
@@ -100,20 +102,105 @@ export class GuestSessionStore implements OnModuleDestroy {
   async begin(code: string, token: string) {
     if (!tokenPattern.test(token)) return { result: "missing" };
     const turn = randomUUID();
-    const [result, locale] = await this.evaluate(
+    const [result, locale, preferences] = await this.evaluate(
       scripts.beginTurn,
       guestKeys(digest(token)),
       [code, turn],
     );
-    return { result, turn, locale: locale as Locale | undefined };
+    return {
+      result,
+      turn,
+      locale: locale as Locale | undefined,
+      memory: preferences ? (JSON.parse(preferences) as TurnMemory) : {},
+    };
   }
 
-  async finish(code: string, token: string, turn: string) {
+  async finish(
+    code: string,
+    token: string,
+    turn: string,
+    outcome: TurnOutcome = "menu_fallback",
+    memory?: TurnMemory,
+  ) {
     if (!tokenPattern.test(token)) return false;
     const [result] = await this.evaluate(
       scripts.finishTurn,
       guestKeys(digest(token)),
+      [code, turn, outcome, memory ? JSON.stringify(memory) : ""],
+    );
+    return result === "ok";
+  }
+
+  async turnLocale(
+    code: string,
+    token: string,
+    turn: string,
+  ): Promise<Locale | null> {
+    if (!tokenPattern.test(token)) return null;
+    const [result, locale] = await this.evaluate(
+      scripts.readTurn,
+      guestKeys(digest(token)),
       [code, turn],
+    );
+    return result === "ok" ? (locale as Locale) : null;
+  }
+
+  async readShortlist(
+    code: string,
+    token: string,
+  ): Promise<ShortlistState | null> {
+    if (!tokenPattern.test(token)) return null;
+    const [
+      result,
+      locale,
+      expires,
+      revision,
+      items,
+      canShare,
+      shared,
+      feedback,
+    ] = await this.evaluate(scripts.readShortlist, guestKeys(digest(token)), [
+      code,
+    ]);
+    if (result !== "ok") return null;
+    return {
+      revision: Number(revision),
+      items: JSON.parse(items) as ShortlistState["items"],
+      expiresAt: new Date(Number(expires)).toISOString(),
+      locale: locale as Locale,
+      canShareKitchenConfirmation: canShare === "1",
+      kitchenConfirmation: shared === "1",
+      feedback: feedback ? feedback === "yes" : null,
+    };
+  }
+
+  async saveShortlist(
+    code: string,
+    token: string,
+    revision: number,
+    items: ShortlistState["items"],
+    kitchenConfirmation: boolean,
+  ) {
+    if (!tokenPattern.test(token)) return "missing";
+    const [result] = await this.evaluate(
+      scripts.writeShortlist,
+      guestKeys(digest(token)),
+      [
+        code,
+        String(revision),
+        JSON.stringify(items),
+        kitchenConfirmation ? "1" : "0",
+      ],
+    );
+    return result;
+  }
+
+  async saveFeedback(code: string, token: string, helpful: boolean) {
+    if (!tokenPattern.test(token)) return false;
+    const [result] = await this.evaluate(
+      scripts.writeFeedback,
+      guestKeys(digest(token)),
+      [code, helpful ? "yes" : "no"],
     );
     return result === "ok";
   }

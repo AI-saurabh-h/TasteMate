@@ -9,6 +9,7 @@ import {
 import { copy, languageNames, sensoryLabels, tasteLabels } from "./guest-copy";
 import { LiveStock, StockLabel } from "./stock";
 import { chatCopy } from "./chat/copy";
+import { shortlistCopy } from "./shortlist/copy";
 import { GuestVideo } from "./guest-video";
 import styles from "./menu.module.css";
 
@@ -172,6 +173,10 @@ export default async function GuestMenuPage({
           <p>
             <a href={`/menu/${code}/chat?locale=${locale}`}>
               {chatCopy[locale].title}
+            </a>
+            {" · "}
+            <a href={`/menu/${code}/shortlist?locale=${locale}`}>
+              {shortlistCopy[locale].title}
             </a>
           </p>
         )}
