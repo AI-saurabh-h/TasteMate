@@ -3617,6 +3617,16 @@
             "type": "boolean",
             "description": "Prefer restaurant-labelled lighter dishes or lower listed calories per serving."
           },
+          "preferFilling": {
+            "type": "boolean"
+          },
+          "excludeDishIds": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "staffHandoff": {
             "type": "boolean",
             "description": "True for an allergy or other food safety handoff."
