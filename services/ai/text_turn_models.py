@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Locale = Literal["en", "hi", "mr"]
+ReplyStyle = Literal["en", "hi", "hi-Latn", "mr", "mr-Latn"]
 Diet = Literal["veg", "non-veg", "egg", "vegan", "jain"]
 Mode = Literal["required", "preferred"]
 FactField = Literal[
@@ -63,6 +64,8 @@ class Intent(Requirements):
     budgetPaise: Paise | None = None
     requireFullPortions: bool = False
     preferLight: bool = False
+    preferFilling: bool = False
+    excludeDishIds: list[EntryId] = Field(default_factory=list, max_length=40)
     staffHandoff: bool = False
     pairWithDishId: EntryId | None = None
 
@@ -72,14 +75,33 @@ class TurnMemory(StrictModel):
     partySize: PartySize | None = None
     budgetPaise: Paise | None = None
     preferLight: bool | None = None
+    preferFilling: bool | None = None
+    replyStyle: ReplyStyle | None = None
+    shownDishIds: list[EntryId] = Field(default_factory=list, max_length=20)
+    rejectedDishIds: list[EntryId] = Field(default_factory=list, max_length=20)
+    lastShownDishIds: list[EntryId] = Field(default_factory=list, max_length=3)
     awaiting: Literal["party_size"] | None = None
 
 
 class Interpretation(StrictModel):
-    action: Literal["recommend", "lookup", "pairing", "clarify", "handoff"]
+    action: Literal[
+        "recommend",
+        "more",
+        "lookup",
+        "describe",
+        "compare",
+        "pairing",
+        "clarify",
+        "handoff",
+        "hello",
+        "thanks",
+        "popular",
+    ]
     requestedDish: Annotated[str, Field(min_length=1, max_length=120)] | None = None
+    secondDish: Annotated[str, Field(min_length=1, max_length=120)] | None = None
     intent: Intent | None = None
     allowPortionEstimate: bool = False
+    askParty: bool = False
 
 
 class Selection(StrictModel):
@@ -88,8 +110,25 @@ class Selection(StrictModel):
     quantity: PartySize
 
 
+class Pick(StrictModel):
+    dishId: EntryId
+    reason: Literal[
+        "texture",
+        "portion",
+        "occasion",
+        "ingredients",
+        "heat",
+        "includedSides",
+        "gravy",
+    ]
+
+
 class Composition(StrictModel):
-    selections: list[Selection] = Field(min_length=1, max_length=24)
+    picks: list[Pick] = Field(min_length=1, max_length=2)
+
+
+class Phrase(StrictModel):
+    template: Literal["offer", "suggest"]
 
 
 class Dish(BaseModel):

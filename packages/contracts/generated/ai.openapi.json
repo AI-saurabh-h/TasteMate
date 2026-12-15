@@ -319,6 +319,62 @@
             ],
             "title": "Preferlight"
           },
+          "preferFilling": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferfilling"
+          },
+          "replyStyle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "hi",
+                  "hi-Latn",
+                  "mr",
+                  "mr-Latn"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replystyle"
+          },
+          "shownDishIds": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Showndishids"
+          },
+          "rejectedDishIds": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Rejecteddishids"
+          },
+          "lastShownDishIds": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Lastshowndishids"
+          },
           "awaiting": {
             "anyOf": [
               {

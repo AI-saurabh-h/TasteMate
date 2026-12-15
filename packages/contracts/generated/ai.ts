@@ -112,6 +112,16 @@ export interface components {
             budgetPaise?: number | null;
             /** Preferlight */
             preferLight?: boolean | null;
+            /** Preferfilling */
+            preferFilling?: boolean | null;
+            /** Replystyle */
+            replyStyle?: ("en" | "hi" | "hi-Latn" | "mr" | "mr-Latn") | null;
+            /** Showndishids */
+            shownDishIds?: string[];
+            /** Rejecteddishids */
+            rejectedDishIds?: string[];
+            /** Lastshowndishids */
+            lastShownDishIds?: string[];
             /** Awaiting */
             awaiting?: "party_size" | null;
         };
