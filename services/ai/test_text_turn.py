@@ -84,7 +84,7 @@ def test_render_uses_checked_paise(question: str, locale: Locale) -> None:
     assert result.outcome == "recommendation"
     assert result.cards[0].quantity == 2
     assert result.cards[0].subtotalPaise == 25100
-    assert "₹251.00" in result.reply
+    assert "₹251" in result.reply and "₹251.00" not in result.reply
 
 
 def test_explicit_allergy_bypasses_menu_and_provider() -> None:
@@ -175,7 +175,7 @@ def test_lite_preference_carries_into_party_size_without_inventing_portion_cover
 
     tools = MenuTools(candidates_without_coverage, quote_portions)
     first = run_text_turn(turn("what is lite to eat"), tools)
-    assert "kitchen lists Paneer as a light option" in first.reply
+    assert "For something light" in first.reply and "Paneer" in first.reply
     assert first.memory.preferLight is True
     follow_up = turn("i want somthing for 2").model_copy(
         update={"memory": first.memory}
@@ -185,7 +185,7 @@ def test_lite_preference_carries_into_party_size_without_inventing_portion_cover
     assert all(intent.preferLight for intent in observed)
     assert second.cards[0].quantity == 2
     assert second.cards[0].subtotalPaise == 25_100
-    assert "Confirm serving sizes" in second.reply
+    assert "confirm serving sizes" in second.reply
 
 
 def test_explicit_portion_requirement_is_not_relaxed() -> None:
