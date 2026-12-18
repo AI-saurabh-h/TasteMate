@@ -32,9 +32,7 @@ def test_worker_receives_and_deletes_message(
                     QueueUrl=queue_url,
                     MessageBody=json.dumps({"tenant_id": tenant_id, "payload": {}}),
                 )
-                expected = json.dumps(
-                    {"event": "message_received", "tenant_id": tenant_id}
-                )
+                expected = json.dumps({"event": "message_received"})
                 deadline = monotonic() + 10
                 while monotonic() < deadline:
                     if any(

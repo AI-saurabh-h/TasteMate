@@ -7,6 +7,7 @@ from fastapi import APIRouter, Header, HTTPException, Response
 from feature_flags import is_feature_enabled
 from text_turn import configured_adapters, menu_tools, run_text_turn
 from text_turn_models import TextReply, TurnRequest
+from token_meter import AiAllowanceExceeded, TokenMeter
 
 router = APIRouter()
 
@@ -29,5 +30,14 @@ def text_turn(
     ):
         raise HTTPException(status_code=404, detail="Text conversation is unavailable.")
     response.headers["Cache-Control"] = "no-store"
-    primary, secondary = configured_adapters()
-    return run_text_turn(turn, menu_tools(turn, workload, session), primary, secondary)
+    primary, secondary = configured_adapters(
+        TokenMeter(turn.qrCode, turn.turnId, session, workload)
+    )
+    try:
+        return run_text_turn(
+            turn, menu_tools(turn, workload, session), primary, secondary
+        )
+    except AiAllowanceExceeded:
+        raise HTTPException(
+            429, "AI allowance is unavailable for this request."
+        ) from None

@@ -2,16 +2,19 @@ import json
 
 import pytest
 
-from text_turn import MenuTools, run_text_turn
+from text_turn import MenuTools, local_interpret, run_text_turn, spoken_reply
 from text_turn_models import (
     Candidate,
     Candidates,
     CandidatesGroup,
     Checked,
     CheckedLine,
+    FactRule,
     Intent,
     Locale,
     Selection,
+    TasteRule,
+    TurnMemory,
     TurnRequest,
 )
 
@@ -85,6 +88,68 @@ def test_render_uses_checked_paise(question: str, locale: Locale) -> None:
     assert result.cards[0].quantity == 2
     assert result.cards[0].subtotalPaise == 25100
     assert "₹251.00" in result.reply
+
+
+def test_marathi_recommendation_distinguishes_spicy_and_unclear_requests() -> None:
+    tools = MenuTools(candidates, checked)
+    generic = run_text_turn(turn("कोणतीतरी डिश रेकमेंड करा.", "mr"), tools)
+    unclear = run_text_turn(turn("कोणतीतरी स्पीडिश रेकमेंड करा.", "mr"), tools)
+    spicy = local_interpret("तिखट पदार्थ सुचवा.", TurnMemory())
+    assert generic.outcome == "recommendation"
+    assert unclear.outcome == "clarification"
+    assert "तिखट, कमी तिखट" in unclear.reply and not unclear.cards
+    assert spicy.action == "recommend" and spicy.intent is not None
+    assert spicy.intent.tastes == [
+        TasteRule(field="heat", mode="required", min=7, max=10)
+    ]
+
+
+def test_crispy_spoken_preference_reaches_the_checked_menu_query() -> None:
+    texture = FactRule(field="texture", value="crisp", mode="required")
+
+    def crispy_candidates(intent: Intent, timeout: float) -> Candidates:
+        assert intent.facts == [texture]
+        return candidates(intent, timeout)
+
+    result = run_text_turn(
+        turn("मला काहीतरी क्रिस्पी खायचं आहे.", "mr"),
+        MenuTools(crispy_candidates, checked),
+    )
+    assert result.outcome == "recommendation"
+    assert "कुरकुरीत पर्याय" in result.reply
+    assert local_interpret("मला क्रिस्पी नको.", TurnMemory()).action == "clarify"
+
+
+@pytest.mark.parametrize(
+    "question", ["मला काहीतरी गोड खायचं आहे.", "काहीतरी गोड रिकमेंड करा."]
+)
+def test_natural_sweet_requests_apply_published_sweetness(question: str) -> None:
+    def sweet_candidates(intent: Intent, timeout: float) -> Candidates:
+        assert intent.tastes == [
+            TasteRule(field="sweetness", mode="required", min=7, max=10)
+        ]
+        return candidates(intent, timeout)
+
+    result = run_text_turn(turn(question, "mr"), MenuTools(sweet_candidates, checked))
+    assert result.outcome == "recommendation"
+    assert "गोड काही हवं असेल तर" in result.reply
+    assert result.reply.count("₹125.50") == 1
+    assert "125 रुपये आणि 50 पैसे" in spoken_reply(result.reply, "mr")
+    assert "125.50" not in spoken_reply(result.reply, "mr")
+
+
+def test_natural_marathi_taste_requests_keep_their_heat_constraints() -> None:
+    spicy = local_interpret("मला काहीतरी तिखट खायचं आहे.", TurnMemory())
+    mild = local_interpret("कमी तिखट आणि हलकं काही आहे का?", TurnMemory())
+    assert spicy.action == "recommend" and spicy.intent is not None
+    assert spicy.intent.tastes == [
+        TasteRule(field="heat", mode="required", min=7, max=10)
+    ]
+    assert mild.action == "recommend" and mild.intent is not None
+    assert mild.intent.tastes == [
+        TasteRule(field="heat", mode="required", min=2, max=3)
+    ]
+    assert mild.intent.preferLight
 
 
 def test_explicit_allergy_bypasses_menu_and_provider() -> None:

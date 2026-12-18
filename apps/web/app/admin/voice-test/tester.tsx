@@ -192,8 +192,9 @@ export function VoiceTester() {
   return (
     <section className={styles.card}>
       <p>
-        Use a sample question. In provider mode, recordings are sent to Sarvam
-        and transcripts to Gemini. TasteMate does not save either.
+        Use a sample question. In provider mode, recordings go to Sarvam and the
+        transcript goes through TasteMate’s menu chat. TasteMate does not save
+        either.
       </p>
       <label>
         Answer language
@@ -236,6 +237,11 @@ export function VoiceTester() {
       </p>
       {reply && (
         <section aria-label="Menu answer">
+          {reply.transcript && (
+            <p>
+              <strong>Heard</strong> {reply.transcript}
+            </p>
+          )}
           <p>{reply.caption}</p>
           {reply.mode === "mock" && (
             <p>Simulated result. Use provider mode to hear real speech.</p>

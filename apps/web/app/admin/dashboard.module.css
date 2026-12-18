@@ -1,0 +1,140 @@
+:global(body):has(.shell) {
+  margin: 0;
+  background: var(--paper);
+}
+
+.shell {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  max-width: 76rem;
+  padding: clamp(1rem, 5vw, 2.5rem);
+  margin-inline: auto;
+  color: var(--ink);
+  font: 1rem/1.5 var(--body-font);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1rem;
+  padding: clamp(1.1rem, 4vw, 2rem);
+  margin-bottom: 1.5rem;
+  background: #3c241e;
+  color: #fffdf7;
+  border-radius: 0.9rem;
+}
+
+.header p {
+  margin: 0 0 0.2rem;
+}
+
+.header h1 {
+  margin: 0;
+  font: 400 clamp(2.4rem, 5vw, 4.1rem)/1.05 var(--heading-font);
+  overflow-wrap: anywhere;
+}
+
+.header button {
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.45rem;
+  border: 1px solid #c5aaa0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.shell h2 {
+  margin: 0 0 0.7rem;
+  font-size: 1.2rem;
+}
+
+.actions,
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.7rem;
+}
+
+.actions a,
+.details section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  padding: 1rem;
+}
+
+.actions a {
+  display: grid;
+  gap: 0.25rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.actions a:hover,
+.actions a:focus-visible {
+  border-color: var(--accent);
+}
+
+.actions strong {
+  color: var(--accent-hover);
+  font-size: 1.1rem;
+}
+
+.details {
+  margin-top: 1.4rem;
+}
+
+.details ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.details li + li {
+  border-top: 1px solid var(--line);
+}
+
+.details a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-hover);
+}
+
+.shell :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 56rem) {
+  .actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 30rem) {
+  .actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+.header :focus-visible {
+  outline-color: #fff7eb;
+}
+
+.actions a:first-child {
+  background: var(--tint);
+  border-color: #d6a89b;
+}
+
+.actions span {
+  color: var(--muted);
+}

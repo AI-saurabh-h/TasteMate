@@ -164,6 +164,11 @@ The app does not load dotenv files. See `apps/api/.env.example` for the
 available setting. Run `curl --fail http://127.0.0.1:3001/health` to check a
 local API on the default port.
 
+For the SaaS operator console, apply the API migrations, build the API, and
+run `pnpm --filter @tastemate/api db:create-platform-operator LOGIN` with the
+password on stdin. Set `DATABASE_PLATFORM_URL` to a separate restricted
+PostgreSQL login and open `/platform/login`. [Platform setup](docs/saas-rollout.md#phase-3-platform-admin)
+
 For API and streaming schema changes, install uv and run:
 
 ```sh

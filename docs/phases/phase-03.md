@@ -42,6 +42,9 @@ unset outlet_admin_password
 
 For an existing outlet, pass the login ID followed by `--outlet-id` and its
 UUID. Provisioning fails if that outlet or login ID already has an account.
+The same command provisions independent restaurants after the SaaS tenant
+migration. [SaaS rollout](../saas-rollout.md)
+
 Use a separate PostgreSQL login inheriting `tastemate_runtime` for
 `DATABASE_RUNTIME_URL` when starting NestJS. The migration login cannot
 serve sign-in. For a local runtime login, open `psql` as the migration
@@ -58,7 +61,7 @@ process environment. Start the web app with `API_ORIGIN` pointing to NestJS.
 ## Verify isolation
 
 On a disposable database, set `PHASE03_TEST_DATABASE_URL` to the migration
-DSN and run `pnpm --filter @tastemate/api test:isolation`. The suite also
+DSN, build the API, and run `pnpm --filter @tastemate/api test:isolation`. The suite also
 covers existing catalogue inheritance and worker authorization behavior.
 
 

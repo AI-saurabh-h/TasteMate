@@ -28,9 +28,11 @@ from text_turn_models import (
     FactRule,
     Intent,
     Interpretation,
+    Locale,
     MenuCard,
     Outcome,
     Selection,
+    TasteRule,
     TextReply,
     TurnMemory,
     TurnRequest,
@@ -41,6 +43,7 @@ from text_turn_providers import (
     gemini_adapter,
     openai_adapter,
 )
+from token_meter import TokenMeter
 
 SAFETY = re.compile(
     r"allerg|anaphyl|gluten|celiac|coeliac|intoleran|cross[- ]?contamin|"
@@ -50,45 +53,84 @@ SAFETY = re.compile(
     r"(?:\bno\s+|without\s+|contains?\s+)(?:peanuts?|nuts?|shellfish|sesame)",
     re.IGNORECASE,
 )
-
+RECOMMENDATION_REQUEST = re.compile(
+    r"\b(?:recommend|suggest)\b|सुचव|सुझा|शिफारस|रेकमेंड|रिकमेंड"
+)
+MARATHI_DISH_REQUEST = re.compile(
+    r"(?:(?:एखाद[ाी]|कोणती\s*तरी|कोणताही|काही|1)\s+)?"
+    r"(?:(?P<heat>कमी तिखट|तिखट|स्पायसी|स्पाइसी)\s+)?"
+    r"(?:पदार्थ|डिश)\s+(?:सुचवा|(?:रेकमेंड|रिकमेंड)\s+करा)"
+)
+CRISP_REQUEST = r"(?:\bcrisp(?:y)?\b|क्रिस्प[ीि]?|कुरकुरीत)"
+MENU_PREFERENCE = re.compile(
+    r"\b(?:something|anything|want|recommend|suggest|looking for)\b|"
+    r"काही|मला|खायच|हव[ंेाी]|पाहिजे|सुचव|रेकमेंड|रिकमेंड|चाहिए|सुझा"
+)
+SPICY_REQUEST = re.compile(r"तिखट|स्पायसी|स्पाइसी|\bspicy\b")
+SWEET_REQUEST = re.compile(r"(?<!\w)गोड(?!\w)|मीठ[ाेी]|\bsweet(?:er)?\b")
+MILD_SWEET_REQUEST = re.compile(
+    r"थोड[ंेा] गोड|कमी गोड|जास्त गोड नको|\b(?:slightly|mildly|not too) sweet\b"
+)
+NO_SWEET_REQUEST = re.compile(r"(?:अजिबात )?गोड नको|\b(?:not sweet|unsweetened)\b")
+MILD_REQUEST = re.compile(
+    r"कमी तिखट|थोड[ंेा] तिखट|जास्त तिखट नको|\b(?:mildly|not too) spicy\b"
+)
 COPY = {
     "en": {
         "handoff": "Please check with restaurant staff about allergies or food safety before ordering.",
         "clarify": "What would you like to find? You can include your budget, party size, and food preferences.",
+        "recommendation_preference": "What kind of dish would you like? If any dish is fine, say ‘recommend a dish’.",
         "party": "How many people is that for? Please give the group size.",
         "gap": "I couldn’t verify a current match. Try another preference or ask the restaurant staff.",
+        "crisp_gap": "I couldn’t verify a crispy option on the current menu.",
+        "crisp_dish": "The menu describes {dish} as crisp.",
+        "sweet_dish": "For something sweet, try {dish}.",
+        "sweet_gap": "I couldn’t verify a sweet option on the current menu.",
+        "dish_price": "{dish} is {price} on the menu.",
+        "line_price": "{quantity} portions of {dish} for {price}",
         "subtotal": "Listed menu subtotal {price}. Confirm taxes or other charges with the restaurant.",
         "light_meal": "The kitchen lists {dish} as a light option.",
         "listed_calories": "{dish} is listed at {calories} kcal per serving.",
         "light_unknown": "Ask the restaurant staff which options they consider lighter.",
-        "single_portion_price": "It’s {price} per portion.",
-        "group_portion_price": "{quantity} portions come to {price} at menu prices.",
+        "single_portion_price": "It’s {price} on the menu.",
         "portion_estimate": "Confirm serving sizes with staff.",
     },
     "hi": {
         "handoff": "ऑर्डर करने से पहले एलर्जी या खाद्य सुरक्षा के बारे में रेस्तरां के कर्मचारियों से पुष्टि करें।",
         "clarify": "आप क्या ढूँढ रहे हैं? अपना बजट, लोगों की संख्या और खाने की पसंद बता सकते हैं।",
+        "recommendation_preference": "आपको किस तरह का व्यंजन चाहिए? कोई भी चलेगा तो कहें ‘कुछ सुझाएं’।",
         "party": "यह कितने लोगों के लिए है? कृपया संख्या बताएं।",
         "gap": "अभी कोई मेल सत्यापित नहीं हो सका। दूसरी पसंद बताएं या रेस्तरां के कर्मचारियों से पूछें।",
+        "crisp_gap": "मौजूदा मेनू में किसी कुरकुरे विकल्प की पुष्टि नहीं हो सकी।",
+        "crisp_dish": "मेनू में {dish} को कुरकुरा बताया गया है।",
+        "sweet_dish": "कुछ मीठा चाहिए तो {dish} ले सकते हैं।",
+        "sweet_gap": "मौजूदा मेनू में किसी मीठे विकल्प की पुष्टि नहीं हो सकी।",
+        "dish_price": "मेनू में {dish} की कीमत {price} है।",
+        "line_price": "{dish} की {quantity} सर्विंग {price} में",
         "subtotal": "मेनू कीमतों का जोड़ {price}। टैक्स या अन्य शुल्क रेस्तरां से पूछें।",
         "light_meal": "रेस्तरां के मेनू में {dish} हल्के विकल्प के रूप में दर्ज है।",
         "listed_calories": "मेनू के अनुसार {dish} में प्रति सर्विंग {calories} किलो कैलोरी हैं।",
         "light_unknown": "हल्के विकल्पों के बारे में रेस्तरां के कर्मचारियों से पूछें।",
-        "single_portion_price": "एक सर्विंग की कीमत {price} है।",
-        "group_portion_price": "मेनू की कीमत पर {quantity} सर्विंग का जोड़ {price} है।",
+        "single_portion_price": "मेनू कीमत {price} है।",
         "portion_estimate": "सर्विंग की मात्रा कर्मचारियों से पूछ लें।",
     },
     "mr": {
         "handoff": "ऑर्डर देण्याआधी ॲलर्जी किंवा अन्नसुरक्षेबद्दल रेस्टॉरंटच्या कर्मचाऱ्यांकडून खात्री करून घ्या.",
         "clarify": "तुम्हाला काय हवे आहे? बजेट, किती जण आहात आणि पदार्थांची आवड सांगू शकता.",
+        "recommendation_preference": "तुम्हाला तिखट, कमी तिखट की कोणताही पदार्थ चालेल? कोणताही चालत असेल तर ‘एखादा पदार्थ सुचवा’ असे म्हणा.",
         "party": "हे किती जणांसाठी आहे? कृपया संख्या सांगा.",
         "gap": "सध्या जुळणारा पदार्थ पडताळता आला नाही. दुसरी आवड सांगा किंवा कर्मचाऱ्यांना विचारा.",
+        "crisp_gap": "सध्याच्या मेनूमध्ये कुरकुरीत पदार्थ पडताळता आला नाही.",
+        "crisp_dish": "मेनूनुसार {dish} हा कुरकुरीत पर्याय आहे.",
+        "sweet_dish": "गोड काही हवं असेल तर {dish} घेऊ शकता.",
+        "sweet_gap": "सध्याच्या मेनूमध्ये गोड पर्याय पडताळता आला नाही.",
+        "dish_price": "मेनूमध्ये {dish}ची किंमत {price} आहे.",
+        "line_price": "{dish}ची {quantity} सर्व्हिंग, किंमत {price}",
         "subtotal": "मेनू किमतींची बेरीज {price}. कर किंवा इतर शुल्क रेस्टॉरंटकडून तपासा.",
         "light_meal": "रेस्टॉरंटच्या मेनूमध्ये {dish} हा हलका पर्याय आहे.",
         "listed_calories": "मेनूनुसार {dish} मध्ये प्रति सर्व्हिंग {calories} किलो कॅलरी आहेत.",
         "light_unknown": "हलके पर्याय कोणते ते रेस्टॉरंटच्या कर्मचाऱ्यांना विचारा.",
-        "single_portion_price": "एका सर्व्हिंगची किंमत {price} आहे.",
-        "group_portion_price": "मेनू किमतीनुसार {quantity} सर्व्हिंगची बेरीज {price} आहे.",
+        "single_portion_price": "मेनूमधली किंमत {price} आहे.",
         "portion_estimate": "सर्व्हिंगचे प्रमाण कर्मचाऱ्यांकडून तपासा.",
     },
 }
@@ -110,8 +152,35 @@ def rupees(paise: int) -> str:
     return f"₹{digits}.{fraction:02d}"
 
 
+def spoken_reply(reply: str, locale: Locale) -> str:
+    def amount(match: re.Match[str]) -> str:
+        whole = match[1].replace(",", "")
+        paise = int(match[2] or 0)
+        if locale == "mr":
+            return f"{whole} रुपये" + (f" आणि {paise} पैसे" if paise else "")
+        if locale == "hi":
+            return f"{whole} रुपये" + (f" और {paise} पैसे" if paise else "")
+        return f"{whole} rupees" + (f" and {paise} paise" if paise else "")
+
+    return re.sub(r"₹(\d+(?:,\d+)*)(?:\.(\d{2}))?", amount, reply)
+
+
+def wants_crisp(intent: Intent) -> bool:
+    return any(
+        rule.field == "texture"
+        and rule.mode == "required"
+        and rule.component is None
+        and normalize(rule.value) in {"crisp", "crispy", "कुरकुरीत", "क्रिस्पी"}
+        for rule in intent.facts
+    )
+
+
+def wants_sweet(intent: Intent) -> bool:
+    return any(rule.field == "sweetness" and rule.min >= 2 for rule in intent.tastes)
+
+
 def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
-    text = normalize(question).strip(" ?।")
+    text = normalize(question).strip(" .?!।")
     for spelling, count in {
         "one": "1",
         "two": "2",
@@ -162,6 +231,7 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
     ):
         return Interpretation(action="clarify")
 
+    asks_for_food = bool(MENU_PREFERENCE.search(text))
     facts: list[FactRule] = []
     if re.search(r"thick gravy|जाड रस्सा|गाढ़ी ग्रेवी", text):
         facts.append(FactRule(field="gravy", mode="required", value="thick"))
@@ -169,9 +239,19 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         facts.append(
             FactRule(field="texture", mode="required", value="soft", component="paneer")
         )
+    if asks_for_food and re.search(CRISP_REQUEST, text):
+        if re.search(
+            rf"(?:\bnot\s+(?:too\s+)?{CRISP_REQUEST}|{CRISP_REQUEST}\s+(?:नको|नाही|नहीं))",
+            text,
+        ):
+            return Interpretation(action="clarify")
+        facts.append(FactRule(field="texture", mode="required", value="crisp"))
 
     lookup = re.fullmatch(
         r"(?:(?:what(?:['’]s| is) the )?price of|how much is|किंमत|दाम)\s+(.{1,120})",
+        text,
+    ) or re.fullmatch(
+        r"(.{1,120}?)(?:\s*ची\s+किंमत\s+किती(?:\s+आहे)?|\s+की\s+कीमत\s+(?:क्या|कितनी)(?:\s+है)?)",
         text,
     )
     light_requested = bool(
@@ -184,6 +264,29 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
     prefer_light = not filling_requested and (
         light_requested or memory.preferLight is True
     )
+    dish_request = MARATHI_DISH_REQUEST.fullmatch(text)
+    generic_dish_request = re.fullmatch(
+        r"(?:recommend|suggest)\s+(?:a|1|any)\s+dish(?:,?\s+please)?|"
+        r"(?:1|कोई|कुछ)\s+(?:व्यंजन|डिश)\s+सुझा(?:इए|एँ|एं|ओ)",
+        text,
+    )
+    tastes: list[TasteRule] = []
+    if asks_for_food and SPICY_REQUEST.search(text):
+        if re.search(r"अजिबात तिखट नको|\bnot spicy\b", text):
+            low, high = 1, 1
+        elif MILD_REQUEST.search(text) or "तिखट नको" in text:
+            low, high = 2, 3
+        else:
+            low, high = 7, 10
+        tastes.append(TasteRule(field="heat", mode="required", min=low, max=high))
+    if asks_for_food and SWEET_REQUEST.search(text):
+        if MILD_SWEET_REQUEST.search(text):
+            low, high = 2, 3
+        elif NO_SWEET_REQUEST.search(text):
+            low, high = 1, 1
+        else:
+            low, high = 7, 10
+        tastes.append(TasteRule(field="sweetness", mode="required", min=low, max=high))
     intent = Intent(
         groups=[DinerGroup(id="party", size=party or 1)],
         diet=diet or memory.diet,
@@ -191,6 +294,7 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         requireFullPortions=bool(party and party > 1),
         preferLight=prefer_light,
         facts=facts,
+        tastes=tastes,
     )
     if lookup:
         return Interpretation(action="lookup", requestedDish=lookup[1], intent=intent)
@@ -206,9 +310,12 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
     if (
         diet
         or facts
+        or tastes
         or amount
         or count_match
         or light_requested
+        or dish_request
+        or generic_dish_request
         or text
         in {
             "recommend a dish",
@@ -293,6 +400,7 @@ class GraphState(TypedDict, total=False):
     checked: Checked
     portionEstimate: bool
     reply: TextReply
+    askedDishId: str
 
 
 class TurnNode(Protocol):
@@ -405,11 +513,15 @@ def run_text_turn(
     tools: MenuTools,
     primary: StructuredAdapter | None = None,
     secondary: StructuredAdapter | None = None,
+    *,
+    ensure_active: Callable[[], None] | None = None,
 ) -> TextReply:
     deadline = monotonic() + 9
     elapsed: dict[str, float] = {}
 
     def timeout() -> float:
+        if ensure_active:
+            ensure_active()
         available = deadline - monotonic()
         if available <= 0:
             raise TimeoutError("Turn deadline exceeded")
@@ -469,12 +581,26 @@ def run_text_turn(
             update={"allowPortionEstimate": local.allowPortionEstimate}
         )
         if interpreted.action == "recommend" and interpreted.intent and local.intent:
+            facts = interpreted.intent.facts
+            if wants_crisp(local.intent) and not wants_crisp(interpreted.intent):
+                facts = [
+                    *facts,
+                    FactRule(field="texture", mode="required", value="crisp"),
+                ]
+            local_tastes = {rule.field: rule for rule in local.intent.tastes}
+            tastes = [
+                rule
+                for rule in interpreted.intent.tastes
+                if rule.field not in local_tastes
+            ]
             interpreted = interpreted.model_copy(
                 update={
                     "intent": interpreted.intent.model_copy(
                         update={
                             "preferLight": local.intent.preferLight
                             or interpreted.intent.preferLight,
+                            "facts": facts,
+                            "tastes": [*tastes, *local_tastes.values()],
                         }
                     ),
                 }
@@ -521,9 +647,11 @@ def run_text_turn(
                             update={"intent": paired}
                         ),
                         "candidates": batch,
+                        "askedDishId": dish_id,
                     }
                 for group in batch.groups:
                     group.dishes = [dish for dish in group.dishes if dish.id == dish_id]
+                return {"candidates": batch, "askedDishId": dish_id}
             return {"candidates": batch}
         except (OSError, ValueError):
             return {}
@@ -613,6 +741,8 @@ def run_text_turn(
                 preferLight=intent.preferLight,
             )
             return fixed("clarification", "party", memory)
+        if RECOMMENDATION_REQUEST.search(normalize(turn.question)):
+            return fixed("clarification", "recommendation_preference", turn.memory)
         return fixed("clarification", "clarify", turn.memory)
 
     def render(state: GraphState) -> GraphState:
@@ -642,6 +772,11 @@ def run_text_turn(
         )
         copy = COPY[turn.locale]
         summary = []
+        if wants_crisp(intent):
+            summary.append(copy["crisp_dish"].format(dish=result.lines[0].dish.name))
+        if wants_sweet(intent) and not summary:
+            summary.append(copy["sweet_dish"].format(dish=result.lines[0].dish.name))
+        light_unverified = False
         if intent.preferLight:
             line = result.lines[0]
             if line.lightPreferenceBasis == "light_meal":
@@ -653,19 +788,31 @@ def run_text_turn(
                     )
                 )
             else:
-                summary.append(copy["light_unknown"])
-        if (
-            intent.preferLight
-            and len(result.lines) == 1
-            and result.lines[0].lightPreferenceBasis
-        ):
-            quantity = result.lines[0].quantity
-            key = "single_portion_price" if quantity == 1 else "group_portion_price"
+                light_unverified = True
+        if len(cards) == 1 and cards[0].quantity == 1:
+            card = cards[0]
+            key = "single_portion_price" if summary else "dish_price"
             summary.append(
-                copy[key].format(quantity=quantity, price=rupees(result.subtotalPaise))
+                copy[key].format(
+                    dish=card.name,
+                    price=rupees(card.unitPricePaise).removesuffix(".00"),
+                )
             )
         else:
+            summary.append(
+                ", ".join(
+                    copy["line_price"].format(
+                        dish=card.name,
+                        quantity=card.quantity,
+                        price=rupees(card.subtotalPaise),
+                    )
+                    for card in cards
+                )
+                + "."
+            )
             summary.append(copy["subtotal"].format(price=rupees(result.subtotalPaise)))
+        if light_unverified:
+            summary.append(copy["light_unknown"])
         if state.get("portionEstimate"):
             summary.append(copy["portion_estimate"])
         return {
@@ -678,7 +825,14 @@ def run_text_turn(
         }
 
     def gap(_state: GraphState) -> GraphState:
-        return fixed("menu_fallback", "gap", turn.memory)
+        intent = _state["interpretation"].intent
+        key = "gap"
+        if intent:
+            if wants_crisp(intent):
+                key = "crisp_gap"
+            elif wants_sweet(intent):
+                key = "sweet_gap"
+        return fixed("menu_fallback", key, turn.memory)
 
     def after_gate(state: GraphState) -> Literal["handoff", "interpret"]:
         return "handoff" if state["handoff"] else "interpret"
@@ -712,6 +866,8 @@ def run_text_turn(
 
     def timed(name: str, node: Callable[[GraphState], GraphState]) -> TurnNode:
         def execute(state: GraphState) -> GraphState:
+            if ensure_active:
+                ensure_active()
             started = perf_counter()
             with text_tracer().start_as_current_span(
                 f"text_turn.{name}",
@@ -753,10 +909,19 @@ def run_text_turn(
     with tracing_context(enabled=False):
         result = builder.compile().invoke({"handoff": False})
     reply: TextReply = result["reply"]
-    return reply.model_copy(update={"stageMs": elapsed})
+    return reply.model_copy(
+        update={
+            "stageMs": elapsed,
+            "askedDishId": result.get("askedDishId")
+            if reply.outcome != "staff_handoff"
+            else None,
+        }
+    )
 
 
-def configured_adapters() -> tuple[StructuredAdapter | None, StructuredAdapter | None]:
+def configured_adapters(
+    meter: TokenMeter,
+) -> tuple[StructuredAdapter | None, StructuredAdapter | None]:
     if os.environ.get("TEXT_PROVIDER_MODE") == "gemini":
-        return gemini_adapter(), openai_adapter()
+        return gemini_adapter(meter), openai_adapter(meter)
     return None, None

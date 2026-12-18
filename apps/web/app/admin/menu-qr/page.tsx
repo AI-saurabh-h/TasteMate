@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
@@ -38,6 +39,10 @@ export default async function MenuQrPage() {
       {link && image && (
         <section className={printStyles.card}>
           <h2>Scan for the menu</h2>
+          <p>
+            <span lang="mr">मेनूसाठी स्कॅन करा</span> ·{" "}
+            <span lang="hi">मेनू के लिए स्कैन करें</span>
+          </p>
           <Image
             src={image}
             width={250}
@@ -54,6 +59,29 @@ export default async function MenuQrPage() {
         ) : (
           <p role="status">The menu QR service is unavailable.</p>
         )}
+        <h2>Staff script</h2>
+        <p>
+          “Scan this code to see today’s menu, prices, and availability. You can
+          save dishes and show us your shortlist. Please ask us directly about
+          allergies.”
+        </p>
+        <p lang="mr">
+          “आजचा मेनू, किंमती आणि उपलब्ध पदार्थ पाहण्यासाठी हा कोड स्कॅन करा. आवडलेले पदार्थ
+          जतन करून आम्हाला दाखवा. ॲलर्जी असल्यास आम्हाला थेट सांगा.”
+        </p>
+        <p lang="hi">
+          “आज का मेनू, कीमतें और उपलब्ध व्यंजन देखने के लिए यह कोड स्कैन करें। पसंद के व्यंजन
+          सहेजकर हमें दिखाएँ। एलर्जी हो तो सीधे हमें बताएँ।”
+        </p>
+        <p>
+          <Link href="/help/mr" lang="mr">
+            मराठी मदत
+          </Link>{" "}
+          ·{" "}
+          <Link href="/help/hi" lang="hi">
+            हिन्दी सहायता
+          </Link>
+        </p>
       </div>
     </main>
   );

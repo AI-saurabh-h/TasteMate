@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { MenuLocale } from "../../guest-data";
 import { formatRupees } from "../../guest-money";
@@ -9,9 +10,15 @@ import { endChat, eraseReview, sendQuestion, startChat } from "./actions";
 import { chatCopy } from "./copy";
 import type { GuestChatReply, GuestSession } from "./request";
 import styles from "./chat.module.css";
+import type { VoiceHandle } from "./voice-access";
+
+const VoiceAccess = dynamic(
+  () => import("./voice-access").then((module) => module.VoiceAccess),
+  { ssr: false },
+);
 
 interface Message {
-  id: number;
+  id: number | string;
   question: string;
   reply: string;
   cards?: GuestChatReply["cards"];
@@ -24,6 +31,7 @@ export function ChatShell({
   hasReceipt,
   hasSession,
   canChat,
+  voiceSiteKey,
 }: {
   code: string;
   locale: MenuLocale;
@@ -31,6 +39,7 @@ export function ChatShell({
   hasReceipt: boolean;
   hasSession: boolean;
   canChat: boolean;
+  voiceSiteKey?: string;
 }) {
   const labels = chatCopy[locale];
   const shortlistLabels = shortlistCopy[locale];
@@ -42,6 +51,8 @@ export function ChatShell({
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
   const sequence = useRef(0);
+  const voice = useRef<VoiceHandle>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (!session) return;
@@ -109,11 +120,11 @@ export function ChatShell({
         <>
           <ol className={styles.transcript} aria-live="polite">
             {messages.map((entry) => (
-              <li key={entry.id}>
-                <p>
+              <li className={styles.exchange} key={entry.id}>
+                <p className={styles.guestMessage}>
                   <strong>{labels.guest}</strong> {entry.question}
                 </p>
-                <p>
+                <p className={styles.reply}>
                   <strong>TasteMate</strong> {entry.reply}
                 </p>
                 {entry.cards?.length ? (
@@ -122,8 +133,15 @@ export function ChatShell({
                       <li key={`${card.dishId}-${index}`}>
                         <strong>{card.name}</strong>
                         <p>
-                          {card.quantity} × {formatRupees(card.unitPricePaise)}{" "}
-                          = {formatRupees(card.subtotalPaise)}
+                          {card.quantity > 1 ? (
+                            <>
+                              {card.quantity} ×{" "}
+                              {formatRupees(card.unitPricePaise)} ={" "}
+                              {formatRupees(card.subtotalPaise)}
+                            </>
+                          ) : (
+                            formatRupees(card.unitPricePaise)
+                          )}
                         </p>
                         {card.portion && <p>{card.portion}</p>}
                         {card.approvedDetail && <p>{card.approvedDetail}</p>}
@@ -151,7 +169,43 @@ export function ChatShell({
               </li>
             ))}
           </ol>
+          {voiceSiteKey && (
+            <VoiceAccess
+              code={code}
+              siteKey={voiceSiteKey}
+              locale={locale}
+              handle={voice}
+              disabled={pending}
+              onType={() => input.current?.focus()}
+              onReply={({ turnId, transcript, reply, cards }) => {
+                setMessages((rows) =>
+                  [
+                    ...rows,
+                    { id: turnId, question: transcript, reply, cards },
+                  ].slice(-30),
+                );
+              }}
+            />
+          )}
+          {messages.length === 0 && (
+            <div className={styles.suggestions}>
+              {labels.suggestions.map((example) => (
+                <button
+                  key={example}
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    setQuestion(example);
+                    input.current?.focus();
+                  }}
+                >
+                  {example}
+                </button>
+              ))}
+            </div>
+          )}
           <form
+            className={styles.composer}
             onSubmit={(event) => {
               event.preventDefault();
               const text = question.trim();
@@ -171,6 +225,7 @@ export function ChatShell({
             <label>
               {labels.question}
               <textarea
+                ref={input}
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
                 maxLength={500}
@@ -215,7 +270,10 @@ export function ChatShell({
             type="button"
             onClick={() =>
               void run(
-                () => endChat(code),
+                async () => {
+                  await voice.current?.close();
+                  return endChat(code);
+                },
                 () => {
                   clearSession();
                   setStatus(labels.closed);

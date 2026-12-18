@@ -1,0 +1,131 @@
+.shell {
+  width: min(70rem, 100% - 2rem);
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 3rem) 0 4rem;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.2rem, 4vw, 2.5rem);
+  border-radius: 1rem;
+  background: #31221c;
+  color: #fffaf2;
+}
+.header h1 {
+  margin: 0;
+  font: 400 clamp(2.15rem, 6vw, 4rem) / 1.05 var(--heading-font);
+}
+.header p {
+  margin: 0.5rem 0 0;
+}
+.setup,
+.restaurants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+.setup,
+.section {
+  margin-top: 1.75rem;
+}
+.section h2,
+.panel h2,
+.panel h3 {
+  margin: 0 0 0.85rem;
+}
+.panel {
+  padding: 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.form,
+.form label,
+.field {
+  display: grid;
+  gap: 0.45rem;
+}
+.form {
+  gap: 0.8rem;
+}
+.form label {
+  font-weight: 600;
+}
+.form input,
+.form select,
+.shell button {
+  box-sizing: border-box;
+  font: inherit;
+  min-height: 44px;
+  border-radius: 0.55rem;
+  padding: 0.6rem 0.75rem;
+}
+.form input,
+.form select {
+  min-width: 0;
+  border: 1px solid var(--input-line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.shell button {
+  justify-self: start;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+.header button {
+  color: #fffaf2;
+  border-color: #cfae9c;
+  background: transparent;
+}
+.header button:focus-visible {
+  outline-color: #fffaf2;
+}
+.shell button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.error {
+  color: var(--accent-hover);
+}
+.details {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 1.15rem;
+}
+.details div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+}
+.details dt,
+.audit span {
+  color: var(--muted);
+}
+.details dd {
+  margin: 0;
+}
+.plans {
+  padding-inline-start: 1.25rem;
+  margin-bottom: 0;
+}
+.audit {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.audit li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+}

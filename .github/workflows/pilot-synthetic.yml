@@ -1,0 +1,24 @@
+name: Pilot synthetic checks
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    if: vars.PILOT_SYNTHETIC_ORIGIN != '' && vars.PILOT_SYNTHETIC_MENU_CODE != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check localized menu and health
+        env:
+          RELEASE_ORIGIN: ${{ vars.PILOT_SYNTHETIC_ORIGIN }}
+          SYNTHETIC_MENU_CODE: ${{ vars.PILOT_SYNTHETIC_MENU_CODE }}
+        run: node infra/release/synthetic.mjs

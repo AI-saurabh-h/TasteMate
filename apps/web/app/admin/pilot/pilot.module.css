@@ -1,0 +1,170 @@
+:global(body):has(.shell) {
+  margin: 0;
+  background: #f4f3eb;
+}
+
+.shell {
+  place-items: start center;
+  min-height: 100dvh;
+}
+
+.panel {
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(100%, 62rem);
+}
+
+.period {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 1rem;
+  flex-wrap: wrap;
+}
+
+.period p {
+  margin: 0 0 0.65rem;
+}
+
+.muted {
+  color: #505e50;
+  font-size: 0.9rem;
+}
+
+.action {
+  border-radius: 0.6rem;
+  padding: 0.65rem 0.9rem;
+  background: #e7eee1;
+  margin-block: 0.2rem 1rem;
+}
+
+.panel > a,
+.action a,
+.box a,
+.section a {
+  color: #245742;
+  text-underline-offset: 3px;
+}
+
+.action a {
+  font-weight: 650;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.box,
+.section {
+  border: 1px solid #dfded1;
+  border-radius: 0.7rem;
+  padding: 1rem;
+}
+
+.box h2,
+.section h2 {
+  margin: 0 0 0.55rem;
+  font-size: 1.2rem;
+}
+
+.box p {
+  margin: 0.55rem 0;
+}
+
+.box dd {
+  margin: 0 0 0.4rem;
+  font-weight: 650;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 0.5rem;
+}
+
+.metrics dt {
+  font-size: 0.87rem;
+}
+
+.metrics dd {
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.section {
+  margin-top: 1rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.85rem;
+  border: 0;
+  padding: 0;
+  margin: 0.35rem 0 0;
+}
+
+.filters legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.filters label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 44px;
+}
+
+.filters input {
+  accent-color: #245742;
+}
+
+.chart {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.barLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.3rem;
+}
+
+.barLabel span {
+  overflow-wrap: anywhere;
+}
+
+.barLabel strong {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.table {
+  overflow-x: auto;
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  border-bottom: 1px solid #dfded1;
+  padding: 0.45rem;
+  text-align: start;
+}
+
+@media (max-width: 46rem) {
+  .overview {
+    grid-template-columns: 1fr;
+  }
+}

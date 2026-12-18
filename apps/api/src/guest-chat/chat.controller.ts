@@ -1,3 +1,8 @@
+import { ForbiddenException } from "@nestjs/common";
+import {
+  guestEntitlement,
+  requireInteractive,
+} from "../billing/billing-access";
 import {
   BadRequestException,
   Body,
@@ -25,6 +30,11 @@ import { IdentityStore } from "../identity/identity.store";
 import type { Locale } from "../publication/publication.dto";
 import { qrCodePattern } from "../qr-menu/qr.dto";
 import { QrService } from "../qr-menu/qr.service";
+import {
+  recordGuestActivity,
+  replyActivity,
+} from "../pilot-report/guest-activity";
+import { sameSecret } from "../voice/voice-config";
 import {
   ChatMessage,
   ChatReply,
@@ -58,12 +68,16 @@ export class GuestChatController {
     private readonly identity: IdentityStore,
   ) {}
 
-  private async requireMenu(code: string, locale: Locale) {
+  private async requireMenu(code: string, locale: Locale, interactive = false) {
     const result = await this.qr.read(
       await this.identity.database(),
       code,
       locale,
     );
+    if (interactive && result.serviceMode === "browse_only")
+      throw new ForbiddenException(
+        "Menu browsing is available. Ask restaurant staff for help.",
+      );
     if (!result.menu)
       throw new NotFoundException(
         "The restaurant menu has not been published.",
@@ -74,7 +88,7 @@ export class GuestChatController {
   @Header("Cache-Control", "no-store")
   @ApiCreatedResponse({ type: StartedGuestSession })
   async start(@Param("code") code: string, @Body() input: StartGuestSession) {
-    await this.requireMenu(code, input.locale);
+    await this.requireMenu(code, input.locale, true);
     const session = await this.sessions.open(code, input.locale, input.consent);
     if (!session)
       throw new HttpException(
@@ -107,6 +121,7 @@ export class GuestChatController {
     @Param("code") code: string,
     @Headers("x-guest-session") token = "",
     @Body() input: ChatMessage,
+    @Headers("x-tastemate-admin-preview") preview = "",
   ) {
     if (!input.message.trim())
       throw new BadRequestException("Enter a question.");
@@ -120,7 +135,7 @@ export class GuestChatController {
     if (claim.result !== "ok" || !claim.locale || !claim.turn)
       throw new NotFoundException("The chat session has ended.");
     try {
-      await this.requireMenu(code, claim.locale);
+      await this.requireMenu(code, claim.locale, true);
       const result = await textReply({
         qrCode: code,
         session: token,
@@ -129,6 +144,9 @@ export class GuestChatController {
         question: input.message,
         memory: claim.memory ?? {},
       });
+      requireInteractive(
+        await guestEntitlement(await this.identity.database(), code),
+      );
       const finished = result
         ? await this.sessions.finish(
             code,
@@ -139,6 +157,20 @@ export class GuestChatController {
           )
         : await this.sessions.finish(code, token, claim.turn);
       if (!finished) throw new NotFoundException("The chat session has ended.");
+      if (
+        result &&
+        !sameSecret(process.env.RECOMMENDATION_WORKLOAD_TOKEN, preview)
+      ) {
+        await recordGuestActivity(
+          this.identity,
+          code,
+          claim.turn,
+          replyActivity(
+            result.askedDishId,
+            result.reply.cards?.map(({ dishId }) => dishId) ?? [],
+          ),
+        );
+      }
       return result?.reply ?? { reply: fallback[claim.locale] };
     } catch (error) {
       await this.sessions

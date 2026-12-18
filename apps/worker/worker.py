@@ -18,6 +18,7 @@ from botocore.session import Session
 from fastapi import FastAPI, HTTPException
 from menu_import import process_import
 from pydantic import BaseModel, Field, ValidationError
+from voice_alerts import deliver_voice_alert
 
 if TYPE_CHECKING:
     from mypy_boto3_sqs import SQSClient
@@ -28,7 +29,7 @@ logger = logging.getLogger("uvicorn.error")
 class MessageEnvelope(BaseModel):
     tenant_id: str = Field(min_length=1, max_length=128)
     job_id: UUID | None = None
-    kind: Literal["menu_import"] | None = None
+    kind: Literal["menu_import", "pos_sales"] | None = None
 
 
 class JobAuthorizationUnavailable(Exception):
@@ -55,6 +56,13 @@ def authorize_job(job_id: UUID, tenant_id: UUID) -> tuple[str, str] | None:
 
 
 def create_sqs_client() -> SQSClient:
+    if os.environ.get("WORKER_QUEUE_URL"):
+        return boto3.client(
+            "sqs",
+            config=Config(
+                connect_timeout=2, read_timeout=8, retries={"total_max_attempts": 2}
+            ),
+        )
     session = Session()
     config_store = session.get_component("config_store")
     # The emulator uses dummy keys and needs no workstation AWS profile.
@@ -89,7 +97,7 @@ def poll_once(sqs: SQSClient, queue_url: str) -> None:
             logger.warning("invalid_message_envelope")
             continue
 
-        event = {"event": "message_received", "tenant_id": envelope.tenant_id}
+        event = {"event": "message_received"}
         if envelope.job_id is None and os.environ.get("WORKER_DATABASE_URL"):
             sqs.delete_message(
                 QueueUrl=queue_url, ReceiptHandle=message["ReceiptHandle"]
@@ -116,6 +124,14 @@ def poll_once(sqs: SQSClient, queue_url: str) -> None:
                 process_import(
                     os.environ["WORKER_DATABASE_URL"], envelope.job_id, claimed_tenant
                 )
+            if envelope.kind == "pos_sales":
+                with psycopg.connect(
+                    os.environ["WORKER_DATABASE_URL"], connect_timeout=2
+                ) as db:
+                    db.execute(
+                        "SELECT sales.apply_import(%s, %s)",
+                        (envelope.job_id, claimed_tenant),
+                    )
 
         sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=message["ReceiptHandle"])
         logger.info(json.dumps(event))
@@ -145,13 +161,21 @@ async def consume(
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     sqs = create_sqs_client()
     try:
-        queue = await asyncio.to_thread(
-            sqs.create_queue,
-            QueueName=os.environ.get("WORKER_QUEUE_NAME", "tastemate-dev-jobs"),
-        )
+        queue_url = os.environ.get("WORKER_QUEUE_URL")
+        if not queue_url:
+            queue = await asyncio.to_thread(
+                sqs.create_queue,
+                QueueName=os.environ.get("WORKER_QUEUE_NAME", "tastemate-dev-jobs"),
+            )
+            queue_url = queue["QueueUrl"]
         stop = asyncio.Event()
         app.state.ready = True
-        task = asyncio.create_task(consume(app, sqs, queue["QueueUrl"], stop))
+        task = asyncio.create_task(consume(app, sqs, queue_url, stop))
+        email_task = (
+            asyncio.create_task(alert_loop(stop))
+            if os.environ.get("VOICE_ALERT_EMAIL_MODE", "off") != "off"
+            else None
+        )
         logger.info("ready")
         try:
             yield
@@ -159,8 +183,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             app.state.ready = False
             stop.set()
             await task
+            if email_task:
+                await email_task
     finally:
         sqs.close()
+
+
+async def alert_loop(stop: asyncio.Event) -> None:
+    while not stop.is_set():
+        try:
+            await asyncio.to_thread(deliver_voice_alert)
+        except (psycopg.Error, OSError, ValueError) as error:
+            logger.warning("voice_alert_check_failed: %s", type(error).__name__)
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=15)
+        except TimeoutError:
+            pass
 
 
 app = FastAPI(title="TasteMate Worker", lifespan=lifespan)
@@ -174,4 +212,9 @@ def health() -> dict[str, Literal["ok"]]:
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("WORKER_PORT", "3003")))
+    uvicorn.run(
+        app,
+        host="127.0.0.1",
+        port=int(os.environ.get("WORKER_PORT", "3003")),
+        access_log=False,
+    )

@@ -1,0 +1,40 @@
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --paper: #f8f4ed;
+  --surface: #fffdfa;
+  --ink: #2d2019;
+  --muted: #67564a;
+  --accent: #9e3e2b;
+  --accent-hover: #813021;
+  --tint: #f5e6dd;
+  --line: #e2d6ca;
+  --input-line: #9b8474;
+  --focus: #a6452b;
+  --body-font: "DM Sans", system-ui, sans-serif;
+  --heading-font: "Instrument Serif", Georgia, "Noto Serif Devanagari", serif;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.55 var(--body-font);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import {
@@ -6,10 +7,10 @@ import {
   type MenuLocale,
   type PublishedAsset,
 } from "../guest-data";
-import { copy, languageNames, sensoryLabels, tasteLabels } from "./guest-copy";
+import { copy, sensoryLabels, tasteLabels } from "./guest-copy";
 import { LiveStock, StockLabel } from "./stock";
-import { chatCopy } from "./chat/copy";
-import { shortlistCopy } from "./shortlist/copy";
+import { DishFinder } from "./dish-finder";
+import { GuestHeader } from "./guest-header";
 import { GuestVideo } from "./guest-video";
 import styles from "./menu.module.css";
 
@@ -148,36 +149,34 @@ export default async function GuestMenuPage({
   if (result.state === "missing") notFound();
   const data = "data" in result ? result.data : null;
   const menu = data?.menu;
+  const interactive =
+    result.state === "live" &&
+    !!menu &&
+    result.data.serviceMode !== "browse_only";
 
   return (
-    <main lang={locale} className={styles.shell}>
-      <header className={styles.hero}>
-        <div className={styles.inner}>
+    <main lang={locale} className={styles.shell} data-dock={interactive}>
+      <GuestHeader
+        code={code}
+        locale={locale}
+        active="menu"
+        interactive={interactive}
+      />
+      <div
+        id="guest-content"
+        tabIndex={-1}
+        className={`${styles.inner} ${styles.content}`}
+      >
+        <div className={menu ? styles.menuHero : styles.hero}>
           <h1>{data?.restaurantName ?? labels.menu}</h1>
-          <nav aria-label={labels.languages} className={styles.languages}>
-            {Object.entries(languageNames).map(([code, label]) => (
-              <a
-                key={code}
-                lang={code}
-                href={`?locale=${code}`}
-                aria-current={code === locale ? "page" : undefined}
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
         </div>
-      </header>
-      <div className={`${styles.inner} ${styles.content}`}>
-        {result.state === "live" && menu && (
-          <p>
-            <a href={`/menu/${code}/chat?locale=${locale}`}>
-              {chatCopy[locale].title}
-            </a>
-            {" · "}
-            <a href={`/menu/${code}/shortlist?locale=${locale}`}>
-              {shortlistCopy[locale].title}
-            </a>
+        {data?.serviceMode === "browse_only" && (
+          <p role="status" className={styles.notice}>
+            {locale === "mr"
+              ? "मेनू पाहता येईल. ऑर्डरसाठी कर्मचाऱ्यांना विचारा."
+              : locale === "hi"
+                ? "मेनू देख सकते हैं। ऑर्डर के लिए कर्मचारियों से पूछें।"
+                : "You can browse the menu. Ask restaurant staff to order."}
           </p>
         )}
         {result.state === "stale" && (
@@ -195,7 +194,12 @@ export default async function GuestMenuPage({
             aria-labelledby="menu-dishes"
             data-menu-version={menu.version}
           >
-            <h2 id="menu-dishes">{labels.dishes}</h2>
+            <div className={styles.sectionHeading}>
+              <h2 id="menu-dishes">{labels.dishes}</h2>
+              {result.state === "live" && locale !== "en" && (
+                <Link href={`/help/${locale}`}>{labels.help}</Link>
+              )}
+            </div>
             <LiveStock
               key={menu.version}
               code={code}
@@ -203,21 +207,29 @@ export default async function GuestMenuPage({
               initial={result.state === "live" ? menu.availability : undefined}
               labels={labels.stock}
             >
-              <div className={styles.grid}>
-                {menu.dishes.map((dish) => (
-                  <DishCard
-                    key={dish.id}
-                    dish={dish}
-                    code={code}
-                    locale={locale}
-                    assets={
-                      result.state === "live"
-                        ? menu.media.filter(({ dishId }) => dishId === dish.id)
-                        : []
-                    }
-                  />
-                ))}
-              </div>
+              <DishFinder
+                labels={labels}
+                dishes={menu.dishes.map((dish) => ({
+                  id: dish.id,
+                  name: dish.name,
+                  vegetarian: dish.profile.menuMark === "veg",
+                  card: (
+                    <DishCard
+                      key={dish.id}
+                      dish={dish}
+                      code={code}
+                      locale={locale}
+                      assets={
+                        result.state === "live"
+                          ? menu.media.filter(
+                              ({ dishId }) => dishId === dish.id,
+                            )
+                          : []
+                      }
+                    />
+                  ),
+                }))}
+              />
             </LiveStock>
           </section>
         ) : (
