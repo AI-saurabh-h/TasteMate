@@ -1,0 +1,53 @@
+.shell {
+  place-items: start center;
+}
+
+.panel {
+  width: min(100%, 46rem);
+  box-sizing: border-box;
+}
+
+.account,
+.balance,
+.invoices li {
+  border: 1px solid #dfded1;
+  border-radius: 0.7rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.account {
+  background: #e7eee1;
+}
+
+.account p {
+  margin: 0.35rem 0 0;
+}
+
+.balance {
+  margin-top: 0.8rem;
+}
+
+.balance h2 {
+  margin: 0 0 0.8rem;
+}
+
+.metrics,
+.invoices {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  margin-bottom: 0;
+}
+
+.metrics dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.invoices {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  list-style: none;
+  padding: 0;
+}

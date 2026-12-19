@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "redis";
 import { GuestSessionStore, guestKeys } from "./session.store";
 
@@ -97,6 +97,56 @@ integration("Redis guest session lifecycle", () => {
     expect(await inspector.exists([sessionKey, reviewKey])).toBe(0);
   });
 
+  it("blocks stopped or replayed voice IDs without changing a newer turn", async () => {
+    const { token, sessionKey, reviewKey } = await start(true);
+    const first = randomUUID();
+    const second = randomUUID();
+    const last = randomUUID();
+    for (const id of [first, second, last]) {
+      const [, , key] = guestKeys(digest(token), id);
+      keys.push(key);
+    }
+    await store.cancelVoice(code, token, first);
+    expect((await store.begin(code, token, second)).result).toBe("ok");
+    await store.cancelVoice(code, token, second);
+    expect(
+      await store.finish(
+        code,
+        token,
+        second,
+        "staff_handoff",
+        { partySize: 2 },
+        "voice",
+      ),
+    ).toBe(false);
+    expect(await inspector.hGet(sessionKey, "preferences")).toBeNull();
+    expect(await inspector.hGet(sessionKey, "kitchenOffered")).toBeNull();
+    expect(await inspector.exists(reviewKey)).toBe(0);
+    expect((await store.begin(code, token, first)).result).toBe("missing");
+    expect((await store.begin(code, token, second)).result).toBe("missing");
+    expect((await store.begin(code, token, last)).result).toBe("ok");
+    await store.cancelVoice(code, token, first);
+    expect(await store.turnLocale(code, token, last)).toBe("mr");
+    expect(
+      await store.finish(
+        code,
+        token,
+        last,
+        "recommendation",
+        { partySize: 2 },
+        "voice",
+      ),
+    ).toBe(true);
+    expect((await store.begin(code, token, last)).result).toBe("missing");
+    const text = await store.begin(code, token);
+    expect(text.result).toBe("ok");
+    expect(text.memory).toEqual({ partySize: 2 });
+    if (!text.turn) throw new Error("Missing written turn ID");
+    keys.push(guestKeys(digest(token), text.turn)[2]);
+    await store.cancelVoice(code, token, text.turn);
+    expect(await store.finish(code, token, text.turn)).toBe(true);
+  });
+
   it("retains only a redacted record and deletes it with its separate receipt", async () => {
     const opted = await start(true);
     if (!opted.deletionToken)
@@ -186,7 +236,8 @@ integration("Redis guest session lifecycle", () => {
     expect(await store.saveShortlist(code, token, 0, [], false)).toBe(
       "conflict",
     );
-    expect(await store.saveFeedback(code, token, false)).toBe(true);
+    expect(await store.saveFeedback(code, token, false)).toBe("first");
+    expect(await store.saveFeedback(code, token, false)).toBe("ok");
     expect(await store.readShortlist(code, token)).toMatchObject({
       revision: 1,
       items,

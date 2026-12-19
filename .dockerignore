@@ -1,0 +1,16 @@
+.git
+.env*
+**/.env*
+**/node_modules
+**/.venv
+**/.next
+**/dist
+**/__pycache__
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+**/.terraform
+**/*.tfstate*
+**/*.tfvars
+**/*.tfvars.json
+**/*.tfplan

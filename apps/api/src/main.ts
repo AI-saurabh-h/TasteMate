@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { Logger } from "@nestjs/common";
+import type { NextFunction, Request, Response } from "express";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 
@@ -10,11 +11,30 @@ async function bootstrap(): Promise<void> {
   }
 
   const app = await NestFactory.create(AppModule);
+  const log = new Logger("Http");
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const started = performance.now();
+    res.on("finish", () => {
+      if (req.path === "/health") return;
+      log.log(
+        JSON.stringify({
+          event: "http_request_completed",
+          method: req.method,
+          status: res.statusCode,
+          durationMs: Math.round(performance.now() - started),
+        }),
+      );
+    });
+    next();
+  });
   app.enableShutdownHooks();
-  await app.listen(port);
+  await app.listen(port, process.env.API_BIND_HOST ?? "0.0.0.0");
 }
 
 void bootstrap().catch((error: unknown) => {
-  Logger.error(error, "Bootstrap");
+  Logger.error(
+    error instanceof Error ? error.name : "StartupError",
+    "Bootstrap",
+  );
   process.exitCode = 1;
 });

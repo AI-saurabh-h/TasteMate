@@ -109,6 +109,255 @@
         }
       }
     },
+    "/internal/voice/readiness": {
+      "get": {
+        "summary": "Readiness",
+        "operationId": "voiceReadiness",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/voice/mock-stream": {
+      "post": {
+        "summary": "Mock Stream",
+        "operationId": "runVoiceAdmissionMockStream",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MockStreamRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/live-voice/{code}/control": {
+      "post": {
+        "summary": "Control",
+        "operationId": "controlGuestVoice",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/OpenVoice"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ResumeVoice"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UpdateVoice"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CancelVoice"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "action",
+                  "mapping": {
+                    "open": "#/components/schemas/OpenVoice",
+                    "resume": "#/components/schemas/ResumeVoice",
+                    "heartbeat": "#/components/schemas/UpdateVoice",
+                    "detach": "#/components/schemas/UpdateVoice",
+                    "close": "#/components/schemas/UpdateVoice",
+                    "cancel": "#/components/schemas/CancelVoice"
+                  }
+                },
+                "title": "Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Lease"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Controlguestvoice"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Voice connection or turn updated"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/live-voice/{code}/turn": {
+      "post": {
+        "summary": "Voice Turn",
+        "operationId": "runGuestVoiceTurn",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "x-voice-workload-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-lease",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-connection",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-turn",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "audio/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/ogg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/wav": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/webm": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -130,6 +379,40 @@
   },
   "components": {
     "schemas": {
+      "CancelVoice": {
+        "properties": {
+          "lease": {
+            "type": "string",
+            "maxLength": 2044,
+            "minLength": 20,
+            "title": "Lease"
+          },
+          "connectionId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+            "title": "Connectionid"
+          },
+          "turnId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+            "title": "Turnid"
+          },
+          "action": {
+            "type": "string",
+            "const": "cancel",
+            "title": "Action"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lease",
+          "connectionId",
+          "turnId",
+          "action"
+        ],
+        "title": "CancelVoice"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -156,6 +439,30 @@
           "status"
         ],
         "title": "HealthResponse"
+      },
+      "Lease": {
+        "properties": {
+          "lease": {
+            "type": "string",
+            "title": "Lease"
+          },
+          "connectionId": {
+            "type": "string",
+            "title": "Connectionid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expiresat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lease",
+          "connectionId",
+          "expiresAt"
+        ],
+        "title": "Lease"
       },
       "MenuCard": {
         "properties": {
@@ -220,6 +527,90 @@
         ],
         "title": "MenuCard"
       },
+      "MockStreamRequest": {
+        "properties": {
+          "voicePass": {
+            "type": "string",
+            "maxLength": 2044,
+            "minLength": 20,
+            "title": "Voicepass"
+          },
+          "durationMs": {
+            "type": "integer",
+            "maximum": 300000,
+            "minimum": 1,
+            "title": "Durationms",
+            "default": 5000
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "voicePass"
+        ],
+        "title": "MockStreamRequest"
+      },
+      "OpenVoice": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "open",
+            "title": "Action"
+          },
+          "voicePass": {
+            "type": "string",
+            "maxLength": 2044,
+            "minLength": 20,
+            "title": "Voicepass"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "voicePass"
+        ],
+        "title": "OpenVoice"
+      },
+      "Readiness": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "sarvam"
+            ],
+            "title": "Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "Readiness"
+      },
+      "ResumeVoice": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "resume",
+            "title": "Action"
+          },
+          "lease": {
+            "type": "string",
+            "maxLength": 2044,
+            "minLength": 20,
+            "title": "Lease"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "lease"
+        ],
+        "title": "ResumeVoice"
+      },
       "TextReply": {
         "properties": {
           "outcome": {
@@ -252,6 +643,18 @@
             },
             "type": "object",
             "title": "Stagems"
+          },
+          "askedDishId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Askeddishid"
           }
         },
         "additionalProperties": false,
@@ -433,6 +836,38 @@
         ],
         "title": "TurnRequest"
       },
+      "UpdateVoice": {
+        "properties": {
+          "lease": {
+            "type": "string",
+            "maxLength": 2044,
+            "minLength": 20,
+            "title": "Lease"
+          },
+          "connectionId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+            "title": "Connectionid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "heartbeat",
+              "detach",
+              "close"
+            ],
+            "title": "Action"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lease",
+          "connectionId",
+          "action"
+        ],
+        "title": "UpdateVoice"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -497,6 +932,17 @@
               "sarvam"
             ],
             "title": "Mode"
+          },
+          "transcript": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcript"
           }
         },
         "type": "object",
@@ -507,6 +953,51 @@
           "mode"
         ],
         "title": "VoiceReply"
+      },
+      "VoiceResult": {
+        "properties": {
+          "turnId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+            "title": "Turnid"
+          },
+          "transcript": {
+            "type": "string",
+            "title": "Transcript"
+          },
+          "reply": {
+            "type": "string",
+            "title": "Reply"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/MenuCard"
+            },
+            "type": "array",
+            "title": "Cards"
+          },
+          "audioBase64": {
+            "type": "string",
+            "title": "Audiobase64"
+          },
+          "stageMs": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Stagems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "turnId",
+          "transcript",
+          "reply",
+          "cards",
+          "audioBase64",
+          "stageMs"
+        ],
+        "title": "VoiceResult"
       }
     }
   }

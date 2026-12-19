@@ -1,0 +1,71 @@
+.panel {
+  box-sizing: border-box;
+  width: min(100%, 54rem);
+  min-width: 0;
+}
+.panel code {
+  overflow-wrap: anywhere;
+}
+.form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.form label {
+  display: grid;
+  gap: 0.25rem;
+}
+.form input,
+.form select {
+  max-width: 100%;
+}
+.form p {
+  margin: 0;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1rem;
+}
+.metrics dd {
+  margin: 0.25rem 0 0;
+  font-weight: 700;
+}
+.items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+.items > li {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #d7d7c6;
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.items h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.items select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.panel h2 {
+  margin-top: 1.6rem;
+}
+.panel .metrics > div {
+  padding: 0.75rem;
+  background: #eef1e7;
+  border: 1px solid #d7d7c6;
+  border-radius: 0.55rem;
+}
+.metrics dd {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}

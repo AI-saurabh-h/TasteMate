@@ -34,6 +34,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/voice/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Readiness */
+        get: operations["voiceReadiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/voice/mock-stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mock Stream */
+        post: operations["runVoiceAdmissionMockStream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/live-voice/{code}/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control */
+        post: operations["controlGuestVoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/live-voice/{code}/turn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Voice Turn */
+        post: operations["runGuestVoiceTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -55,6 +123,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CancelVoice */
+        CancelVoice: {
+            /** Lease */
+            lease: string;
+            /** Connectionid */
+            connectionId: string;
+            /** Turnid */
+            turnId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "cancel";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -67,6 +149,18 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** Lease */
+        Lease: {
+            /** Lease */
+            lease: string;
+            /** Connectionid */
+            connectionId: string;
+            /**
+             * Expiresat
+             * Format: date-time
+             */
+            expiresAt: string;
         };
         /** MenuCard */
         MenuCard: {
@@ -85,6 +179,44 @@ export interface components {
             /** Approveddetail */
             approvedDetail?: string | null;
         };
+        /** MockStreamRequest */
+        MockStreamRequest: {
+            /** Voicepass */
+            voicePass: string;
+            /**
+             * Durationms
+             * @default 5000
+             */
+            durationMs: number;
+        };
+        /** OpenVoice */
+        OpenVoice: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "open";
+            /** Voicepass */
+            voicePass: string;
+        };
+        /** Readiness */
+        Readiness: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "mock" | "sarvam";
+        };
+        /** ResumeVoice */
+        ResumeVoice: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "resume";
+            /** Lease */
+            lease: string;
+        };
         /** TextReply */
         TextReply: {
             /**
@@ -101,6 +233,8 @@ export interface components {
             stageMs?: {
                 [key: string]: number;
             };
+            /** Askeddishid */
+            askedDishId?: string | null;
         };
         /** TurnMemory */
         TurnMemory: {
@@ -140,6 +274,18 @@ export interface components {
             question: string;
             memory?: components["schemas"]["TurnMemory"];
         };
+        /** UpdateVoice */
+        UpdateVoice: {
+            /** Lease */
+            lease: string;
+            /** Connectionid */
+            connectionId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "heartbeat" | "detach" | "close";
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -168,6 +314,25 @@ export interface components {
              * @enum {string}
              */
             mode: "mock" | "sarvam";
+            /** Transcript */
+            transcript?: string | null;
+        };
+        /** VoiceResult */
+        VoiceResult: {
+            /** Turnid */
+            turnId: string;
+            /** Transcript */
+            transcript: string;
+            /** Reply */
+            reply: string;
+            /** Cards */
+            cards: components["schemas"]["MenuCard"][];
+            /** Audiobase64 */
+            audioBase64: string;
+            /** Stagems */
+            stageMs: {
+                [key: string]: number;
+            };
         };
     };
     responses: never;
@@ -232,6 +397,145 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TextReply"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voiceReadiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Readiness"];
+                };
+            };
+        };
+    };
+    runVoiceAdmissionMockStream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MockStreamRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    controlGuestVoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenVoice"] | components["schemas"]["ResumeVoice"] | components["schemas"]["UpdateVoice"] | components["schemas"]["CancelVoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lease"] | null;
+                };
+            };
+            /** @description Voice connection or turn updated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runGuestVoiceTurn: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-voice-workload-token": string;
+                "x-guest-session": string;
+                "x-voice-lease": string;
+                "x-voice-connection": string;
+                "x-voice-turn": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "audio/mp4": string;
+                "audio/ogg": string;
+                "audio/wav": string;
+                "audio/webm": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceResult"];
                 };
             };
             /** @description Validation Error */

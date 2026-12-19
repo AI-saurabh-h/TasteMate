@@ -2,6 +2,7 @@ import {
   Body,
   ConflictException,
   Controller,
+  ForbiddenException,
   Get,
   Header,
   Headers,
@@ -19,7 +20,9 @@ import {
   ApiOkResponse,
   ApiTags,
 } from "@nestjs/swagger";
+import { randomUUID } from "node:crypto";
 import { IdentityStore } from "../identity/identity.store";
+import { recordGuestActivity } from "../pilot-report/guest-activity";
 import { QrService } from "../qr-menu/qr.service";
 import { qrCodePattern } from "../qr-menu/qr.dto";
 import { prepareMenu } from "../recommendations/ranking";
@@ -64,11 +67,15 @@ export class ShortlistController {
     const waiterLocale =
       preference === "en" || preference === "hi" ? preference : "mr";
     const locale = forWaiter ? waiterLocale : session.locale;
-    const { menu } = await this.qr.read(
+    const { menu, serviceMode } = await this.qr.read(
       await this.identity.database(),
       code,
       locale,
     );
+    if (serviceMode === "browse_only")
+      throw new ForbiddenException(
+        "Menu browsing is available. Ask restaurant staff for help.",
+      );
     if (!menu)
       throw new NotFoundException(
         "The restaurant menu has not been published.",
@@ -117,6 +124,15 @@ export class ShortlistController {
       throw new ConflictException(
         "The shortlist changed. Refresh and try again.",
       );
+    const previous = new Set(state.items.map(({ dishId }) => dishId));
+    await recordGuestActivity(
+      this.identity,
+      code,
+      randomUUID(),
+      items
+        .filter(({ dishId }) => !previous.has(dishId))
+        .map(({ dishId }) => ({ kind: "saved", dish_id: dishId })),
+    );
     return guestQuote(menu, {
       ...state,
       items,
@@ -146,7 +162,12 @@ export class ShortlistController {
     @Body() input: ShortlistFeedback,
   ) {
     await this.current(code, token);
-    if (!(await this.sessions.saveFeedback(code, token, input.helpful)))
+    const result = await this.sessions.saveFeedback(code, token, input.helpful);
+    if (result === "missing")
       throw new NotFoundException("The guest session has ended.");
+    if (result === "first")
+      await recordGuestActivity(this.identity, code, randomUUID(), [
+        { kind: input.helpful ? "helpful" : "unhelpful" },
+      ]);
   }
 }

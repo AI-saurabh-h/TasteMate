@@ -31,6 +31,34 @@ function matchesList(values: readonly string[] | undefined, expected: string) {
   return values?.some((value) => normalize(value) === expected) ?? false;
 }
 
+function textureLabel(value?: string) {
+  const label = normalize(value);
+  return /^(?:crispy|कुरकुरीत|क्रिस्पी)$/u.test(label) ? "crisp" : label;
+}
+
+function matchesTexture(profile: GuestDishProfile, rule: FactPreference) {
+  const component = normalize(rule.component);
+  const expected = textureLabel(rule.value);
+  const approved = profile.recommendation?.textures?.filter(
+    (fact) => normalize(fact.component) === component,
+  );
+  if (approved?.some((fact) => textureLabel(fact.texture) === expected))
+    return true;
+  if (component || (expected === "crisp" && approved?.length)) return false;
+
+  const description = normalize(profile.texture);
+  if (textureLabel(description) === expected) return true;
+
+  // Older menus can record a leading texture description before structured tags.
+  const [primary] = description.split(/[,;]|\s+with\s+/u, 1);
+  return (
+    expected === "crisp" &&
+    textureLabel(primary.split(" ", 1)[0]) === expected &&
+    !/\b(?:not|never|sometimes|only|if|when|unless)\b/u.test(description) &&
+    !/\b(?:garnish|topping|side|accompaniment)\b/u.test(primary)
+  );
+}
+
 function matchesFact(profile: GuestDishProfile, rule: FactPreference): boolean {
   const expected = normalize(rule.value);
   const facts = profile.recommendation;
@@ -44,19 +72,8 @@ function matchesFact(profile: GuestDishProfile, rule: FactPreference): boolean {
       );
     case "includedSide":
       return matchesList(facts?.includedSides, expected);
-    case "texture": {
-      const component = normalize(rule.component);
-      return (
-        Boolean(
-          facts?.textures?.some(
-            (fact) =>
-              normalize(fact.component) === component &&
-              normalize(fact.texture) === expected,
-          ),
-        ) ||
-        (!component && normalize(profile.texture) === expected)
-      );
-    }
+    case "texture":
+      return matchesTexture(profile, rule);
     default:
       return normalize(profile[rule.field]) === expected;
   }

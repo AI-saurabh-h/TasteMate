@@ -20,7 +20,7 @@ import { IsString, Length, Matches } from "class-validator";
 import { bearer } from "./bearer";
 import { IdentityStore } from "./identity.store";
 
-class SignInRequest {
+export class SignInRequest {
   @ApiProperty({ minLength: 3, maxLength: 64 })
   @Matches(/^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/)
   username!: string;
@@ -31,7 +31,7 @@ class SignInRequest {
   password!: string;
 }
 
-class SignInResponse {
+export class SignInResponse {
   @ApiProperty()
   token!: string;
 

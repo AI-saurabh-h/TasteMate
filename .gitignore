@@ -25,3 +25,10 @@ htmlcov/
 # Local environment files
 .env*
 !.env.example
+
+# Terraform private state and environment inputs
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfvars.json
+*.tfplan

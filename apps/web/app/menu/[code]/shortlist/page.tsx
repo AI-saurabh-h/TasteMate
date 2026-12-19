@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getGuestMenu, qrCodePattern, type MenuLocale } from "../../guest-data";
 import { sessionCookie } from "../chat/request";
+import { GuestHeader } from "../guest-header";
 import menuStyles from "../menu.module.css";
 import { loadShortlist } from "./actions";
 import { shortlistCopy } from "./copy";
@@ -29,29 +30,34 @@ export default async function ShortlistPage({
   if (menu.state === "missing") notFound();
   const language = current?.list?.locale ?? locale;
   const labels = shortlistCopy[language];
+  const interactive =
+    menu.state === "live" &&
+    menu.data.serviceMode !== "browse_only" &&
+    !!menu.data.menu;
   return (
-    <main lang={language} className={menuStyles.shell}>
-      <header className={menuStyles.hero}>
-        <div className={menuStyles.inner}>
-          <a
-            href={`/menu/${code}?locale=${language}`}
-            style={{ color: "inherit" }}
-          >
-            {labels.back}
-          </a>
+    <main lang={language} className={menuStyles.shell} data-dock={interactive}>
+      <GuestHeader
+        code={code}
+        locale={language}
+        active="shortlist"
+        interactive={interactive}
+      />
+      <div
+        id="guest-content"
+        tabIndex={-1}
+        className={`${menuStyles.inner} ${menuStyles.content} ${menuStyles.taskContent}`}
+      >
+        <header className={menuStyles.hero}>
+          {!interactive && (
+            <a href={`/menu/${code}?locale=${language}`}>{labels.back}</a>
+          )}
           <h1>{labels.title}</h1>
-        </div>
-      </header>
-      <div className={`${menuStyles.inner} ${menuStyles.content}`}>
+        </header>
         <ShortlistPanel
           code={code}
           locale={language}
           current={current?.list ?? null}
-          unavailable={
-            (current?.status ?? 0) >= 500 ||
-            menu.state !== "live" ||
-            !menu.data.menu
-          }
+          unavailable={(current?.status ?? 0) >= 500 || !interactive}
         />
       </div>
     </main>

@@ -32,6 +32,7 @@ from text_turn_models import (
     FactRule,
     Intent,
     Interpretation,
+    Locale,
     MenuCard,
     Outcome,
     Selection,
@@ -46,6 +47,8 @@ from text_turn_providers import (
     openai_adapter,
 )
 
+from token_meter import TokenMeter
+
 SAFETY = re.compile(
     r"\bsafe\b|unsafe|alerg|surakshit|food poisoning|foodborne|cross[- ]?contact|spoiled|expired|stale food|alergy|एलरजी|अ‍ॅलर्जी|खाद्य सुरक्षा|अन्नसुरक्षा|allerg|anaphyl|gluten|celiac|coeliac|intoleran|cross[- ]?contamin|"
     r"food\s*safety|safe\s+(?:for|to eat)|nut[- ]free|"
@@ -53,6 +56,29 @@ SAFETY = re.compile(
     r"सुरक्षित|खराब खाना|शिळे|"
     r"(?:\bno\s+|without\s+|contains?\s+)(?:peanuts?|nuts?|shellfish|sesame)",
     re.IGNORECASE,
+)
+
+RECOMMENDATION_REQUEST = re.compile(
+    r"\b(?:recommend|suggest)\b|सुचव|सुझा|शिफारस|रेकमेंड|रिकमेंड"
+)
+MARATHI_DISH_REQUEST = re.compile(
+    r"(?:(?:एखाद[ाी]|कोणती\s*तरी|कोणताही|काही|1)\s+)?"
+    r"(?:(?P<heat>कमी तिखट|तिखट|स्पायसी|स्पाइसी)\s+)?"
+    r"(?:पदार्थ|डिश)\s+(?:सुचवा|(?:रेकमेंड|रिकमेंड)\s+करा)"
+)
+CRISP_REQUEST = r"(?:\bcrisp(?:y)?\b|क्रिस्प[ीि]?|कुरकुरीत)"
+MENU_PREFERENCE = re.compile(
+    r"\b(?:something|anything|want|recommend|suggest|looking for)\b|"
+    r"काही|मला|खायच|हव[ंेाी]|पाहिजे|सुचव|रेकमेंड|रिकमेंड|चाहिए|सुझा"
+)
+SPICY_REQUEST = re.compile(r"तिखट|स्पायसी|स्पाइसी|\bspicy\b")
+SWEET_REQUEST = re.compile(r"(?<!\w)गोड(?!\w)|मीठ[ाेी]|\bsweet(?:er)?\b")
+MILD_SWEET_REQUEST = re.compile(
+    r"थोड[ंेा] गोड|कमी गोड|जास्त गोड नको|\b(?:slightly|mildly|not too) sweet\b"
+)
+NO_SWEET_REQUEST = re.compile(r"(?:अजिबात )?गोड नको|\b(?:not sweet|unsweetened)\b")
+MILD_REQUEST = re.compile(
+    r"कमी तिखट|थोड[ंेा] तिखट|जास्त तिखट नको|\b(?:mildly|not too) spicy\b"
 )
 
 HANDOFF = {
@@ -80,8 +106,35 @@ def rupees(paise: int) -> str:
     return f"₹{digits}.{fraction:02d}" if fraction else f"₹{digits}"
 
 
+def spoken_reply(reply: str, locale: Locale) -> str:
+    def amount(match: re.Match[str]) -> str:
+        whole = match[1].replace(",", "")
+        paise = int(match[2] or 0)
+        if locale == "mr":
+            return f"{whole} रुपये" + (f" आणि {paise} पैसे" if paise else "")
+        if locale == "hi":
+            return f"{whole} रुपये" + (f" और {paise} पैसे" if paise else "")
+        return f"{whole} rupees" + (f" and {paise} paise" if paise else "")
+
+    return re.sub(r"₹(\d+(?:,\d+)*)(?:\.(\d{2}))?", amount, reply)
+
+
+def wants_crisp(intent: Intent) -> bool:
+    return any(
+        rule.field == "texture"
+        and rule.mode == "required"
+        and rule.component is None
+        and normalize(rule.value) in {"crisp", "crispy", "कुरकुरीत", "क्रिस्पी"}
+        for rule in intent.facts
+    )
+
+
+def wants_sweet(intent: Intent) -> bool:
+    return any(rule.field == "sweetness" and rule.min >= 2 for rule in intent.tastes)
+
+
 def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
-    text = normalize(question).strip(" ?।")
+    text = normalize(question).strip(" .?!।")
     for spelling, count in {
         "one": "1",
         "two": "2",
@@ -130,7 +183,8 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
             diet = label
             break
     if re.fullmatch(
-        r"(?:hi|hey|hello|namaste|namaskar|नमस्ते|नमस्कार|हैलो|हाय)[!.]*", text
+        r"(?:hi|hey|hello|good (?:morning|afternoon|evening)|namaste|namaskar|नमस्ते|नमस्कार|हैलो|हाय|सुप्रभात)[!.]*",
+        text,
     ):
         return Interpretation(action="hello")
     if re.fullmatch(
@@ -150,6 +204,7 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         return Interpretation(action="clarify")
     if re.search(r"\bno non[- ]?veg", text):
         diet = "veg"
+    asks_for_food = bool(MENU_PREFERENCE.search(text))
     facts: list[FactRule] = []
     if re.search(r"thick gravy|जाड रस्सा|गाढ़ी ग्रेवी", text):
         facts.append(FactRule(field="gravy", mode="required", value="thick"))
@@ -157,6 +212,14 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         facts.append(
             FactRule(field="texture", mode="required", value="soft", component="paneer")
         )
+
+    if asks_for_food and re.search(CRISP_REQUEST, text):
+        if re.search(
+            rf"(?:\bnot\s+(?:too\s+)?{CRISP_REQUEST}|{CRISP_REQUEST}\s+(?:नको|नाही|नहीं))",
+            text,
+        ):
+            return Interpretation(action="clarify")
+        facts.append(FactRule(field="texture", mode="required", value="crisp"))
 
     light = bool(
         re.search(
@@ -171,6 +234,35 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
     )
     spicy = bool(re.search(r"\b(?:spicy|spice|teekha|tikhat|mild)\b|तीखा|तिखट", text))
     mild = bool(re.search(r"mild|less spicy|not spicy|कम तीखा|कमी तिखट", text))
+    tastes: list[TasteRule] = []
+    if SPICY_REQUEST.search(text) and (
+        asks_for_food or MARATHI_DISH_REQUEST.fullmatch(text)
+    ):
+        if re.search(r"अजिबात तिखट नको|\bnot spicy\b", text):
+            low, high = 1, 1
+        elif MILD_REQUEST.search(text) or mild or "तिखट नको" in text:
+            low, high = 2, 3
+        else:
+            low, high = 7, 10
+        tastes.append(TasteRule(field="heat", mode="required", min=low, max=high))
+    elif spicy:
+        tastes.append(
+            TasteRule(
+                field="heat",
+                mode="preferred",
+                min=1 if mild else 6,
+                max=4 if mild else 10,
+            )
+        )
+    if asks_for_food and SWEET_REQUEST.search(text):
+        if MILD_SWEET_REQUEST.search(text):
+            low, high = 2, 3
+        elif NO_SWEET_REQUEST.search(text):
+            low, high = 1, 1
+        else:
+            low, high = 7, 10
+        tastes.append(TasteRule(field="sweetness", mode="required", min=low, max=high))
+
     intent = Intent(
         groups=[DinerGroup(id="party", size=party or 1)],
         diet=diet or memory.diet,
@@ -179,16 +271,7 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         preferLight=not filling and (light or bool(memory.preferLight)),
         preferFilling=filling or (not light and bool(memory.preferFilling)),
         facts=facts,
-        tastes=[
-            TasteRule(
-                field="heat",
-                mode="preferred",
-                min=1 if mild else 6,
-                max=4 if mild else 10,
-            )
-        ]
-        if spicy
-        else [],
+        tastes=tastes,
     )
     comparison = re.fullmatch(
         r"(.{1,120}?)\s+(?:vs\.?|versus|या|or)\s+(.{1,120})", text
@@ -207,7 +290,7 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         ),
         (
             "lookup",
-            r"(?:(?:what(?:['’]s| is) the )?price of|how much is|किंमत|दाम) (.+)|(.+?)\s*(?:price|kitne ka hai|kiti la|kiti rupaye|कितने का है|की कीमत|कितीला|ची किंमत(?: किती)?)",
+            r"(?:(?:what(?:['’]s| is) the )?price of|how much is|किंमत|दाम) (.+)|(.+?)\s*(?:price|kitne ka hai|kiti la|kiti rupaye|कितने का है|की कीमत(?: (?:क्या|कितनी)(?: है)?)?|कितीला|ची किंमत(?: किती(?: आहे)?)?)",
         ),
         (
             "describe",
@@ -230,7 +313,8 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         or count_match
         or light
         or filling
-        or spicy
+        or tastes
+        or MARATHI_DISH_REQUEST.fullmatch(text)
         or re.search(
             r"recommend|suggest|menu|मेनू|सुझा|सुचवा|kya hai|कुछ खा|kya milega", text
         )
@@ -245,6 +329,8 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
                 and not re.search(r"\b(?:enough|feeds?|serves?)\b", text)
             ),
         )
+    if RECOMMENDATION_REQUEST.search(text):
+        return Interpretation(action="clarify")
     # Try a bare menu name before asking a question.
     if len(text) <= 120 and text:
         return Interpretation(action="describe", requestedDish=text, intent=intent)
@@ -316,6 +402,7 @@ class GraphState(TypedDict, total=False):
     reasons: dict[str, str]
     template: str
     portionEstimate: bool
+    askedDishId: str | None
     reply: TextReply
 
 
@@ -448,11 +535,15 @@ def run_text_turn(
     tools: MenuTools,
     primary: StructuredAdapter | None = None,
     secondary: StructuredAdapter | None = None,
+    *,
+    ensure_active: Callable[[], None] | None = None,
 ) -> TextReply:
     deadline = monotonic() + 9
     elapsed: dict[str, float] = {}
 
     def timeout() -> float:
+        if ensure_active:
+            ensure_active()
         available = deadline - monotonic()
         if available <= 0:
             raise TimeoutError("Turn deadline exceeded")
@@ -608,8 +699,11 @@ def run_text_turn(
                 intent = intent.model_copy(update={"requireFullPortions": False})
                 batch = tools.candidates(intent, timeout())
                 estimate = True
-            if batch.status == "staff_handoff":
+            if batch.status == "staff_handoff" or not any(
+                group.dishes for group in batch.groups
+            ):
                 return {"candidates": batch}
+            asked_dish_id = None
             if interpreted.requestedDish:
                 ids = matching_ids(batch, interpreted.requestedDish, memory)
                 if len(ids) != 1:
@@ -619,6 +713,8 @@ def run_text_turn(
                     if len(other) != 1 or other == ids:
                         return {"ambiguous": True}
                     ids |= other
+                if interpreted.action in {"lookup", "describe", "pairing"}:
+                    asked_dish_id = next(iter(ids))
                 if interpreted.action == "pairing":
                     intent = intent.model_copy(
                         update={"pairWithDishId": next(iter(ids))}
@@ -637,6 +733,7 @@ def run_text_turn(
                 "candidates": batch,
                 "interpretation": interpreted.model_copy(update={"intent": intent}),
                 "portionEstimate": estimate,
+                "askedDishId": asked_dish_id,
             }
         except (OSError, ValueError):
             return {}
@@ -746,6 +843,8 @@ def run_text_turn(
             memory.preferFilling = parsed.intent.preferFilling
             memory.awaiting = "party_size"
             return fixed("clarification", "party")
+        if RECOMMENDATION_REQUEST.search(normalize(turn.question)) and style == "mr":
+            return fixed("clarification", "recommendation_preference")
         return fixed("clarification", "clarify")
 
     def phrase(state: GraphState) -> GraphState:
@@ -833,6 +932,11 @@ def run_text_turn(
             key = "light_" + key
         join = " + " if combo else " • " if parsed.action == "compare" else copy["join"]
         summary = join.join(items)
+        if parsed.action in {"recommend", "more"}:
+            if wants_crisp(intent):
+                key = "crisp_offer"
+            elif wants_sweet(intent):
+                key = "sweet_offer"
         if parsed.action not in {"lookup", "describe"}:
             summary = copy[key].format(items=summary)
         if parsed.askParty:
@@ -903,6 +1007,8 @@ def run_text_turn(
 
     def timed(name: str, node: Callable[[GraphState], GraphState]) -> TurnNode:
         def execute(state: GraphState) -> GraphState:
+            if ensure_active:
+                ensure_active()
             started = perf_counter()
             with text_tracer().start_as_current_span(
                 f"text_turn.{name}",
@@ -946,10 +1052,19 @@ def run_text_turn(
     with tracing_context(enabled=False):
         result = builder.compile().invoke({"handoff": False})
     reply: TextReply = result["reply"]
-    return reply.model_copy(update={"stageMs": elapsed})
+    return reply.model_copy(
+        update={
+            "stageMs": elapsed,
+            "askedDishId": result.get("askedDishId")
+            if reply.outcome != "staff_handoff"
+            else None,
+        }
+    )
 
 
-def configured_adapters() -> tuple[StructuredAdapter | None, StructuredAdapter | None]:
+def configured_adapters(
+    meter: TokenMeter,
+) -> tuple[StructuredAdapter | None, StructuredAdapter | None]:
     if os.environ.get("TEXT_PROVIDER_MODE") == "gemini":
-        return gemini_adapter(), openai_adapter()
+        return gemini_adapter(meter), openai_adapter(meter)
     return None, None

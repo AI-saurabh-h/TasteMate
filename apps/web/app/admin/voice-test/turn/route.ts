@@ -1,4 +1,7 @@
-import { identityUrl, sessionToken } from "../../session";
+import { apiOrigin, qrCodePattern } from "../../../menu/guest-data";
+import type { components } from "../../../../../../packages/contracts/generated/api";
+import type { MenuQrStatus } from "../../menu-qr/request";
+import { sessionToken } from "../../session";
 
 export async function POST(request: Request) {
   const previewToken = process.env.VOICE_PREVIEW_TOKEN;
@@ -11,13 +14,32 @@ export async function POST(request: Request) {
   const session = await sessionToken();
   if (!session) return new Response(null, { status: 401 });
 
-  const scope = await fetch(identityUrl("scope"), {
-    headers: { Authorization: `Bearer ${session}` },
-    cache: "no-store",
-    signal: AbortSignal.timeout(5000),
-  }).catch(() => null);
-  if (!scope?.ok)
-    return new Response(null, { status: scope?.status === 401 ? 401 : 503 });
+  const read = (path: string) =>
+    fetch(new URL(path, apiOrigin()), {
+      headers: { Authorization: `Bearer ${session}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    }).catch(() => null);
+  const [scope, subscription] = await Promise.all([
+    read("/v1/menu-qr"),
+    read("/v1/pilot-billing"),
+  ]);
+  if (!scope?.ok || !subscription?.ok)
+    return new Response(null, {
+      status: scope?.status === 401 || subscription?.status === 401 ? 401 : 503,
+    });
+  const account: components["schemas"]["PilotBilling"] | null =
+    await subscription.json().catch(() => null);
+  if (!account) return new Response(null, { status: 503 });
+  if (account.aiPaused) return new Response(null, { status: 403 });
+  const allowance = account.tokenUsage;
+  if (
+    allowance.textTokens + allowance.voiceTokens + allowance.reservedTokens >=
+    allowance.limit
+  )
+    return new Response(null, { status: 429 });
+  const status: MenuQrStatus | null = await scope.json().catch(() => null);
+  const code = status?.qr?.code;
   if (!request.body) return new Response(null, { status: 400 });
   const contentType = request.headers.get("content-type") ?? "";
   const limit = contentType.startsWith("text/plain") ? 4000 : 2_000_000;
@@ -35,6 +57,7 @@ export async function POST(request: Request) {
     headers: {
       "Content-Type": contentType,
       "x-voice-preview-token": previewToken,
+      ...(code && qrCodePattern.test(code) && { "x-voice-preview-qr": code }),
     },
     body: request.body,
     duplex: "half",

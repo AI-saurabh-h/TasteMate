@@ -224,6 +224,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/menu-publication/published": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicationController_published"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/menu-publication/locale": {
         parameters: {
             query?: never;
@@ -512,6 +528,438 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/voice-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminVoicePolicyController_status"];
+        put: operations["AdminVoicePolicyController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/sessions/{code}/voice-pass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["GuestVoiceController_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/voice-platform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlatformVoiceController_status"];
+        put: operations["PlatformVoiceController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/voice-admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoiceAdmissionController_redeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/voice-admissions/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoiceAdmissionController_touch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/voice-admissions/detach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoiceAdmissionController_detach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/voice-admissions/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoiceAdmissionController_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoiceAdmissionController_usage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/voice-turns/begin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoiceTurnController_begin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/voice-turns/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoiceTurnController_active"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/voice-turns/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoiceTurnController_finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/voice-turns/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoiceTurnController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/voice-turns/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoiceTurnController_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pos-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PosSalesController_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pos-sales/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PosSalesController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pos-sales/imports/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PosSalesController_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pos-sales/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PosSalesController_map"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pilot-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PilotReportController_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pilot-billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PilotBillingController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlatformController_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlatformController_logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlatformController_console"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/restaurants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlatformController_onboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlatformController_createPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/restaurants/{outlet}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PlatformController_updateSubscription"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/ai-tokens/reserve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AiTokenController_reserve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/ai-tokens/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AiTokenController_settle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -736,28 +1184,6 @@ export interface components {
             history: components["schemas"]["MenuVersion"][];
             locales: components["schemas"]["LocaleStatus"][];
         };
-        SaveLocale: {
-            /** @enum {string} */
-            locale: "en" | "hi" | "mr";
-            revision: number;
-            draftRevision: number;
-            names: components["schemas"]["LocalizedName"][];
-        };
-        LocaleDraft: {
-            /** @enum {string} */
-            locale: "en" | "hi" | "mr";
-            revision: number;
-            draftRevision: number;
-        };
-        PublishMenu: {
-            currentVersion: number;
-            draftRevision: number;
-            approvedLocales: components["schemas"]["LocaleDraft"][];
-        };
-        RestoreMenu: {
-            currentVersion: number;
-            version: number;
-        };
         DishStatus: {
             dishId: string;
             /** @enum {string} */
@@ -783,6 +1209,28 @@ export interface components {
             dishes: components["schemas"]["GuestDish"][];
             media: components["schemas"]["PublishedAsset"][];
         };
+        SaveLocale: {
+            /** @enum {string} */
+            locale: "en" | "hi" | "mr";
+            revision: number;
+            draftRevision: number;
+            names: components["schemas"]["LocalizedName"][];
+        };
+        LocaleDraft: {
+            /** @enum {string} */
+            locale: "en" | "hi" | "mr";
+            revision: number;
+            draftRevision: number;
+        };
+        PublishMenu: {
+            currentVersion: number;
+            draftRevision: number;
+            approvedLocales: components["schemas"]["LocaleDraft"][];
+        };
+        RestoreMenu: {
+            currentVersion: number;
+            version: number;
+        };
         MenuQr: {
             code: string;
             /** Format: date-time */
@@ -797,6 +1245,8 @@ export interface components {
         GuestQrMenu: {
             restaurantName: string;
             menu: components["schemas"]["PublishedMenu"] | null;
+            /** @enum {string} */
+            serviceMode?: "browse_only" | "text_only";
         };
         StaffDishAvailability: {
             revision: number;
@@ -1043,6 +1493,334 @@ export interface components {
             invalidatedDishIds: string[];
             subtotalPaise: number | null;
             coversParty: boolean;
+        };
+        VoicePolicy: {
+            revision: number;
+            paused: boolean;
+            opensMinute: number | null;
+            closesMinute: number | null;
+            hourlyStarts: number;
+            platformPaused: boolean;
+            monthlyMinutes: number;
+            usedMs: number;
+            reservedMs: number;
+            planHourlyStarts: number;
+        };
+        UpdateVoicePolicy: {
+            revision: number;
+            paused: boolean;
+            opensMinute: number | null;
+            closesMinute: number | null;
+            hourlyStarts: number;
+        };
+        IssueVoicePass: {
+            challenge: string;
+        };
+        VoicePass: {
+            pass: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        VoicePlatformPolicy: {
+            revision: number;
+            paused: boolean;
+        };
+        RedeemVoicePass: {
+            pass: string;
+        };
+        VoiceLease: {
+            lease: string;
+            /** Format: uuid */
+            connectionId: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            startedAt: string;
+        };
+        VoiceConnection: {
+            lease: string;
+            /** Format: uuid */
+            connectionId: string;
+        };
+        VoiceLeaseProof: {
+            lease: string;
+        };
+        VoiceUsage: {
+            lease: string;
+            /** Format: uuid */
+            connectionId: string;
+            /** Format: uuid */
+            eventId: string;
+            billedMs: number;
+        };
+        UsageReceipt: {
+            duplicate: boolean;
+            billedMs: number;
+        };
+        VoiceTurn: {
+            lease: string;
+            /** Format: uuid */
+            connectionId: string;
+            /** Format: uuid */
+            turnId: string;
+        };
+        VoiceTurnContext: {
+            /** @enum {string} */
+            locale: "en" | "hi" | "mr";
+            /** @enum {string} */
+            mode: "mock" | "sarvam";
+            memory: {
+                [key: string]: unknown;
+            };
+        };
+        FinishVoiceTurn: {
+            lease: string;
+            /** Format: uuid */
+            connectionId: string;
+            /** Format: uuid */
+            turnId: string;
+            /** @enum {string} */
+            outcome: "recommendation" | "clarification" | "staff_handoff" | "menu_fallback";
+            memory: {
+                [key: string]: unknown;
+            };
+            askedDishId?: string;
+            recommendedDishIds?: string[];
+        };
+        SalesTotals: {
+            completedOrders: number;
+            completedLines: number;
+            refundEvents: number;
+            voidEvents: number;
+            mappedEvents: number;
+            unmappedEvents: number;
+            /** @description Exact integer paise as a decimal string */
+            grossPaise: string;
+            refundedPaise: string;
+            voidedPaise: string;
+            netPaise: string;
+            netUnits: string;
+        };
+        SalesItem: {
+            posItemId: string;
+            dishId: string | null;
+            dishName: string | null;
+            eventCount: number;
+            netUnits: string;
+            netPaise: string;
+        };
+        SalesDish: {
+            id: string;
+            name: string;
+        };
+        SalesImport: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "queued" | "applied" | "failed";
+            rowCount: number;
+            insertedCount: number | null;
+            error: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            deliveryPending?: boolean;
+        };
+        PosSalesReport: {
+            /** Format: uuid */
+            outletId: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @enum {string} */
+            freshness: "missing" | "current" | "stale";
+            /** Format: date-time */
+            lastEventAt: string | null;
+            /** Format: date-time */
+            lastImportAt: string | null;
+            totals: components["schemas"]["SalesTotals"];
+            items: components["schemas"]["SalesItem"][];
+            dishes: components["schemas"]["SalesDish"][];
+            imports: components["schemas"]["SalesImport"][];
+        };
+        SavePosMapping: {
+            posItemId: string;
+            dishId: string | null;
+        };
+        ActivityTotals: {
+            asked: number;
+            recommended: number;
+            saved: number;
+            helpful: number;
+            unhelpful: number;
+        };
+        DishActivity: {
+            dishId: string;
+            name: string;
+            asked: number;
+            recommended: number;
+            saved: number;
+            netUnits: string | null;
+        };
+        PilotMenu: {
+            qrReady: boolean;
+            /** Format: date-time */
+            publishedAt: string | null;
+            unavailableDishes: number | null;
+        };
+        PilotSales: {
+            /** @enum {string} */
+            freshness: "missing" | "current" | "stale";
+            /** Format: date-time */
+            lastEventAt: string | null;
+            /** Format: date-time */
+            lastImportAt: string | null;
+            totals: components["schemas"]["SalesTotals"];
+        };
+        PilotVoice: {
+            /** @enum {string} */
+            status: "platform_paused" | "outlet_paused" | "outside_hours" | "enabled";
+            monthlyMinutes: number;
+            usedMs: number;
+            reservedMs: number;
+            /** @enum {string} */
+            allowance: "normal" | "near_cap" | "at_cap";
+            /** @enum {string} */
+            email: "none" | "pending" | "sending" | "sent" | "simulated" | "unconfirmed";
+        };
+        PilotReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            asOf: string;
+            /** Format: date-time */
+            lastActivityAt: string | null;
+            activity: components["schemas"]["ActivityTotals"];
+            dishes: components["schemas"]["DishActivity"][];
+            menu: components["schemas"]["PilotMenu"];
+            sales: components["schemas"]["PilotSales"];
+            voice: components["schemas"]["PilotVoice"];
+        };
+        AiTokenUsage: {
+            /** Format: date */
+            month: string;
+            limit: number;
+            textTokens: number;
+            voiceTokens: number;
+            reservedTokens: number;
+            estimatedTokens: number;
+        };
+        PilotInvoice: {
+            reference: string;
+            gstin: string;
+            invoicePaise: number;
+            paidPaise: number;
+            /** @enum {string} */
+            kind: "activate" | "topup";
+            /** Format: date */
+            period: string;
+        };
+        PilotBilling: {
+            /** @enum {string} */
+            state: "trial" | "active" | "grace" | "suspended" | "unmanaged";
+            /** Format: date */
+            endsOn: string | null;
+            /** Format: date */
+            graceUntil: string | null;
+            planName: string | null;
+            aiPaused: boolean;
+            tokenUsage: components["schemas"]["AiTokenUsage"];
+            monthlyMinutes: number;
+            usedMs: number;
+            reservedMs: number;
+            invoices: components["schemas"]["PilotInvoice"][];
+        };
+        PlatformRestaurant: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            managerLogin: string | null;
+            /** Format: uuid */
+            planId: string | null;
+            aiPaused: boolean;
+            revision: number;
+            /** @enum {string|null} */
+            billingState: "trial" | "active" | "grace" | "suspended" | null;
+            voiceUsedMs: number;
+            tokenUsage: components["schemas"]["AiTokenUsage"];
+        };
+        PlatformPlan: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            monthlyTokenLimit: number;
+        };
+        AuditDetails: {
+            monthlyTokenLimit?: number;
+            managerLogin?: string;
+            planName?: string | null;
+            previousPlan?: string | null;
+            aiPaused?: boolean;
+            previousAiPaused?: boolean;
+        };
+        PlatformAuditEvent: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            action: "restaurant_created" | "plan_created" | "subscription_changed";
+            details: components["schemas"]["AuditDetails"];
+            username: string;
+            restaurantName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PlatformConsole: {
+            username: string;
+            restaurants: components["schemas"]["PlatformRestaurant"][];
+            plans: components["schemas"]["PlatformPlan"][];
+            audit: components["schemas"]["PlatformAuditEvent"][];
+        };
+        OnboardRestaurant: {
+            name: string;
+            username: string;
+            password: string;
+        };
+        PlatformRecordId: {
+            /** Format: uuid */
+            id: string;
+        };
+        CreatePlatformPlan: {
+            name: string;
+            /** @default 100000 */
+            monthlyTokenLimit: number;
+        };
+        UpdateSubscription: {
+            /** Format: uuid */
+            planId: string | null;
+            aiPaused: boolean;
+            revision: number;
+        };
+        SubscriptionRevision: {
+            revision: number;
+        };
+        ReserveAiTokens: {
+            /** Format: uuid */
+            attemptId: string;
+            /** Format: uuid */
+            turnId: string;
+            qrCode: string;
+            /** @enum {string} */
+            provider: "gemini" | "openai";
+            tokens: number;
+        };
+        SettleAiTokens: {
+            /** Format: uuid */
+            attemptId: string;
+            /** Format: uuid */
+            turnId: string;
+            tokens: number | null;
         };
     };
     responses: never;
@@ -1472,6 +2250,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MenuVersion"];
+                };
+            };
+        };
+    };
+    PublicationController_published: {
+        parameters: {
+            query?: {
+                locale?: "en" | "hi" | "mr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedMenu"];
                 };
             };
         };
@@ -1984,6 +2783,690 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CheckedRecommendation"];
                 };
+            };
+        };
+    };
+    AdminVoicePolicyController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoicePolicy"];
+                };
+            };
+        };
+    };
+    AdminVoicePolicyController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVoicePolicy"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoicePolicy"];
+                };
+            };
+        };
+    };
+    GuestVoiceController_issue: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-voice-client-ip"?: string;
+                "x-voice-browser": string;
+                "x-guest-session": string;
+                "x-voice-web-token": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueVoicePass"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoicePass"];
+                };
+            };
+        };
+    };
+    PlatformVoiceController_status: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-voice-platform-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoicePlatformPolicy"];
+                };
+            };
+        };
+    };
+    PlatformVoiceController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-voice-platform-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoicePlatformPolicy"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoicePlatformPolicy"];
+                };
+            };
+        };
+    };
+    VoiceAdmissionController_redeem: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-voice-workload-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemVoicePass"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceLease"];
+                };
+            };
+        };
+    };
+    VoiceAdmissionController_touch: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-voice-workload-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceConnection"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VoiceAdmissionController_detach: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-voice-workload-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceConnection"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VoiceAdmissionController_resume: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-voice-workload-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceLeaseProof"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceLease"];
+                };
+            };
+        };
+    };
+    VoiceAdmissionController_usage: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-voice-workload-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceUsage"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageReceipt"];
+                };
+            };
+        };
+    };
+    VoiceTurnController_begin: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+                "x-voice-menu-code": string;
+                "x-voice-workload-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceTurn"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceTurnContext"];
+                };
+            };
+        };
+    };
+    VoiceTurnController_active: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+                "x-voice-menu-code": string;
+                "x-voice-workload-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceTurn"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VoiceTurnController_finish: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+                "x-voice-menu-code": string;
+                "x-voice-workload-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishVoiceTurn"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VoiceTurnController_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+                "x-voice-menu-code": string;
+                "x-voice-workload-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceTurn"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VoiceTurnController_end: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+                "x-voice-menu-code": string;
+                "x-voice-workload-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceConnection"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageReceipt"];
+                };
+            };
+        };
+    };
+    PosSalesController_report: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosSalesReport"];
+                };
+            };
+        };
+    };
+    PosSalesController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesImport"];
+                };
+            };
+        };
+    };
+    PosSalesController_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesImport"];
+                };
+            };
+        };
+    };
+    PosSalesController_map: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePosMapping"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PilotReportController_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotReport"];
+                };
+            };
+        };
+    };
+    PilotBillingController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotBilling"];
+                };
+            };
+        };
+    };
+    PlatformController_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInResponse"];
+                };
+            };
+        };
+    };
+    PlatformController_logout: {
+        parameters: {
+            query?: never;
+            header: {
+                authorization: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformController_console: {
+        parameters: {
+            query?: never;
+            header: {
+                authorization: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformConsole"];
+                };
+            };
+        };
+    };
+    PlatformController_onboard: {
+        parameters: {
+            query?: never;
+            header: {
+                authorization: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardRestaurant"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformRecordId"];
+                };
+            };
+        };
+    };
+    PlatformController_createPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                authorization: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePlatformPlan"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformRecordId"];
+                };
+            };
+        };
+    };
+    PlatformController_updateSubscription: {
+        parameters: {
+            query?: never;
+            header: {
+                authorization: string;
+            };
+            path: {
+                outlet: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSubscription"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionRevision"];
+                };
+            };
+        };
+    };
+    AiTokenController_reserve: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+                "x-recommendation-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReserveAiTokens"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiTokenController_settle: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-guest-session": string;
+                "x-recommendation-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleAiTokens"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -695,6 +695,46 @@
         ]
       }
     },
+    "/v1/menu-publication/published": {
+      "get": {
+        "operationId": "PublicationController_published",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "hi",
+                "mr"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedMenu"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "menu publication"
+        ]
+      }
+    },
     "/v1/menu-publication/locale": {
       "put": {
         "operationId": "PublicationController_saveLocale",
@@ -1535,6 +1575,1170 @@
         },
         "tags": [
           "internal recommendations"
+        ]
+      }
+    },
+    "/v1/voice-policy": {
+      "get": {
+        "operationId": "AdminVoicePolicyController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoicePolicy"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "voice policy"
+        ]
+      },
+      "put": {
+        "operationId": "AdminVoicePolicyController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVoicePolicy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoicePolicy"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "voice policy"
+        ]
+      }
+    },
+    "/v1/guest/sessions/{code}/voice-pass": {
+      "post": {
+        "operationId": "GuestVoiceController_issue",
+        "parameters": [
+          {
+            "name": "x-voice-client-ip",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-browser",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-web-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueVoicePass"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoicePass"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "voice passes"
+        ]
+      }
+    },
+    "/internal/voice-platform": {
+      "get": {
+        "operationId": "PlatformVoiceController_status",
+        "parameters": [
+          {
+            "name": "x-voice-platform-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoicePlatformPolicy"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "internal platform voice policy"
+        ]
+      },
+      "put": {
+        "operationId": "PlatformVoiceController_update",
+        "parameters": [
+          {
+            "name": "x-voice-platform-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoicePlatformPolicy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoicePlatformPolicy"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "internal platform voice policy"
+        ]
+      }
+    },
+    "/internal/voice-admissions": {
+      "post": {
+        "operationId": "VoiceAdmissionController_redeem",
+        "parameters": [
+          {
+            "name": "x-voice-workload-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemVoicePass"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceLease"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "internal voice admission"
+        ]
+      }
+    },
+    "/internal/voice-admissions/heartbeat": {
+      "post": {
+        "operationId": "VoiceAdmissionController_touch",
+        "parameters": [
+          {
+            "name": "x-voice-workload-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceConnection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "internal voice admission"
+        ]
+      }
+    },
+    "/internal/voice-admissions/detach": {
+      "post": {
+        "operationId": "VoiceAdmissionController_detach",
+        "parameters": [
+          {
+            "name": "x-voice-workload-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceConnection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "internal voice admission"
+        ]
+      }
+    },
+    "/internal/voice-admissions/resume": {
+      "post": {
+        "operationId": "VoiceAdmissionController_resume",
+        "parameters": [
+          {
+            "name": "x-voice-workload-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceLeaseProof"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceLease"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "internal voice admission"
+        ]
+      }
+    },
+    "/internal/usage": {
+      "post": {
+        "operationId": "VoiceAdmissionController_usage",
+        "parameters": [
+          {
+            "name": "x-voice-workload-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceUsage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageReceipt"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "internal voice admission"
+        ]
+      }
+    },
+    "/internal/voice-turns/begin": {
+      "post": {
+        "operationId": "VoiceTurnController_begin",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-menu-code",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-workload-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceTurn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceTurnContext"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "internal voice turns"
+        ]
+      }
+    },
+    "/internal/voice-turns/active": {
+      "post": {
+        "operationId": "VoiceTurnController_active",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-menu-code",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-workload-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceTurn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "internal voice turns"
+        ]
+      }
+    },
+    "/internal/voice-turns/finish": {
+      "post": {
+        "operationId": "VoiceTurnController_finish",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-menu-code",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-workload-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishVoiceTurn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "internal voice turns"
+        ]
+      }
+    },
+    "/internal/voice-turns/cancel": {
+      "post": {
+        "operationId": "VoiceTurnController_cancel",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-menu-code",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-workload-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceTurn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "internal voice turns"
+        ]
+      }
+    },
+    "/internal/voice-turns/end": {
+      "post": {
+        "operationId": "VoiceTurnController_end",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-menu-code",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-voice-workload-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceConnection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageReceipt"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "internal voice turns"
+        ]
+      }
+    },
+    "/v1/pos-sales": {
+      "get": {
+        "operationId": "PosSalesController_report",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosSalesReport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "POS sales"
+        ]
+      }
+    },
+    "/v1/pos-sales/imports": {
+      "post": {
+        "operationId": "PosSalesController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesImport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "POS sales"
+        ]
+      }
+    },
+    "/v1/pos-sales/imports/{id}/retry": {
+      "post": {
+        "operationId": "PosSalesController_retry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesImport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "POS sales"
+        ]
+      }
+    },
+    "/v1/pos-sales/mapping": {
+      "put": {
+        "operationId": "PosSalesController_map",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePosMapping"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "POS sales"
+        ]
+      }
+    },
+    "/v1/pilot-report": {
+      "get": {
+        "operationId": "PilotReportController_report",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotReport"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pilot reporting"
+        ]
+      }
+    },
+    "/v1/pilot-billing": {
+      "get": {
+        "operationId": "PilotBillingController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotBilling"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Pilot billing"
+        ]
+      }
+    },
+    "/v1/platform/login": {
+      "post": {
+        "operationId": "PlatformController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "TasteMate platform"
+        ]
+      }
+    },
+    "/v1/platform/logout": {
+      "post": {
+        "operationId": "PlatformController_logout",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "TasteMate platform"
+        ]
+      }
+    },
+    "/v1/platform": {
+      "get": {
+        "operationId": "PlatformController_console",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformConsole"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "TasteMate platform"
+        ]
+      }
+    },
+    "/v1/platform/restaurants": {
+      "post": {
+        "operationId": "PlatformController_onboard",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardRestaurant"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRecordId"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "TasteMate platform"
+        ]
+      }
+    },
+    "/v1/platform/plans": {
+      "post": {
+        "operationId": "PlatformController_createPlan",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlatformPlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRecordId"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "TasteMate platform"
+        ]
+      }
+    },
+    "/v1/platform/restaurants/{outlet}/subscription": {
+      "put": {
+        "operationId": "PlatformController_updateSubscription",
+        "parameters": [
+          {
+            "name": "outlet",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSubscription"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionRevision"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "TasteMate platform"
+        ]
+      }
+    },
+    "/internal/ai-tokens/reserve": {
+      "post": {
+        "operationId": "AiTokenController_reserve",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-recommendation-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReserveAiTokens"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "internal AI usage"
+        ]
+      }
+    },
+    "/internal/ai-tokens/settle": {
+      "post": {
+        "operationId": "AiTokenController_settle",
+        "parameters": [
+          {
+            "name": "x-guest-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-recommendation-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleAiTokens"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "internal AI usage"
         ]
       }
     }
@@ -2456,6 +3660,7 @@
         "properties": {
           "current": {
             "nullable": true,
+            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MenuImport"
@@ -2626,106 +3831,6 @@
           "locales"
         ]
       },
-      "SaveLocale": {
-        "type": "object",
-        "properties": {
-          "locale": {
-            "type": "string",
-            "enum": [
-              "en",
-              "hi",
-              "mr"
-            ]
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "draftRevision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "names": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LocalizedName"
-            }
-          }
-        },
-        "required": [
-          "locale",
-          "revision",
-          "draftRevision",
-          "names"
-        ]
-      },
-      "LocaleDraft": {
-        "type": "object",
-        "properties": {
-          "locale": {
-            "type": "string",
-            "enum": [
-              "en",
-              "hi",
-              "mr"
-            ]
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "draftRevision": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
-        "required": [
-          "locale",
-          "revision",
-          "draftRevision"
-        ]
-      },
-      "PublishMenu": {
-        "type": "object",
-        "properties": {
-          "currentVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "draftRevision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "approvedLocales": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LocaleDraft"
-            }
-          }
-        },
-        "required": [
-          "currentVersion",
-          "draftRevision",
-          "approvedLocales"
-        ]
-      },
-      "RestoreMenu": {
-        "type": "object",
-        "properties": {
-          "currentVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "version": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
-        "required": [
-          "currentVersion",
-          "version"
-        ]
-      },
       "DishStatus": {
         "type": "object",
         "properties": {
@@ -2829,6 +3934,106 @@
           "media"
         ]
       },
+      "SaveLocale": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "draftRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalizedName"
+            }
+          }
+        },
+        "required": [
+          "locale",
+          "revision",
+          "draftRevision",
+          "names"
+        ]
+      },
+      "LocaleDraft": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "draftRevision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "locale",
+          "revision",
+          "draftRevision"
+        ]
+      },
+      "PublishMenu": {
+        "type": "object",
+        "properties": {
+          "currentVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "draftRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "approvedLocales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocaleDraft"
+            }
+          }
+        },
+        "required": [
+          "currentVersion",
+          "draftRevision",
+          "approvedLocales"
+        ]
+      },
+      "RestoreMenu": {
+        "type": "object",
+        "properties": {
+          "currentVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "currentVersion",
+          "version"
+        ]
+      },
       "MenuQr": {
         "type": "object",
         "properties": {
@@ -2852,6 +4057,7 @@
         "properties": {
           "qr": {
             "nullable": true,
+            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MenuQr"
@@ -2883,10 +4089,18 @@
           },
           "menu": {
             "nullable": true,
+            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/PublishedMenu"
               }
+            ]
+          },
+          "serviceMode": {
+            "type": "string",
+            "enum": [
+              "browse_only",
+              "text_only"
             ]
           }
         },
@@ -3934,6 +5148,1234 @@
           "invalidatedDishIds",
           "subtotalPaise",
           "coversParty"
+        ]
+      },
+      "VoicePolicy": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "opensMinute": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1439
+          },
+          "closesMinute": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1439
+          },
+          "hourlyStarts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120
+          },
+          "platformPaused": {
+            "type": "boolean"
+          },
+          "monthlyMinutes": {
+            "type": "integer"
+          },
+          "usedMs": {
+            "type": "integer"
+          },
+          "reservedMs": {
+            "type": "integer"
+          },
+          "planHourlyStarts": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "paused",
+          "opensMinute",
+          "closesMinute",
+          "hourlyStarts",
+          "platformPaused",
+          "monthlyMinutes",
+          "usedMs",
+          "reservedMs",
+          "planHourlyStarts"
+        ]
+      },
+      "UpdateVoicePolicy": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "opensMinute": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1439
+          },
+          "closesMinute": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1439
+          },
+          "hourlyStarts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120
+          }
+        },
+        "required": [
+          "revision",
+          "paused",
+          "opensMinute",
+          "closesMinute",
+          "hourlyStarts"
+        ]
+      },
+      "IssueVoicePass": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "challenge"
+        ]
+      },
+      "VoicePass": {
+        "type": "object",
+        "properties": {
+          "pass": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "pass",
+          "expiresAt"
+        ]
+      },
+      "VoicePlatformPolicy": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revision",
+          "paused"
+        ]
+      },
+      "RedeemVoicePass": {
+        "type": "object",
+        "properties": {
+          "pass": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pass"
+        ]
+      },
+      "VoiceLease": {
+        "type": "object",
+        "properties": {
+          "lease": {
+            "type": "string"
+          },
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "lease",
+          "connectionId",
+          "expiresAt",
+          "startedAt"
+        ]
+      },
+      "VoiceConnection": {
+        "type": "object",
+        "properties": {
+          "lease": {
+            "type": "string"
+          },
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "lease",
+          "connectionId"
+        ]
+      },
+      "VoiceLeaseProof": {
+        "type": "object",
+        "properties": {
+          "lease": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lease"
+        ]
+      },
+      "VoiceUsage": {
+        "type": "object",
+        "properties": {
+          "lease": {
+            "type": "string"
+          },
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "billedMs": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "lease",
+          "connectionId",
+          "eventId",
+          "billedMs"
+        ]
+      },
+      "UsageReceipt": {
+        "type": "object",
+        "properties": {
+          "duplicate": {
+            "type": "boolean"
+          },
+          "billedMs": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "duplicate",
+          "billedMs"
+        ]
+      },
+      "VoiceTurn": {
+        "type": "object",
+        "properties": {
+          "lease": {
+            "type": "string"
+          },
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "turnId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "lease",
+          "connectionId",
+          "turnId"
+        ]
+      },
+      "VoiceTurnContext": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "sarvam"
+            ]
+          },
+          "memory": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "locale",
+          "mode",
+          "memory"
+        ]
+      },
+      "FinishVoiceTurn": {
+        "type": "object",
+        "properties": {
+          "lease": {
+            "type": "string"
+          },
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "turnId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "recommendation",
+              "clarification",
+              "staff_handoff",
+              "menu_fallback"
+            ]
+          },
+          "memory": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "askedDishId": {
+            "type": "string"
+          },
+          "recommendedDishIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "lease",
+          "connectionId",
+          "turnId",
+          "outcome",
+          "memory"
+        ]
+      },
+      "SalesTotals": {
+        "type": "object",
+        "properties": {
+          "completedOrders": {
+            "type": "integer"
+          },
+          "completedLines": {
+            "type": "integer"
+          },
+          "refundEvents": {
+            "type": "integer"
+          },
+          "voidEvents": {
+            "type": "integer"
+          },
+          "mappedEvents": {
+            "type": "integer"
+          },
+          "unmappedEvents": {
+            "type": "integer"
+          },
+          "grossPaise": {
+            "type": "string",
+            "description": "Exact integer paise as a decimal string"
+          },
+          "refundedPaise": {
+            "type": "string"
+          },
+          "voidedPaise": {
+            "type": "string"
+          },
+          "netPaise": {
+            "type": "string"
+          },
+          "netUnits": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "completedOrders",
+          "completedLines",
+          "refundEvents",
+          "voidEvents",
+          "mappedEvents",
+          "unmappedEvents",
+          "grossPaise",
+          "refundedPaise",
+          "voidedPaise",
+          "netPaise",
+          "netUnits"
+        ]
+      },
+      "SalesItem": {
+        "type": "object",
+        "properties": {
+          "posItemId": {
+            "type": "string"
+          },
+          "dishId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dishName": {
+            "type": "string",
+            "nullable": true
+          },
+          "eventCount": {
+            "type": "integer"
+          },
+          "netUnits": {
+            "type": "string"
+          },
+          "netPaise": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "posItemId",
+          "dishId",
+          "dishName",
+          "eventCount",
+          "netUnits",
+          "netPaise"
+        ]
+      },
+      "SalesDish": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "SalesImport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "applied",
+              "failed"
+            ]
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "insertedCount": {
+            "type": "integer",
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliveryPending": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "rowCount",
+          "insertedCount",
+          "error",
+          "createdAt"
+        ]
+      },
+      "PosSalesReport": {
+        "type": "object",
+        "properties": {
+          "outletId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "current",
+              "stale"
+            ]
+          },
+          "lastEventAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastImportAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SalesTotals"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesItem"
+            }
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesDish"
+            }
+          },
+          "imports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesImport"
+            }
+          }
+        },
+        "required": [
+          "outletId",
+          "from",
+          "to",
+          "freshness",
+          "lastEventAt",
+          "lastImportAt",
+          "totals",
+          "items",
+          "dishes",
+          "imports"
+        ]
+      },
+      "SavePosMapping": {
+        "type": "object",
+        "properties": {
+          "posItemId": {
+            "type": "string"
+          },
+          "dishId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "posItemId",
+          "dishId"
+        ]
+      },
+      "ActivityTotals": {
+        "type": "object",
+        "properties": {
+          "asked": {
+            "type": "integer"
+          },
+          "recommended": {
+            "type": "integer"
+          },
+          "saved": {
+            "type": "integer"
+          },
+          "helpful": {
+            "type": "integer"
+          },
+          "unhelpful": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asked",
+          "recommended",
+          "saved",
+          "helpful",
+          "unhelpful"
+        ]
+      },
+      "DishActivity": {
+        "type": "object",
+        "properties": {
+          "dishId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "asked": {
+            "type": "integer"
+          },
+          "recommended": {
+            "type": "integer"
+          },
+          "saved": {
+            "type": "integer"
+          },
+          "netUnits": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "dishId",
+          "name",
+          "asked",
+          "recommended",
+          "saved",
+          "netUnits"
+        ]
+      },
+      "PilotMenu": {
+        "type": "object",
+        "properties": {
+          "qrReady": {
+            "type": "boolean"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "unavailableDishes": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "qrReady",
+          "publishedAt",
+          "unavailableDishes"
+        ]
+      },
+      "PilotSales": {
+        "type": "object",
+        "properties": {
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "current",
+              "stale"
+            ]
+          },
+          "lastEventAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastImportAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SalesTotals"
+          }
+        },
+        "required": [
+          "freshness",
+          "lastEventAt",
+          "lastImportAt",
+          "totals"
+        ]
+      },
+      "PilotVoice": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "platform_paused",
+              "outlet_paused",
+              "outside_hours",
+              "enabled"
+            ]
+          },
+          "monthlyMinutes": {
+            "type": "integer"
+          },
+          "usedMs": {
+            "type": "integer"
+          },
+          "reservedMs": {
+            "type": "integer"
+          },
+          "allowance": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "near_cap",
+              "at_cap"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "sending",
+              "sent",
+              "simulated",
+              "unconfirmed"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "monthlyMinutes",
+          "usedMs",
+          "reservedMs",
+          "allowance",
+          "email"
+        ]
+      },
+      "PilotReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "activity": {
+            "$ref": "#/components/schemas/ActivityTotals"
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DishActivity"
+            }
+          },
+          "menu": {
+            "$ref": "#/components/schemas/PilotMenu"
+          },
+          "sales": {
+            "$ref": "#/components/schemas/PilotSales"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/PilotVoice"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "asOf",
+          "lastActivityAt",
+          "activity",
+          "dishes",
+          "menu",
+          "sales",
+          "voice"
+        ]
+      },
+      "AiTokenUsage": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "textTokens": {
+            "type": "number"
+          },
+          "voiceTokens": {
+            "type": "number"
+          },
+          "reservedTokens": {
+            "type": "number"
+          },
+          "estimatedTokens": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "month",
+          "limit",
+          "textTokens",
+          "voiceTokens",
+          "reservedTokens",
+          "estimatedTokens"
+        ]
+      },
+      "PilotInvoice": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "gstin": {
+            "type": "string"
+          },
+          "invoicePaise": {
+            "type": "number"
+          },
+          "paidPaise": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "activate",
+              "topup"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "reference",
+          "gstin",
+          "invoicePaise",
+          "paidPaise",
+          "kind",
+          "period"
+        ]
+      },
+      "PilotBilling": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "trial",
+              "active",
+              "grace",
+              "suspended",
+              "unmanaged"
+            ]
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "graceUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "planName": {
+            "type": "string",
+            "nullable": true
+          },
+          "aiPaused": {
+            "type": "boolean"
+          },
+          "tokenUsage": {
+            "$ref": "#/components/schemas/AiTokenUsage"
+          },
+          "monthlyMinutes": {
+            "type": "number"
+          },
+          "usedMs": {
+            "type": "number"
+          },
+          "reservedMs": {
+            "type": "number"
+          },
+          "invoices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PilotInvoice"
+            }
+          }
+        },
+        "required": [
+          "state",
+          "endsOn",
+          "graceUntil",
+          "planName",
+          "aiPaused",
+          "tokenUsage",
+          "monthlyMinutes",
+          "usedMs",
+          "reservedMs",
+          "invoices"
+        ]
+      },
+      "PlatformRestaurant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "managerLogin": {
+            "type": "string",
+            "nullable": true
+          },
+          "planId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "aiPaused": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "billingState": {
+            "type": "string",
+            "enum": [
+              "trial",
+              "active",
+              "grace",
+              "suspended"
+            ],
+            "nullable": true
+          },
+          "voiceUsedMs": {
+            "type": "number"
+          },
+          "tokenUsage": {
+            "$ref": "#/components/schemas/AiTokenUsage"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "managerLogin",
+          "planId",
+          "aiPaused",
+          "revision",
+          "billingState",
+          "voiceUsedMs",
+          "tokenUsage"
+        ]
+      },
+      "PlatformPlan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "monthlyTokenLimit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "monthlyTokenLimit"
+        ]
+      },
+      "AuditDetails": {
+        "type": "object",
+        "properties": {
+          "monthlyTokenLimit": {
+            "type": "number"
+          },
+          "managerLogin": {
+            "type": "string"
+          },
+          "planName": {
+            "type": "string",
+            "nullable": true
+          },
+          "previousPlan": {
+            "type": "string",
+            "nullable": true
+          },
+          "aiPaused": {
+            "type": "boolean"
+          },
+          "previousAiPaused": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PlatformAuditEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "restaurant_created",
+              "plan_created",
+              "subscription_changed"
+            ]
+          },
+          "details": {
+            "$ref": "#/components/schemas/AuditDetails"
+          },
+          "username": {
+            "type": "string"
+          },
+          "restaurantName": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "details",
+          "username",
+          "restaurantName",
+          "createdAt"
+        ]
+      },
+      "PlatformConsole": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "restaurants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformRestaurant"
+            }
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformPlan"
+            }
+          },
+          "audit": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformAuditEvent"
+            }
+          }
+        },
+        "required": [
+          "username",
+          "restaurants",
+          "plans",
+          "audit"
+        ]
+      },
+      "OnboardRestaurant": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "username": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 64
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 256,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "name",
+          "username",
+          "password"
+        ]
+      },
+      "PlatformRecordId": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "CreatePlatformPlan": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "monthlyTokenLimit": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "default": 100000
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateSubscription": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "aiPaused": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483646
+          }
+        },
+        "required": [
+          "planId",
+          "aiPaused",
+          "revision"
+        ]
+      },
+      "SubscriptionRevision": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "ReserveAiTokens": {
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "turnId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "qrCode": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16}$"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "gemini",
+              "openai"
+            ]
+          },
+          "tokens": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 65536
+          }
+        },
+        "required": [
+          "attemptId",
+          "turnId",
+          "qrCode",
+          "provider",
+          "tokens"
+        ]
+      },
+      "SettleAiTokens": {
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "turnId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tokens": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "nullable": true
+          }
+        },
+        "required": [
+          "attemptId",
+          "turnId",
+          "tokens"
         ]
       }
     }

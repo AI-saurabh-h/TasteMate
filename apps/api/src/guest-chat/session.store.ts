@@ -16,11 +16,14 @@ const digest = (value: string) =>
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const receiptPattern = /^([a-f0-9]{64})\.([A-Za-z0-9_-]{43})$/;
 
-export function guestKeys(sessionDigest: string) {
-  return [
+export function guestKeys(sessionDigest: string, voiceTurnId?: string) {
+  const keys = [
     `tastemate:guest:{${sessionDigest}}:session`,
     `tastemate:guest:{${sessionDigest}}:review`,
   ];
+  if (voiceTurnId)
+    keys.push(`tastemate:guest:{${sessionDigest}}:voice:${voiceTurnId}`);
+  return keys;
 }
 
 export interface GuestSession {
@@ -99,13 +102,18 @@ export class GuestSessionStore implements OnModuleDestroy {
     };
   }
 
-  async begin(code: string, token: string) {
+  async begin(code: string, token: string, voiceTurnId?: string) {
     if (!tokenPattern.test(token)) return { result: "missing" };
-    const turn = randomUUID();
+    const turn = voiceTurnId ?? randomUUID();
     const [result, locale, preferences] = await this.evaluate(
       scripts.beginTurn,
-      guestKeys(digest(token)),
-      [code, turn],
+      guestKeys(digest(token), voiceTurnId),
+      [
+        code,
+        turn,
+        voiceTurnId ? "voice" : "text",
+        voiceTurnId ? "25000" : "15000",
+      ],
     );
     return {
       result,
@@ -123,16 +131,18 @@ export class GuestSessionStore implements OnModuleDestroy {
     turn: string,
     outcome: TurnOutcome = "menu_fallback",
     memory?: TurnMemory,
+    kind: "text" | "voice" = "text",
   ) {
     if (!tokenPattern.test(token)) return false;
     const [result] = await this.evaluate(
       scripts.finishTurn,
-      guestKeys(digest(token)),
+      guestKeys(digest(token), kind === "voice" ? turn : undefined),
       [
         code,
         turn,
         outcome,
         memory ? JSON.stringify(boundedMemory(memory)) : "",
+        kind,
       ],
     );
     return result === "ok";
@@ -143,13 +153,21 @@ export class GuestSessionStore implements OnModuleDestroy {
     token: string,
     turn: string,
   ): Promise<Locale | null> {
+    return (await this.activeTurn(code, token, turn))?.locale ?? null;
+  }
+
+  async activeTurn(code: string, token: string, turn: string) {
     if (!tokenPattern.test(token)) return null;
-    const [result, locale] = await this.evaluate(
+    const [result, locale, kind] = await this.evaluate(
       scripts.readTurn,
       guestKeys(digest(token)),
       [code, turn],
     );
-    return result === "ok" ? (locale as Locale) : null;
+    if (result !== "ok") return null;
+    return {
+      locale: locale as Locale,
+      channel: kind === "voice" ? "voice" : "text",
+    };
   }
 
   async readShortlist(
@@ -203,13 +221,13 @@ export class GuestSessionStore implements OnModuleDestroy {
   }
 
   async saveFeedback(code: string, token: string, helpful: boolean) {
-    if (!tokenPattern.test(token)) return false;
+    if (!tokenPattern.test(token)) return "missing";
     const [result] = await this.evaluate(
       scripts.writeFeedback,
       guestKeys(digest(token)),
       [code, helpful ? "yes" : "no"],
     );
-    return result === "ok";
+    return result;
   }
 
   async abandon(code: string, token: string, turn: string) {
@@ -217,6 +235,15 @@ export class GuestSessionStore implements OnModuleDestroy {
       code,
       turn,
     ]);
+  }
+
+  async cancelVoice(code: string, token: string, turn: string) {
+    if (!tokenPattern.test(token)) return;
+    await this.evaluate(
+      scripts.cancelVoiceTurn,
+      guestKeys(digest(token), turn),
+      [code, turn],
+    );
   }
 
   async close(code: string, token: string) {

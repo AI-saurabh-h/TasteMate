@@ -195,3 +195,4 @@ class TextReply(StrictModel):
     cards: list[MenuCard] = Field(default_factory=list)
     memory: TurnMemory = Field(default_factory=TurnMemory)
     stageMs: dict[str, float] = Field(default_factory=dict)
+    askedDishId: EntryId | None = None

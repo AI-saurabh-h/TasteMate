@@ -1,3 +1,5 @@
+import { guestEntitlement } from "../billing/billing-access";
+import { hasAiTokens } from "../billing/token-access";
 import type { AvailabilityOverlay } from "../availability/availability.dto";
 import {
   ConflictException,
@@ -71,7 +73,12 @@ export class QrService {
     });
   }
 
-  async read(pool: Pool, code: string, locale: Locale): Promise<GuestQrMenu> {
+  async read(
+    pool: Pool,
+    code: string,
+    locale: Locale,
+    { checkTokenAllowance = true } = {},
+  ): Promise<GuestQrMenu> {
     if (!qrCodePattern.test(code))
       throw new NotFoundException("This menu link is unavailable.");
     const { rows } = await pool.query<{
@@ -80,13 +87,22 @@ export class QrService {
       snapshot: Snapshot | null;
       availability: AvailabilityOverlay | null;
     }>(
-      "SELECT restaurant_name, version, snapshot, catalogue.current_guest_availability(version) AS availability FROM catalogue.qr_guest_menu($1)",
+      "SELECT restaurant_name, version, snapshot, catalogue.qr_guest_availability($1) AS availability FROM catalogue.qr_guest_menu($1)",
       [code],
     );
     const row = rows[0];
     if (!row) throw new NotFoundException("This menu link is unavailable.");
+    const entitlement = await guestEntitlement(pool, code);
+    const browseOnly =
+      entitlement === "suspended" ||
+      (checkTokenAllowance && !(await hasAiTokens(pool, code)));
     return {
       restaurantName: row.restaurant_name,
+      ...(browseOnly && {
+        serviceMode: "browse_only" as const,
+      }),
+      ...(!browseOnly &&
+        entitlement === "grace" && { serviceMode: "text_only" as const }),
       menu:
         row.version && row.snapshot
           ? presentPublishedMenu(
@@ -106,10 +122,7 @@ export class QrService {
       throw new NotFoundException("This menu link is unavailable.");
     const { rows } = await pool.query<{
       availability: AvailabilityOverlay | null;
-    }>(
-      "SELECT catalogue.current_guest_availability(version) AS availability FROM catalogue.qr_guest_menu($1)",
-      [code],
-    );
+    }>("SELECT catalogue.qr_guest_availability($1) AS availability", [code]);
     if (!rows[0]?.availability)
       throw new NotFoundException("Availability is unavailable.");
     return rows[0].availability;

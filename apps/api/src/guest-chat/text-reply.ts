@@ -1,9 +1,11 @@
 import { dishIdPattern } from "../catalogue/catalogue.dto";
 import { isFeatureEnabled } from "../feature-flags";
+import { HttpException, HttpStatus } from "@nestjs/common";
+import { tokenAllowanceMessage } from "../billing/token-access";
 import type { Locale } from "../publication/publication.dto";
 import type { ChatReply } from "./chat.dto";
 
-const outcomes = [
+export const turnOutcomes = [
   "recommendation",
   "clarification",
   "staff_handoff",
@@ -26,7 +28,7 @@ export interface TurnMemory {
   awaiting?: "party_size";
 }
 
-export type TurnOutcome = (typeof outcomes)[number];
+export type TurnOutcome = (typeof turnOutcomes)[number];
 
 export function boundedMemory(input?: TurnMemory | null): TurnMemory {
   if (!input) return {};
@@ -74,12 +76,14 @@ export async function textReply(input: {
   reply: ChatReply;
   outcome: TurnOutcome;
   memory: TurnMemory;
+  askedDishId: string | null;
 } | null> {
   const workload = process.env.RECOMMENDATION_WORKLOAD_TOKEN;
   if (!workload || !isFeatureEnabled("text_chat_enabled")) return null;
   const { session, ...body } = input;
+  let response: Response;
   try {
-    const response = await fetch(
+    response = await fetch(
       new URL(
         "/internal/text-turn",
         process.env.RECOMMENDATION_AI_ORIGIN || "http://127.0.0.1:3002",
@@ -96,10 +100,25 @@ export async function textReply(input: {
         redirect: "error",
       },
     );
-    if (!response.ok) return null;
-    const result: ChatReply & { outcome: TurnOutcome; memory: TurnMemory } =
-      await response.json();
-    if (!outcomes.includes(result.outcome) || typeof result.reply !== "string")
+  } catch {
+    return null;
+  }
+  if (response.status === 429)
+    throw new HttpException(
+      tokenAllowanceMessage,
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  if (!response.ok) return null;
+  try {
+    const result: ChatReply & {
+      outcome: TurnOutcome;
+      memory: TurnMemory;
+      askedDishId?: unknown;
+    } = await response.json();
+    if (
+      !turnOutcomes.includes(result.outcome) ||
+      typeof result.reply !== "string"
+    )
       return null;
     return {
       reply: {
@@ -109,6 +128,8 @@ export async function textReply(input: {
       },
       outcome: result.outcome,
       memory: boundedMemory(result.memory),
+      askedDishId:
+        typeof result.askedDishId === "string" ? result.askedDishId : null,
     };
   } catch {
     return null;

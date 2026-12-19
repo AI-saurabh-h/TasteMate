@@ -3,6 +3,7 @@ import {
   type CanActivate,
   Controller,
   type ExecutionContext,
+  ForbiddenException,
   Header,
   Headers,
   HttpCode,
@@ -87,11 +88,16 @@ export class RecommendationController {
   private async currentMenu(input: CandidateRequest, token: string) {
     validateIntent(input.intent);
     const locale = await this.activeLocale(input, token);
-    const { menu } = await this.qr.read(
+    const { menu, serviceMode } = await this.qr.read(
       await this.identity.database(),
       input.qrCode,
       locale,
+      { checkTokenAllowance: false },
     );
+    if (serviceMode === "browse_only")
+      throw new ForbiddenException(
+        "Menu browsing is available. Ask restaurant staff for help.",
+      );
     if (!menu)
       throw new NotFoundException(
         "The restaurant menu has not been published.",

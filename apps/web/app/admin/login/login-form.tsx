@@ -4,8 +4,12 @@ import { useActionState } from "react";
 import { signIn } from "../actions";
 import styles from "../admin.module.css";
 
-export default function LoginForm() {
-  const [message, action, pending] = useActionState(signIn, "");
+export default function LoginForm({
+  signInAction = signIn,
+}: {
+  signInAction?: typeof signIn;
+}) {
+  const [message, action, pending] = useActionState(signInAction, "");
   return (
     <form action={action} className={styles.form}>
       <label htmlFor="login-id">Login ID</label>

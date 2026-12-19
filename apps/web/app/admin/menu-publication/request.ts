@@ -38,13 +38,6 @@ export async function publicationRequest(
 export async function publishedMenu(
   locale: LocaleDraft["locale"],
 ): Promise<PublishedMenu | null> {
-  const origin = process.env.API_ORIGIN || "http://127.0.0.1:3001";
-  const response = await fetch(
-    new URL(`/v1/public/menu?locale=${locale}`, origin),
-    {
-      signal: AbortSignal.timeout(8000),
-      cache: "no-store",
-    },
-  ).catch(() => null);
+  const response = await publicationRequest(`/published?locale=${locale}`);
   return response?.ok ? response.json() : null;
 }

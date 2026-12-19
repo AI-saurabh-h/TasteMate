@@ -17,6 +17,10 @@ const StockContext = createContext<{
   labels: Labels;
 } | null>(null);
 
+export function useAvailability() {
+  return useContext(StockContext)?.overlay?.dishes;
+}
+
 export function LiveStock({
   code,
   version,

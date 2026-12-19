@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getGuestMenu, qrCodePattern, type MenuLocale } from "../../guest-data";
+import { GuestHeader } from "../guest-header";
 import styles from "../menu.module.css";
-import { shortlistCopy } from "../shortlist/copy";
 import { chatCopy } from "./copy";
 import { ChatShell } from "./shell";
 import {
@@ -38,28 +38,37 @@ export default async function GuestChatPage({
     response && response.ok ? await response.json() : null;
   const sessionLocale = current?.locale ?? locale;
   const labels = chatCopy[sessionLocale];
-  const canChat = menu.state === "live" && !!menu.data.menu;
+  const canChat =
+    menu.state === "live" &&
+    !!menu.data.menu &&
+    menu.data.serviceMode !== "browse_only";
+  const voiceSiteKey =
+    canChat &&
+    menu.data.serviceMode !== "text_only" &&
+    process.env.VOICE_ENABLED === "true" &&
+    process.env.VOICE_WORKLOAD_TOKEN &&
+    process.env.VOICE_WEB_TOKEN
+      ? process.env.VOICE_TURNSTILE_SITE_KEY
+      : undefined;
   return (
-    <main lang={sessionLocale} className={styles.shell}>
-      <header className={styles.hero}>
-        <div className={styles.inner}>
-          <a
-            href={`/menu/${code}?locale=${locale}`}
-            style={{ color: "inherit" }}
-          >
-            {labels.back}
-          </a>
-          {" · "}
-          <a
-            href={`/menu/${code}/shortlist?locale=${sessionLocale}`}
-            style={{ color: "inherit" }}
-          >
-            {shortlistCopy[sessionLocale].title}
-          </a>
+    <main lang={sessionLocale} className={styles.shell} data-dock={canChat}>
+      <GuestHeader
+        code={code}
+        locale={sessionLocale}
+        active="chat"
+        interactive={canChat}
+      />
+      <div
+        id="guest-content"
+        tabIndex={-1}
+        className={`${styles.inner} ${styles.content} ${styles.taskContent}`}
+      >
+        <header className={styles.hero}>
+          {!canChat && (
+            <a href={`/menu/${code}?locale=${locale}`}>{labels.back}</a>
+          )}
           <h1>{labels.title}</h1>
-        </div>
-      </header>
-      <div className={`${styles.inner} ${styles.content}`}>
+        </header>
         <ChatShell
           code={code}
           locale={sessionLocale}
@@ -67,6 +76,7 @@ export default async function GuestChatPage({
           hasReceipt={hasReceipt}
           hasSession={hasSession}
           canChat={canChat}
+          voiceSiteKey={voiceSiteKey}
         />
       </div>
     </main>
