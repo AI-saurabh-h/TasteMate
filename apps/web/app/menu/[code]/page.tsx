@@ -8,6 +8,7 @@ import {
   type PublishedAsset,
 } from "../guest-data";
 import { copy, sensoryLabels, tasteLabels } from "./guest-copy";
+import { configuredGuestVoice } from "./chat/voice-config";
 import { LiveStock, StockLabel } from "./stock";
 import { DishFinder } from "./dish-finder";
 import { GuestHeader } from "./guest-header";
@@ -153,6 +154,8 @@ export default async function GuestMenuPage({
     result.state === "live" &&
     !!menu &&
     result.data.serviceMode !== "browse_only";
+  const showVoice =
+    interactive && data?.serviceMode !== "text_only" && configuredGuestVoice();
 
   return (
     <main lang={locale} className={styles.shell} data-dock={interactive}>
@@ -169,6 +172,14 @@ export default async function GuestMenuPage({
       >
         <div className={menu ? styles.menuHero : styles.hero}>
           <h1>{data?.restaurantName ?? labels.menu}</h1>
+          {showVoice && (
+            <Link
+              className={styles.voiceLink}
+              href={`/menu/${code}/chat?locale=${locale}`}
+            >
+              {labels.voice}
+            </Link>
+          )}
         </div>
         {data?.serviceMode === "browse_only" && (
           <p role="status" className={styles.notice}>

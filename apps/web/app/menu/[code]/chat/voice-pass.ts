@@ -6,11 +6,19 @@ import { cookies, headers } from "next/headers";
 import type { components } from "../../../../../../packages/contracts/generated/api";
 import { apiOrigin, qrCodePattern } from "../../guest-data";
 import { sessionCookie } from "./request";
+import { configuredGuestVoice } from "./voice-config";
 
-export async function requestVoicePass(code: string, challenge: string) {
+export async function requestVoicePass(code: string, challenge?: string) {
   const workload = process.env.VOICE_WEB_TOKEN;
-  if (process.env.VOICE_ENABLED !== "true" || !workload) return { status: 403 };
-  if (!qrCodePattern.test(code) || !challenge || challenge.length > 2048)
+  const access = configuredGuestVoice();
+  if (!access || !workload) return { status: 403 };
+  const proof = access.mode === "mock" ? "phase15-test-challenge" : challenge;
+  if (
+    !qrCodePattern.test(code) ||
+    typeof proof !== "string" ||
+    !proof ||
+    proof.length > 2048
+  )
     return { status: 400 };
   const jar = await cookies();
   const guest = jar.get(sessionCookie)?.value;
@@ -43,7 +51,7 @@ export async function requestVoicePass(code: string, challenge: string) {
         "x-voice-browser": browser,
         ...(isIP(address) && { "x-voice-client-ip": address }),
       },
-      body: JSON.stringify({ challenge }),
+      body: JSON.stringify({ challenge: proof }),
     },
   ).catch(() => new Response(null, { status: 503 }));
   if (!response.ok) return { status: response.status };

@@ -11,6 +11,7 @@ import { chatCopy } from "./copy";
 import type { GuestChatReply, GuestSession } from "./request";
 import styles from "./chat.module.css";
 import type { VoiceHandle } from "./voice-access";
+import type { GuestVoiceAccess } from "./voice-config";
 
 const VoiceAccess = dynamic(
   () => import("./voice-access").then((module) => module.VoiceAccess),
@@ -31,7 +32,7 @@ export function ChatShell({
   hasReceipt,
   hasSession,
   canChat,
-  voiceSiteKey,
+  voiceAccess,
 }: {
   code: string;
   locale: MenuLocale;
@@ -39,7 +40,7 @@ export function ChatShell({
   hasReceipt: boolean;
   hasSession: boolean;
   canChat: boolean;
-  voiceSiteKey?: string;
+  voiceAccess?: GuestVoiceAccess;
 }) {
   const labels = chatCopy[locale];
   const shortlistLabels = shortlistCopy[locale];
@@ -169,10 +170,10 @@ export function ChatShell({
               </li>
             ))}
           </ol>
-          {voiceSiteKey && (
+          {voiceAccess && (
             <VoiceAccess
               code={code}
-              siteKey={voiceSiteKey}
+              access={voiceAccess}
               locale={locale}
               handle={voice}
               disabled={pending}

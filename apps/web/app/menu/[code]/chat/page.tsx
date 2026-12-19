@@ -5,6 +5,7 @@ import { GuestHeader } from "../guest-header";
 import styles from "../menu.module.css";
 import { chatCopy } from "./copy";
 import { ChatShell } from "./shell";
+import { configuredGuestVoice } from "./voice-config";
 import {
   chatRequest,
   type GuestSession,
@@ -42,13 +43,9 @@ export default async function GuestChatPage({
     menu.state === "live" &&
     !!menu.data.menu &&
     menu.data.serviceMode !== "browse_only";
-  const voiceSiteKey =
-    canChat &&
-    menu.data.serviceMode !== "text_only" &&
-    process.env.VOICE_ENABLED === "true" &&
-    process.env.VOICE_WORKLOAD_TOKEN &&
-    process.env.VOICE_WEB_TOKEN
-      ? process.env.VOICE_TURNSTILE_SITE_KEY
+  const voiceAccess =
+    canChat && menu.data.serviceMode !== "text_only"
+      ? configuredGuestVoice()
       : undefined;
   return (
     <main lang={sessionLocale} className={styles.shell} data-dock={canChat}>
@@ -76,7 +73,7 @@ export default async function GuestChatPage({
           hasReceipt={hasReceipt}
           hasSession={hasSession}
           canChat={canChat}
-          voiceSiteKey={voiceSiteKey}
+          voiceAccess={voiceAccess}
         />
       </div>
     </main>

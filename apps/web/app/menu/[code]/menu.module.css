@@ -239,6 +239,19 @@
   text-wrap: balance;
 }
 
+.voiceLink {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 1rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 0.6rem;
+  background: #fff7eb;
+  color: #3a1f13;
+  font-weight: 650;
+}
+
 .sectionHeading {
   display: flex;
   align-items: center;

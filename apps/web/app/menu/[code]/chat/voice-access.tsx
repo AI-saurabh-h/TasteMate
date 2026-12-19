@@ -12,6 +12,7 @@ import {
 import type { components } from "../../../../../../packages/contracts/generated/ai";
 import type { MenuLocale } from "../../guest-data";
 import styles from "./chat.module.css";
+import type { GuestVoiceAccess } from "./voice-config";
 import { requestVoicePass } from "./voice-pass";
 
 type Widget = {
@@ -60,6 +61,7 @@ const mediaTypes = [
 const copy = {
   en: {
     enable: "Start voice",
+    demo: "Demo voice uses a sample transcript and silent audio.",
     ready: "Tap Record and speak. You can record for up to 12 seconds.",
     unavailable: "Voice is unavailable. You can still use text chat.",
     microphone:
@@ -84,6 +86,7 @@ const copy = {
   },
   hi: {
     enable: "आवाज़ शुरू करें",
+    demo: "डेमो में उदाहरण के तौर पर लिखित सवाल और बिना आवाज़ का ऑडियो इस्तेमाल होता है।",
     ready: "रिकॉर्ड दबाकर बोलें। आप 12 सेकंड तक रिकॉर्ड कर सकते हैं।",
     unavailable: "आवाज़ उपलब्ध नहीं है। आप लिखकर पूछ सकते हैं।",
     microphone: "ब्राउज़र में माइक्रोफ़ोन की अनुमति दें या अपना सवाल लिखें।",
@@ -105,6 +108,7 @@ const copy = {
   },
   mr: {
     enable: "आवाज सुरू करा",
+    demo: "डेमोमध्ये नमुना प्रश्न आणि आवाज नसलेले ऑडिओ वापरले जाते.",
     ready: "रेकॉर्ड करा दाबून बोला. तुम्ही 12 सेकंदांपर्यंत रेकॉर्ड करू शकता.",
     unavailable: "आवाज उपलब्ध नाही. तुम्ही लिहून विचारू शकता.",
     microphone: "ब्राउझरमध्ये मायक्रोफोनला परवानगी द्या किंवा प्रश्न लिहा.",
@@ -128,7 +132,7 @@ const copy = {
 
 export function VoiceAccess({
   code,
-  siteKey,
+  access,
   locale,
   onReply,
   onType,
@@ -136,7 +140,7 @@ export function VoiceAccess({
   disabled,
 }: {
   code: string;
-  siteKey: string;
+  access: GuestVoiceAccess;
   locale: MenuLocale;
   onReply: (result: VoiceReply) => void;
   onType: () => void;
@@ -284,47 +288,60 @@ export function VoiceAccess({
     };
   }, [connected, control, labels, stop]);
 
+  const verificationFailed = useCallback(() => {
+    setMessage(labels.unavailable);
+    setPhase("idle");
+  }, [labels]);
+
+  const openVoice = useCallback(
+    async (isCurrent: () => boolean, challenge?: string) => {
+      try {
+        const result = await requestVoicePass(code, challenge);
+        if (!isCurrent()) return;
+        if (!result.pass) return verificationFailed();
+        const response = await control({
+          action: "open",
+          voicePass: result.pass.pass,
+        });
+        if (!response?.ok) {
+          if (isCurrent()) verificationFailed();
+          return;
+        }
+        const lease: Lease = await response.json();
+        if (!isCurrent()) {
+          void control({
+            action: "close",
+            lease: lease.lease,
+            connectionId: lease.connectionId,
+          });
+          return;
+        }
+        current.current = lease;
+        setMessage(labels.ready);
+        setPhase("ready");
+      } catch {
+        if (isCurrent()) verificationFailed();
+      }
+    },
+    [code, control, labels, verificationFailed],
+  );
+
+  const siteKey = access.mode === "managed" ? access.siteKey : undefined;
   useEffect(() => {
-    if (phase !== "verifying" || !loaded || !container.current) return;
+    if (!siteKey || phase !== "verifying" || !loaded || !container.current)
+      return;
     const turnstile = (window as Window & { turnstile?: Widget }).turnstile;
     if (!turnstile) return;
     const version = operation.current;
     let active = true;
-    function failed() {
-      if (!active || operation.current !== version) return;
-      setMessage(labels.unavailable);
-      setPhase("idle");
-    }
+    const isCurrent = () => active && operation.current === version;
+    const failed = () => {
+      if (isCurrent()) verificationFailed();
+    };
     const id = turnstile.render(container.current, {
       sitekey: siteKey,
       action: "voice_admission",
-      callback: (token) =>
-        void (async () => {
-          try {
-            const result = await requestVoicePass(code, token);
-            if (!result.pass || !active || operation.current !== version)
-              return failed();
-            const response = await control({
-              action: "open",
-              voicePass: result.pass.pass,
-            });
-            if (!response?.ok) return failed();
-            const lease: Lease = await response.json();
-            if (!active || operation.current !== version) {
-              void control({
-                action: "close",
-                lease: lease.lease,
-                connectionId: lease.connectionId,
-              });
-              return;
-            }
-            current.current = lease;
-            setMessage(labels.ready);
-            setPhase("ready");
-          } catch {
-            failed();
-          }
-        })(),
+      callback: (token) => void openVoice(isCurrent, token),
       "error-callback": failed,
       "expired-callback": failed,
     });
@@ -332,7 +349,7 @@ export function VoiceAccess({
       active = false;
       turnstile.remove(id);
     };
-  }, [phase, loaded, siteKey, code, labels, control]);
+  }, [phase, loaded, siteKey, openVoice, verificationFailed]);
 
   async function resume() {
     const lease = current.current;
@@ -518,7 +535,11 @@ export function VoiceAccess({
   );
   return (
     <div className={styles.voice} data-phase={phase}>
-      {phase !== "idle" && <p>{labels.privacy}</p>}
+      {access.mode === "mock" ? (
+        <p>{labels.demo}</p>
+      ) : (
+        phase !== "idle" && <p>{labels.privacy}</p>
+      )}
       <div className={styles.controls}>
         {phase === "idle" && (
           <button
@@ -527,6 +548,10 @@ export function VoiceAccess({
             onClick={() => {
               setMessage("");
               setPhase("verifying");
+              if (access.mode === "mock") {
+                const version = ++operation.current;
+                void openVoice(() => operation.current === version);
+              }
             }}
           >
             {labels.enable}
@@ -582,17 +607,14 @@ export function VoiceAccess({
           </button>
         )}
       </div>
-      {phase === "verifying" && (
+      {phase === "verifying" && siteKey && (
         <>
           <div ref={container} />
           <Script
             src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
             strategy="afterInteractive"
             onReady={() => setLoaded(true)}
-            onError={() => {
-              setMessage(labels.unavailable);
-              setPhase("idle");
-            }}
+            onError={verificationFailed}
           />
         </>
       )}
