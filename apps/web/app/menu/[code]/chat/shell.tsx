@@ -5,6 +5,8 @@ import type { MenuLocale } from "../../guest-data";
 import { formatRupees } from "../../guest-money";
 import { saveRecommendedDish } from "../shortlist/actions";
 import { shortlistCopy } from "../shortlist/copy";
+import { googleVoice } from "./google-voice";
+import { engines, type EngineName } from "./variant";
 import { recordingEngine } from "./recorder";
 import {
   transcribeSpeech,
@@ -34,6 +36,9 @@ export function ChatShell({
   canChat,
   demo,
   voiceEnabled,
+  variant,
+  googleReady,
+  waveReady,
 }: {
   code: string;
   locale: MenuLocale;
@@ -43,7 +48,16 @@ export function ChatShell({
   canChat: boolean;
   demo: boolean;
   voiceEnabled: boolean;
+  variant: EngineName;
+  googleReady: boolean;
+  waveReady: boolean;
 }) {
+  const [engine, setEngine] = useState<EngineName>(demo ? variant : "classic");
+  const [timings, setTimings] = useState<Partial<Record<EngineName, number>>>(
+    {},
+  );
+  const available =
+    engine === "classic" || (googleReady && (engine === "live" || waveReady));
   const labels = chatCopy[locale];
   const shortlistLabels = shortlistCopy[locale];
   const [session, setSession] = useState(current);
@@ -154,6 +168,33 @@ export function ChatShell({
       voice.current.stop();
       return;
     }
+    if (engine !== "classic") {
+      setStatus("");
+      try {
+        voice.current = googleVoice(
+          code,
+          engine === "live",
+          setVoiceStatus,
+          (message) => {
+            voice.current = null;
+            setVoiceStatus("");
+            setStatus(message);
+          },
+          ({ text, reply, cards }) => {
+            if (!text || !reply) return;
+            const id = ++sequence.current;
+            setMessages((rows) =>
+              [...rows, { id, question: text, reply, cards }].slice(-30),
+            );
+          },
+          (ms) => setTimings((old) => ({ ...old, [engine]: ms })),
+        );
+        voice.current.listen();
+      } catch {
+        setStatus("Voice requires a supported browser and microphone access.");
+      }
+      return;
+    }
     const Engine =
       locale !== "en"
         ? (recordingEngine(
@@ -190,17 +231,65 @@ export function ChatShell({
           <strong>Tulsi · Demo menu</strong>
           <br />
           {locale === "hi" ? (
-            "कीमतें, रेटिंग, समय और पोषण के आँकड़े उदाहरण हैं। खानपान से जुड़ी ज़रूरतें स्टाफ़ से जाँचें। सवाल OpenAI को भेजे जा सकते हैं। आवाज़ एआई से बनी है।"
+            "कीमतें, रेटिंग, समय और पोषण के आँकड़े उदाहरण हैं। खानपान से जुड़ी ज़रूरतें स्टाफ़ से जाँचें। सवाल Google या OpenAI को भेजे जा सकते हैं। आवाज़ एआई से बनी है।"
           ) : locale === "mr" ? (
-            "किंमती, रेटिंग, वेळ आणि पोषणमूल्ये नमुन्यासाठी आहेत. आहाराबद्दल कर्मचाऱ्यांशी बोला. प्रश्न OpenAI कडे पाठवले जाऊ शकतात. आवाज एआयने तयार केला आहे."
+            "किंमती, रेटिंग, वेळ आणि पोषणमूल्ये नमुन्यासाठी आहेत. आहाराबद्दल कर्मचाऱ्यांशी बोला. प्रश्न Google किंवा OpenAI कडे पाठवले जाऊ शकतात. आवाज एआयने तयार केला आहे."
           ) : (
             <>
               Prices, ratings, wait times and nutrition are sample values. Check
-              dietary needs with staff. Questions may be processed by OpenAI.
-              The voice is AI-generated.
+              dietary needs with staff. Questions may be processed by Google or
+              OpenAI. The voice is AI-generated.
             </>
           )}
         </p>
+      )}
+      {demo && voiceEnabled && (
+        <div className={styles.trial}>
+          <label>
+            Voice comparison
+            <select
+              aria-label="Voice engine"
+              value={engine}
+              disabled={!!voiceStatus || pending}
+              onChange={(event) => {
+                setEngine(event.target.value as EngineName);
+                const url = new URL(window.location.href);
+                url.searchParams.set("voice", event.target.value);
+                window.history.replaceState(null, "", url);
+                setStatus("");
+              }}
+            >
+              {(Object.keys(engines) as EngineName[]).map((key) => (
+                <option key={key} value={key}>
+                  {engines[key]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {engine !== "classic" && (
+            <p>
+              Speak English, हिंदी or मराठी. Language follows each question.
+              Google processes audio and questions in this demo. Use sample
+              questions only.
+            </p>
+          )}
+          {(timings.live || timings.flash) && (
+            <p>
+              Last pause before playback (approx.)
+              <br />
+              Live {timings.live ?? "—"} ms · Flash-Lite {timings.flash ?? "—"}{" "}
+              ms
+            </p>
+          )}
+          {!available && (
+            <p role="alert">
+              {!googleReady
+                ? "Gemini voice is not configured."
+                : "WaveNet is not configured."}{" "}
+              Choose Original waiter or type below.
+            </p>
+          )}
+        </div>
       )}
       <p>{labels.notice}</p>
       {!canChat ? (
@@ -262,30 +351,38 @@ export function ChatShell({
             <aside ref={voicePanel} className={styles.voice}>
               <button
                 type="button"
-                disabled={!voiceStatus && (pending || !!question)}
+                disabled={
+                  !available || (!voiceStatus && (pending || !!question))
+                }
                 onClick={toggleVoice}
               >
-                {locale === "hi"
+                {engine !== "classic"
                   ? voiceStatus
-                    ? "रोकें"
-                    : "हिंदी में बोलें"
-                  : locale === "mr"
+                    ? "Stop voice"
+                    : "Talk to TasteMate"
+                  : locale === "hi"
                     ? voiceStatus
-                      ? "थांबवा"
-                      : "मराठीत बोला"
-                    : voiceStatus
-                      ? "Stop voice"
-                      : "Talk to TasteMate"}
+                      ? "रोकें"
+                      : "हिंदी में बोलें"
+                    : locale === "mr"
+                      ? voiceStatus
+                        ? "थांबवा"
+                        : "मराठीत बोला"
+                      : voiceStatus
+                        ? "Stop voice"
+                        : "Talk to TasteMate"}
               </button>
               <strong role="status">{voiceStatus}</strong>
               <p>
-                {locale === "hi"
-                  ? "हर जवाब के बाद मैं फिर सुनूँगी। आवाज़ को शब्दों में बदलने के लिए ऑडियो OpenAI या ब्राउज़र की सेवा को भेजा जा सकता है।"
-                  : locale === "mr"
-                    ? "प्रत्येक उत्तरानंतर मी पुन्हा ऐकेन. आवाजाचे शब्दांत रूपांतर करण्यासाठी ऑडिओ OpenAI किंवा ब्राउझरच्या सेवेकडे पाठवला जाऊ शकतो."
-                    : voiceStatus
-                      ? "I’ll listen again after each answer. Tap Stop voice to finish."
-                      : "Try “What does Palak Paneer look like?” then “Is it spicy?” Your browser may send audio to its speech service. Listening resumes after each reply."}
+                {engine !== "classic"
+                  ? "Tap once, then speak naturally. Stop voice before switching engines."
+                  : locale === "hi"
+                    ? "हर जवाब के बाद मैं फिर सुनूँगी। आवाज़ को शब्दों में बदलने के लिए ऑडियो OpenAI या ब्राउज़र की सेवा को भेजा जा सकता है।"
+                    : locale === "mr"
+                      ? "प्रत्येक उत्तरानंतर मी पुन्हा ऐकेन. आवाजाचे शब्दांत रूपांतर करण्यासाठी ऑडिओ OpenAI किंवा ब्राउझरच्या सेवेकडे पाठवला जाऊ शकतो."
+                      : voiceStatus
+                        ? "I’ll listen again after each answer. Tap Stop voice to finish."
+                        : "Try “What does Palak Paneer look like?” then “Is it spicy?” Your browser may send audio to its speech service. Listening resumes after each reply."}
               </p>
             </aside>
           )}

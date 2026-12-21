@@ -546,7 +546,7 @@ def run_text_turn(
     use_plan = bool(
         primary
         and style in ("en", "mr", "hi")
-        and os.environ.get("TEXT_PROVIDER_MODE") == "openai"
+        and os.environ.get("TEXT_PROVIDER_MODE") in ("openai", "gemini")
     )
     plan: WaiterPlan | None = None
     provider_ok = bool(primary) and not use_plan

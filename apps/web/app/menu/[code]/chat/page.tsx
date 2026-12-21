@@ -4,6 +4,7 @@ import { getGuestMenu, qrCodePattern, type MenuLocale } from "../../guest-data";
 import styles from "../menu.module.css";
 import { shortlistCopy } from "../shortlist/copy";
 import { chatCopy } from "./copy";
+import { defaultVariant } from "./variant";
 import { ChatShell } from "./shell";
 import {
   chatRequest,
@@ -17,9 +18,9 @@ export default async function GuestChatPage({
   searchParams,
 }: {
   params: Promise<{ code: string }>;
-  searchParams: Promise<{ locale?: string }>;
+  searchParams: Promise<{ locale?: string; voice?: string }>;
 }) {
-  const [{ code }, { locale: requested }, jar] = await Promise.all([
+  const [{ code }, { locale: requested, voice }, jar] = await Promise.all([
     params,
     searchParams,
     cookies(),
@@ -95,6 +96,16 @@ export default async function GuestChatPage({
               (dish) => dish.profile.recommendation?.demo,
             )
           }
+          variant={
+            voice === "live" || voice === "flash" || voice === "classic"
+              ? voice
+              : defaultVariant
+          }
+          googleReady={
+            process.env.GOOGLE_VOICE_TRIAL === "true" &&
+            !!process.env.GEMINI_API_KEY?.trim()
+          }
+          waveReady={!!process.env.GOOGLE_TTS_API_KEY?.trim()}
           voiceEnabled={process.env.VOICE_ENABLED === "true"}
           code={code}
           locale={sessionLocale}

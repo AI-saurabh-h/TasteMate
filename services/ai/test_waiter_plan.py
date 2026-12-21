@@ -94,3 +94,30 @@ def test_compare_preserves_original_order() -> None:
     result = run_text_turn(question, MenuTools(menu, verify))
     assert result.reply.startswith("Masala Dosa is milder")
     assert result.memory.lastShownDishIds == ["idli", "dosa"]
+
+
+def test_gemini_uses_same_validated_plan(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setenv("TEXT_PROVIDER_MODE", "gemini")
+    monkeypatch.delenv("TEXT_GEMINI_MODEL", raising=False)
+    seen = []
+
+    def fake(req: Request, timeout: float) -> object:
+        seen.append(req.full_url)
+        assert req.full_url.endswith("/gemini-3.1-flash-lite:generateContent")
+        assert isinstance(req.data, bytes) and b"WaiterPlan" in req.data
+        plan = dict(
+            preferences=[],
+            texture=None,
+            subject=[],
+            suggestions=["idli"],
+            detail=None,
+            caution=False,
+        )
+        return {"candidates": [{"content": {"parts": [{"text": json.dumps(plan)}]}}]}
+
+    monkeypatch.setattr("text_turn_providers.read_json", fake)
+    primary, _ = configured_adapters()
+    reply = run_text_turn(turn("Recommend a dish"), TOOLS, primary)
+    assert len(seen) == 1
+    assert reply.cards[0].dishId == "idli"

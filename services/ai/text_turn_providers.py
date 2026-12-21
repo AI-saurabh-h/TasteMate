@@ -30,8 +30,8 @@ def decode(
 
 
 def gemini_adapter() -> StructuredAdapter | None:
-    key = os.environ.get("GEMINI_API_KEY")
-    model = os.environ.get("TEXT_GEMINI_MODEL")
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    model = os.environ.get("TEXT_GEMINI_MODEL") or "gemini-3.1-flash-lite"
     if not key or not model or not re.fullmatch(r"[A-Za-z0-9._-]+", model):
         return None
 

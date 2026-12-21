@@ -80,3 +80,28 @@
   margin: 0.65rem 0 0;
   line-height: 1.45;
 }
+.trial {
+  padding: 0.95rem;
+  border: 1px solid #a7c4b3;
+  border-radius: 0.8rem;
+  background: #f2f6ed;
+}
+.trial label {
+  font-weight: 650;
+}
+.trial select {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-weight: normal;
+  border-radius: 0.5rem;
+  padding: 0.65rem;
+  border: 1px solid #87988c;
+  color: #153b2b;
+  background: white;
+  margin-top: 0.45rem;
+}
+.trial p {
+  font-size: 0.93rem;
+  margin: 0.65rem 0 0;
+}
