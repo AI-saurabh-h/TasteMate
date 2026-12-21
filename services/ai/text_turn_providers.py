@@ -2,6 +2,7 @@
 
 import json
 import os
+import logging
 import re
 from collections.abc import Callable
 from typing import TypeVar
@@ -64,12 +65,21 @@ def _gemini_text(response: object) -> str:
 
 
 def openai_adapter() -> StructuredAdapter | None:
-    key = os.environ.get("OPENAI_API_KEY")
-    model = os.environ.get("TEXT_OPENAI_MODEL")
+    key = os.environ.get("OPENAI_API_KEY", "").strip()
+    model = os.environ.get("TEXT_OPENAI_MODEL") or "gpt-4.1-mini"
     if not key or not model:
         return None
 
     def invoke(_task: str, prompt: dict[str, object], timeout: float) -> str:
+        output_format: dict[str, object] = {"type": "json_object"}
+        if _task == "WaiterPlan":
+            prompt = prompt.copy()
+            output_format = {
+                "type": "json_schema",
+                "name": "waiter_plan",
+                "strict": True,
+                "schema": prompt.pop("response_schema"),
+            }
         request = Request(
             "https://api.openai.com/v1/responses",
             data=json.dumps(
@@ -77,7 +87,7 @@ def openai_adapter() -> StructuredAdapter | None:
                     "model": model,
                     "input": "Return a single JSON object. "
                     + json.dumps(prompt, ensure_ascii=False),
-                    "text": {"format": {"type": "json_object"}},
+                    "text": {"format": output_format},
                     "max_output_tokens": 500,
                     "store": False,
                 }
@@ -93,6 +103,9 @@ def openai_adapter() -> StructuredAdapter | None:
                 for part in item.get("content", []):
                     text = part.get("text")
                     if part.get("type") == "output_text" and isinstance(text, str):
+                        logging.getLogger("uvicorn.error").info(
+                            "OpenAI completed task=%s", _task
+                        )
                         return text
         raise ValueError("Invalid OpenAI output")
 

@@ -42,6 +42,8 @@ function matchesFact(profile: GuestDishProfile, rule: FactPreference): boolean {
         matchesList(facts?.excludedIngredients, expected) &&
         !normalize(profile.ingredients).includes(expected)
       );
+    case "preference":
+      return matchesList(facts?.demo?.tags, expected);
     case "includedSide":
       return matchesList(facts?.includedSides, expected);
     case "texture": {
@@ -253,9 +255,34 @@ export function rankCandidates(
       const suggestedQuantity = Math.min(wanted, affordable);
       const approvedPairing = pairings.has(dish.id);
       const coversGroup = serves * suggestedQuantity >= size;
+      const demo = dish.profile.recommendation?.demo;
+      const focus = new Set(
+        requirements.flatMap(
+          (req) =>
+            req.facts
+              ?.filter((f) => f.field === "preference")
+              .map((f) => f.value) ?? [],
+        ),
+      );
+      let relevance = 0;
+      if (demo && focus.size) {
+        if (demo.tags.includes("bread")) relevance -= 30;
+        if (
+          demo.tags.includes("dessert") &&
+          !focus.has("dessert") &&
+          !focus.has("sweet")
+        )
+          relevance -= 15;
+        if (focus.has("quick")) relevance -= demo.minutes;
+        if (focus.has("popular")) relevance += demo.ratingTenths;
+        if (focus.has("protein")) relevance += demo.proteinGrams;
+        if (focus.has("rich")) relevance += demo.richness;
+        if (focus.has("low oil")) relevance -= demo.oiliness;
+      }
       ranked.push({
         score:
           score +
+          relevance +
           (intent.preferFilling &&
           /^(?:filling|hearty|full meal)$/iu.test(
             dish.profile.occasion?.trim() ?? "",

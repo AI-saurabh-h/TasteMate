@@ -540,11 +540,30 @@ export interface components {
             name: string;
             pricePaise: number;
         };
+        DemoDetails: {
+            minutes: number;
+            ratingTenths: number;
+            richness: number;
+            oiliness: number;
+            moisture: number;
+            crunch: number;
+            imageIndex: number;
+            proteinGrams: number;
+            carbGrams: number;
+            fatGrams: number;
+            finish: string;
+            special: string;
+            adjustment: string;
+            dietary: string;
+            holding: string;
+            tags: string[];
+        };
         ComponentTexture: {
             component?: string;
             texture: string;
         };
         RecommendationFacts: {
+            demo?: components["schemas"]["DemoDetails"];
             aliases?: string[];
             serves?: number;
             diets?: ("vegan" | "jain")[];
@@ -847,6 +866,8 @@ export interface components {
             session: components["schemas"]["GuestSessionStatus"];
         };
         ChatMessage: {
+            /** @enum {string} */
+            replyLocale?: "en" | "hi" | "mr";
             message: string;
         };
         GuestMenuCard: {
@@ -944,7 +965,7 @@ export interface components {
             /** @enum {string} */
             mode: "required" | "preferred";
             /** @enum {string} */
-            field: "ingredient" | "excludedIngredient" | "texture" | "gravy" | "aroma" | "colour" | "temperature" | "prepStyle" | "includedSide" | "occasion";
+            field: "ingredient" | "excludedIngredient" | "texture" | "gravy" | "aroma" | "colour" | "temperature" | "prepStyle" | "includedSide" | "preference" | "occasion";
             value: string;
             /** @description Only for component-specific texture. */
             component?: string;

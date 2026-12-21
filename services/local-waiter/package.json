@@ -1,0 +1,8 @@
+{
+  "name": "tastemate-local-waiter",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "node-llama-cpp": "3.12.0"
+  }
+}

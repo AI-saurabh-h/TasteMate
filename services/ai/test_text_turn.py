@@ -201,3 +201,15 @@ def test_explicit_portion_requirement_is_not_relaxed() -> None:
     )
     assert result.outcome == "menu_fallback"
     assert not result.cards
+
+
+def test_detail_follow_up_uses_verified_profile_and_declines_unknowns() -> None:
+    tools = MenuTools(candidates, checked)
+    first = run_text_turn(turn("How big is Paneer?"), tools)
+    assert "One plate" in first.reply
+    follow = turn("How sweet is it?")
+    follow.memory = first.memory
+    assert "sweetness isn't listed" in run_text_turn(follow, tools).reply
+    other = turn("How sweet is tiramisu?")
+    other.memory = first.memory
+    assert not run_text_turn(other, tools).cards

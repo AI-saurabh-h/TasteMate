@@ -36,7 +36,10 @@ export default async function GuestChatPage({
   if (menu.state === "missing" && !hasReceipt && !hasSession) notFound();
   const current: GuestSession | null =
     response && response.ok ? await response.json() : null;
-  const sessionLocale = current?.locale ?? locale;
+  const sessionLocale =
+    requested === "mr" || requested === "hi" || requested === "en"
+      ? locale
+      : (current?.locale ?? locale);
   const labels = chatCopy[sessionLocale];
   const canChat = menu.state === "live" && !!menu.data.menu;
   return (
@@ -57,10 +60,42 @@ export default async function GuestChatPage({
             {shortlistCopy[sessionLocale].title}
           </a>
           <h1>{labels.title}</h1>
+          <nav aria-label="Language">
+            <a
+              lang="hi"
+              style={{ color: "inherit" }}
+              href={`/menu/${code}/chat?locale=hi`}
+            >
+              हिन्दी
+            </a>{" "}
+            ·{" "}
+            <a
+              lang="mr"
+              style={{ color: "inherit" }}
+              href={`/menu/${code}/chat?locale=mr`}
+            >
+              मराठी
+            </a>{" "}
+            ·{" "}
+            <a
+              lang="en"
+              style={{ color: "inherit" }}
+              href={`/menu/${code}/chat?locale=en`}
+            >
+              English
+            </a>
+          </nav>
         </div>
       </header>
       <div className={`${styles.inner} ${styles.content}`}>
         <ChatShell
+          demo={
+            menu.state === "live" &&
+            !!menu.data.menu?.dishes.some(
+              (dish) => dish.profile.recommendation?.demo,
+            )
+          }
+          voiceEnabled={process.env.VOICE_ENABLED === "true"}
           code={code}
           locale={sessionLocale}
           current={current}

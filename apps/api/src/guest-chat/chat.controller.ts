@@ -125,7 +125,7 @@ export class GuestChatController {
         qrCode: code,
         session: token,
         turnId: claim.turn,
-        locale: claim.locale,
+        locale: input.replyLocale ?? claim.locale,
         question: input.message,
         memory: claim.memory ?? {},
       });

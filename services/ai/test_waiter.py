@@ -318,3 +318,53 @@ def test_stale_second_option_stops_render() -> None:
     assert (
         not result.cards and "₹" not in result.reply and "phrase" not in result.stageMs
     )
+
+
+def test_texture_request_and_challenge() -> None:
+    def menu(intent: Intent, timeout: float) -> Candidates:
+        batch = fetch(intent, timeout)
+        group = batch.groups[0]
+        group.dishes = group.dishes[:2]
+        group.dishes[0].profile.update(
+            texture="crisp edges",
+            recommendation={
+                "textures": [
+                    {"texture": "crispy"},
+                    {"component": "edge", "texture": "crispy"},
+                    {"component": "centre", "texture": "soft"},
+                ]
+            },
+        )
+        group.dishes[1].profile["texture"] = "soft and airy"
+        if intent.facts:
+            assert (
+                intent.facts[0].value == "crispy" and intent.facts[0].mode == "required"
+            )
+            group.dishes = group.dishes[:1]
+        return batch
+
+    tools = MenuTools(menu, verify)
+    for text in [
+        "I want something crispy to eat.",
+        "Something crispy. Please recommend me something crispy.",
+        "Anything crunchy?",
+    ]:
+        result = run_text_turn(turn(text), tools)
+        assert result.memory.texture == "crispy"
+        assert "crisp edges" in result.reply and "Idli" not in result.reply
+        follow = local_interpret("What else?", result.memory).intent
+        assert follow and follow.facts[0].value == "crispy"
+    challenge = turn("Is this really crispy? I don't think so. It's crispy.")
+    challenge.memory.lastShownDishIds = ["idli", "dosa"]
+    reply = run_text_turn(challenge, tools).reply
+    assert "edge is crispy" in reply and "centre is soft" in reply
+    assert "wouldn’t count on Idli" in reply
+
+
+def test_texture_constraints() -> None:
+    intent = local_interpret(
+        "Something crispy and sweet under 100", TurnMemory()
+    ).intent
+    assert intent and intent.budgetPaise == 10000 and intent.facts[0].value == "crispy"
+    assert intent.tastes[0].field == "sweetness" and intent.tastes[0].min == 7
+    assert local_interpret("something not crispy", TurnMemory()).action == "clarify"

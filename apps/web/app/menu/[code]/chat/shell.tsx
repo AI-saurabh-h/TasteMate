@@ -5,7 +5,15 @@ import type { MenuLocale } from "../../guest-data";
 import { formatRupees } from "../../guest-money";
 import { saveRecommendedDish } from "../shortlist/actions";
 import { shortlistCopy } from "../shortlist/copy";
-import { endChat, eraseReview, sendQuestion, startChat } from "./actions";
+import { recordingEngine } from "./recorder";
+import {
+  transcribeSpeech,
+  endChat,
+  eraseReview,
+  sendQuestion,
+  startChat,
+} from "./actions";
+import { browserEngine, conversation } from "./conversation";
 import { chatCopy } from "./copy";
 import type { GuestChatReply, GuestSession } from "./request";
 import styles from "./chat.module.css";
@@ -24,6 +32,8 @@ export function ChatShell({
   hasReceipt,
   hasSession,
   canChat,
+  demo,
+  voiceEnabled,
 }: {
   code: string;
   locale: MenuLocale;
@@ -31,6 +41,8 @@ export function ChatShell({
   hasReceipt: boolean;
   hasSession: boolean;
   canChat: boolean;
+  demo: boolean;
+  voiceEnabled: boolean;
 }) {
   const labels = chatCopy[locale];
   const shortlistLabels = shortlistCopy[locale];
@@ -41,12 +53,32 @@ export function ChatShell({
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
+  const voice = useRef<ReturnType<typeof conversation> | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState("");
+  useEffect(
+    () => () => {
+      voice.current?.stop();
+    },
+    [],
+  );
+  const voicePanel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    voicePanel.current?.scrollIntoView({ block: "nearest" });
+  }, [messages]);
+  useEffect(() => {
+    const pause = () => {
+      if (document.hidden) voice.current?.stop();
+    };
+    document.addEventListener("visibilitychange", pause);
+    return () => document.removeEventListener("visibilitychange", pause);
+  }, []);
   const sequence = useRef(0);
 
   useEffect(() => {
     if (!session) return;
     const timer = setTimeout(
       () => {
+        voice.current?.stop();
         sequence.current++;
         setSession(null);
         setSessionCookie(false);
@@ -61,6 +93,7 @@ export function ChatShell({
   }, [session, labels.expired]);
 
   function clearSession() {
+    voice.current?.stop();
     setSession(null);
     setSessionCookie(false);
     setMessages([]);
@@ -81,6 +114,7 @@ export function ChatShell({
         apply(result, id);
       } else {
         if (result.status === 404 && session) {
+          voice.current?.stop();
           setSession(null);
           setMessages([]);
           setQuestion("");
@@ -100,8 +134,74 @@ export function ChatShell({
     }
   }
 
+  async function ask(text: string, spoken = false) {
+    let answer: { reply: string; audio?: string } | undefined;
+    await run(
+      () => sendQuestion(code, text, spoken, locale),
+      ({ reply, cards, audio }, id) => {
+        if (!reply) return;
+        answer = { reply, audio };
+        setMessages((rows) =>
+          [...rows, { id, question: text, reply, cards }].slice(-30),
+        );
+        setQuestion("");
+      },
+    );
+    return answer;
+  }
+  function toggleVoice() {
+    if (voice.current) {
+      voice.current.stop();
+      return;
+    }
+    const Engine =
+      locale !== "en"
+        ? (recordingEngine(
+            locale === "hi",
+            (data) => transcribeSpeech(code, data, locale),
+            setVoiceStatus,
+          ) ?? browserEngine())
+        : browserEngine();
+    if (!Engine || !window.isSecureContext || !window.speechSynthesis) {
+      setStatus(
+        "Voice needs HTTPS or localhost and a supported browser. You can still type below.",
+      );
+      return;
+    }
+    setStatus("");
+    voice.current = conversation(
+      Engine,
+      (text) => ask(text, true),
+      setVoiceStatus,
+      (message) => {
+        voice.current = null;
+        setVoiceStatus("");
+        if (message) setStatus(message);
+      },
+      locale + "-IN",
+    );
+    voice.current.listen();
+  }
+
   return (
     <section className={styles.shell}>
+      {demo && (
+        <p>
+          <strong>Tulsi · Demo menu</strong>
+          <br />
+          {locale === "hi" ? (
+            "कीमतें, रेटिंग, समय और पोषण के आँकड़े उदाहरण हैं। खानपान से जुड़ी ज़रूरतें स्टाफ़ से जाँचें। सवाल OpenAI को भेजे जा सकते हैं। आवाज़ एआई से बनी है।"
+          ) : locale === "mr" ? (
+            "किंमती, रेटिंग, वेळ आणि पोषणमूल्ये नमुन्यासाठी आहेत. आहाराबद्दल कर्मचाऱ्यांशी बोला. प्रश्न OpenAI कडे पाठवले जाऊ शकतात. आवाज एआयने तयार केला आहे."
+          ) : (
+            <>
+              Prices, ratings, wait times and nutrition are sample values. Check
+              dietary needs with staff. Questions may be processed by OpenAI.
+              The voice is AI-generated.
+            </>
+          )}
+        </p>
+      )}
       <p>{labels.notice}</p>
       {!canChat ? (
         <p>{labels.error}</p>
@@ -136,7 +236,7 @@ export function ChatShell({
                         {card.approvedDetail && <p>{card.approvedDetail}</p>}
                         <button
                           type="button"
-                          disabled={pending}
+                          disabled={pending || !!voiceStatus}
                           onClick={() =>
                             void run(
                               () =>
@@ -158,26 +258,49 @@ export function ChatShell({
               </li>
             ))}
           </ol>
+          {voiceEnabled && (
+            <aside ref={voicePanel} className={styles.voice}>
+              <button
+                type="button"
+                disabled={!voiceStatus && (pending || !!question)}
+                onClick={toggleVoice}
+              >
+                {locale === "hi"
+                  ? voiceStatus
+                    ? "रोकें"
+                    : "हिंदी में बोलें"
+                  : locale === "mr"
+                    ? voiceStatus
+                      ? "थांबवा"
+                      : "मराठीत बोला"
+                    : voiceStatus
+                      ? "Stop voice"
+                      : "Talk to TasteMate"}
+              </button>
+              <strong role="status">{voiceStatus}</strong>
+              <p>
+                {locale === "hi"
+                  ? "हर जवाब के बाद मैं फिर सुनूँगी। आवाज़ को शब्दों में बदलने के लिए ऑडियो OpenAI या ब्राउज़र की सेवा को भेजा जा सकता है।"
+                  : locale === "mr"
+                    ? "प्रत्येक उत्तरानंतर मी पुन्हा ऐकेन. आवाजाचे शब्दांत रूपांतर करण्यासाठी ऑडिओ OpenAI किंवा ब्राउझरच्या सेवेकडे पाठवला जाऊ शकतो."
+                    : voiceStatus
+                      ? "I’ll listen again after each answer. Tap Stop voice to finish."
+                      : "Try “What does Palak Paneer look like?” then “Is it spicy?” Your browser may send audio to its speech service. Listening resumes after each reply."}
+              </p>
+            </aside>
+          )}
           <form
             onSubmit={(event) => {
               event.preventDefault();
               const text = question.trim();
               if (!text || pending) return;
-              void run(
-                () => sendQuestion(code, text),
-                ({ reply, cards }, id) => {
-                  if (!reply) return;
-                  setMessages((rows) =>
-                    [...rows, { id, question: text, reply, cards }].slice(-30),
-                  );
-                  setQuestion("");
-                },
-              );
+              void ask(text);
             }}
           >
             <label>
               {labels.question}
               <textarea
+                disabled={!!voiceStatus}
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
                 maxLength={500}
@@ -185,7 +308,7 @@ export function ChatShell({
                 rows={2}
               />
             </label>
-            <button disabled={pending}>{labels.send}</button>
+            <button disabled={pending || !!voiceStatus}>{labels.send}</button>
           </form>
         </>
       ) : (
@@ -220,15 +343,16 @@ export function ChatShell({
         {sessionCookie && (
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              voice.current?.stop();
               void run(
                 () => endChat(code),
                 () => {
                   clearSession();
                   setStatus(labels.closed);
                 },
-              )
-            }
+              );
+            }}
           >
             {labels.close}
           </button>

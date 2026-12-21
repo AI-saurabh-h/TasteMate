@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { Equals, IsBoolean, IsIn, IsString, Length } from "class-validator";
+import {
+  Equals,
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  Length,
+} from "class-validator";
 import { locales, type Locale } from "../publication/publication.dto";
 
 export class StartGuestSession {
@@ -39,6 +46,11 @@ export class StartedGuestSession {
 }
 
 export class ChatMessage {
+  @ApiPropertyOptional({ enum: locales })
+  @IsOptional()
+  @IsIn(locales)
+  replyLocale?: Locale;
+
   @ApiProperty({ minLength: 1, maxLength: 500 })
   @IsString()
   @Length(1, 500)

@@ -18,6 +18,7 @@ FactField = Literal[
     "temperature",
     "prepStyle",
     "includedSide",
+    "preference",
     "occasion",
 ]
 TasteField = Literal[
@@ -70,7 +71,46 @@ class Intent(Requirements):
     pairWithDishId: EntryId | None = None
 
 
+Texture = Literal[
+    "crispy",
+    "soft",
+    "creamy",
+    "chewy",
+    "flaky",
+    "spongy",
+    "smooth",
+    "juicy",
+    "firm",
+    "tender",
+    "silky",
+    "airy",
+    "springy",
+    "buttery",
+]
+
+
+PreferenceTag = Literal[
+    "quick",
+    "light",
+    "filling",
+    "comfort",
+    "mild",
+    "spicy",
+    "sweet",
+    "savoury",
+    "rich",
+    "protein",
+    "popular",
+    "paneer",
+    "snack",
+    "dessert",
+    "low oil",
+]
+
+
 class TurnMemory(StrictModel):
+    preference: PreferenceTag | None = None
+    texture: Texture | None = None
     diet: Diet | None = None
     partySize: PartySize | None = None
     budgetPaise: Paise | None = None

@@ -109,6 +109,135 @@
         }
       }
     },
+    "/internal/waiter-speech": {
+      "post": {
+        "summary": "Waiter Speech",
+        "operationId": "waiterSpeech",
+        "parameters": [
+          {
+            "name": "x-recommendation-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Recommendation-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpokenReply"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/waiter-transcript": {
+      "post": {
+        "summary": "Recognize",
+        "operationId": "waiterTranscript",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "webm",
+                "mp4"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mr",
+                "hi"
+              ],
+              "type": "string",
+              "title": "Locale"
+            }
+          },
+          {
+            "name": "x-recommendation-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Recommendation-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "title": "Audio"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transcript"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -220,6 +349,31 @@
         ],
         "title": "MenuCard"
       },
+      "SpokenReply": {
+        "properties": {
+          "reply": {
+            "type": "string",
+            "maxLength": 750,
+            "minLength": 1,
+            "title": "Reply"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "mr",
+              "hi",
+              "en"
+            ],
+            "title": "Locale",
+            "default": "en"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reply"
+        ],
+        "title": "SpokenReply"
+      },
       "TextReply": {
         "properties": {
           "outcome": {
@@ -262,8 +416,76 @@
         ],
         "title": "TextReply"
       },
+      "Transcript": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "Transcript"
+      },
       "TurnMemory": {
         "properties": {
+          "preference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "quick",
+                  "light",
+                  "filling",
+                  "comfort",
+                  "mild",
+                  "spicy",
+                  "sweet",
+                  "savoury",
+                  "rich",
+                  "protein",
+                  "popular",
+                  "paneer",
+                  "snack",
+                  "dessert",
+                  "low oil"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preference"
+          },
+          "texture": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "crispy",
+                  "soft",
+                  "creamy",
+                  "chewy",
+                  "flaky",
+                  "spongy",
+                  "smooth",
+                  "juicy",
+                  "firm",
+                  "tender",
+                  "silky",
+                  "airy",
+                  "springy",
+                  "buttery"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texture"
+          },
           "diet": {
             "anyOf": [
               {

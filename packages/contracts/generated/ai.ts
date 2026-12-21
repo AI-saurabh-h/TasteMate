@@ -34,6 +34,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/waiter-speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Waiter Speech */
+        post: operations["waiterSpeech"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/waiter-transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recognize */
+        post: operations["waiterTranscript"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -85,6 +119,17 @@ export interface components {
             /** Approveddetail */
             approvedDetail?: string | null;
         };
+        /** SpokenReply */
+        SpokenReply: {
+            /** Reply */
+            reply: string;
+            /**
+             * Locale
+             * @default en
+             * @enum {string}
+             */
+            locale: "mr" | "hi" | "en";
+        };
         /** TextReply */
         TextReply: {
             /**
@@ -102,8 +147,17 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** Transcript */
+        Transcript: {
+            /** Text */
+            text: string;
+        };
         /** TurnMemory */
         TurnMemory: {
+            /** Preference */
+            preference?: ("quick" | "light" | "filling" | "comfort" | "mild" | "spicy" | "sweet" | "savoury" | "rich" | "protein" | "popular" | "paneer" | "snack" | "dessert" | "low oil") | null;
+            /** Texture */
+            texture?: ("crispy" | "soft" | "creamy" | "chewy" | "flaky" | "spongy" | "smooth" | "juicy" | "firm" | "tender" | "silky" | "airy" | "springy" | "buttery") | null;
             /** Diet */
             diet?: ("veg" | "non-veg" | "egg" | "vegan" | "jain") | null;
             /** Partysize */
@@ -232,6 +286,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TextReply"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waiterSpeech: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-recommendation-token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpokenReply"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waiterTranscript: {
+        parameters: {
+            query: {
+                kind: "webm" | "mp4";
+                locale: "mr" | "hi";
+            };
+            header?: {
+                "x-recommendation-token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transcript"];
                 };
             };
             /** @description Validation Error */

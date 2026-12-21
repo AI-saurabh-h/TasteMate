@@ -16,3 +16,8 @@ it("keeps only bounded structured guest preferences", () => {
     replyStyle: "hi-Latn",
   });
 });
+
+it("keeps approved texture preferences only", () => {
+  expect(boundedMemory({ texture: "crispy" })).toEqual({ texture: "crispy" });
+  expect(boundedMemory(JSON.parse('{"texture":"guest input"}'))).toEqual({});
+});

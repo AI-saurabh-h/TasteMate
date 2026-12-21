@@ -35,6 +35,7 @@ function DishCard({
   const labels = copy[locale];
   const language = { en: 0, hi: 1, mr: 2 }[locale];
   const profile = dish.profile;
+  const demo = profile.recommendation?.demo;
   const photo = assets.find(({ kind }) => kind === "photo");
   const clip = assets.find(({ kind }) => kind === "video");
   const facts = (
@@ -54,6 +55,22 @@ function DishCard({
 
   return (
     <article className={styles.dish}>
+      {demo && !photo && (
+        <div
+          className={styles.demoPicture}
+          role="img"
+          aria-label={dish.name + " · illustrative image"}
+          style={{
+            backgroundPosition:
+              (((demo.imageIndex - 1) % 4) * 100) / 3 +
+              "% " +
+              Math.floor((demo.imageIndex - 1) / 4) * 25 +
+              "%",
+          }}
+        >
+          <small>AI illustration</small>
+        </div>
+      )}
       {photo && (
         <Image
           className={styles.photo}
@@ -70,6 +87,15 @@ function DishCard({
           <p className={styles.price}>{rupees.format(dish.pricePaise / 100)}</p>
         </header>
         <StockLabel dishId={dish.id} />
+        {demo && (
+          <>
+            <p>{demo.special}</p>
+            <small>
+              Demo estimates · {demo.minutes} min · {demo.ratingTenths / 10}/5
+              simulated rating
+            </small>
+          </>
+        )}
         {profile.menuMark && (
           <p className={styles.diet} data-kind={profile.menuMark}>
             <span aria-hidden="true" />
@@ -114,6 +140,23 @@ function DishCard({
                   </div>
                 ))}
               </dl>
+            )}
+            {demo && (
+              <div>
+                <p>Finish · {demo.finish}</p>
+                <p>{demo.holding}</p>
+                <p>
+                  Richness {demo.richness}/10 · Oiliness {demo.oiliness}/10 ·
+                  Moisture {demo.moisture}/10 · Crunch {demo.crunch}/10
+                </p>
+                <p>
+                  Demo nutrition · {demo.proteinGrams} g protein ·{" "}
+                  {demo.carbGrams} g carbs · {demo.fatGrams} g fat
+                </p>
+                <p>
+                  Ask the kitchen about {demo.adjustment}. {demo.dietary}
+                </p>
+              </div>
             )}
             {clip && (
               <GuestVideo

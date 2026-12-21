@@ -66,3 +66,17 @@
 .cards p {
   margin: 0.3rem 0 0;
 }
+.voice {
+  padding: 1rem;
+  background: #e6efdf;
+  border-radius: 0.8rem;
+  margin: 1rem 0;
+}
+.voice strong {
+  display: inline-block;
+  margin: 0.5rem;
+}
+.voice p {
+  margin: 0.65rem 0 0;
+  line-height: 1.45;
+}

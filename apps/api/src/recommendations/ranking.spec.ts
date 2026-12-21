@@ -214,3 +214,42 @@ it("excludes declined dishes from ranking and live checks", () => {
     "ineligible",
   );
 });
+
+it("prioritizes a quick meal over plain bread and excludes missing tags", () => {
+  const snapshot = structuredClone(published);
+  snapshot.dishes[0].name = "Plain bread";
+  snapshot.dishes[1].name = "Rice bowl";
+  for (const [index, dish] of snapshot.dishes.entries()) {
+    dish.profile.menuMark = "veg";
+    dish.profile.recommendation = {
+      serves: 1,
+      demo: {
+        minutes: index + 4,
+        ratingTenths: 45,
+        richness: 4,
+        oiliness: 4,
+        moisture: 5,
+        crunch: 3,
+        imageIndex: index + 1,
+        proteinGrams: 9,
+        carbGrams: 15,
+        fatGrams: 7,
+        finish: "tang",
+        special: "warm",
+        adjustment: "less salt",
+        dietary: "unverified",
+        holding: "eat warm",
+        tags:
+          index === 0 ? ["quick", "bread"] : index === 1 ? ["quick"] : ["rich"],
+      },
+    };
+  }
+  const ranked = rankCandidates(prepareMenu(snapshot), {
+    ...intent,
+    facts: [{ field: "preference", mode: "required", value: "quick" }],
+  });
+  expect(ranked.groups[0].dishes.map((dish) => dish.id)).toEqual([
+    "chicken",
+    "paneer",
+  ]);
+});

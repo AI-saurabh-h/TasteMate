@@ -32,7 +32,86 @@ export class ComponentTexture {
   texture!: string;
 }
 
+export class DemoDetails {
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 90 })
+  @IsInt()
+  @Min(1)
+  @Max(90)
+  minutes!: number;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 50 })
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  ratingTenths!: number;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 10 })
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  richness!: number;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 10 })
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  oiliness!: number;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 10 })
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  moisture!: number;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 10 })
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  crunch!: number;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 20 })
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  imageIndex!: number;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 100 })
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  proteinGrams!: number;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 200 })
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  carbGrams!: number;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 100 })
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  fatGrams!: number;
+  @ApiProperty({ maxLength: 180 })
+  @Matches(/^(?=.*\S)[^\r\n]{1,180}$/u)
+  finish!: string;
+  @ApiProperty({ maxLength: 180 })
+  @Matches(/^(?=.*\S)[^\r\n]{1,180}$/u)
+  special!: string;
+  @ApiProperty({ maxLength: 180 })
+  @Matches(/^(?=.*\S)[^\r\n]{1,180}$/u)
+  adjustment!: string;
+  @ApiProperty({ maxLength: 180 })
+  @Matches(/^(?=.*\S)[^\r\n]{1,180}$/u)
+  dietary!: string;
+  @ApiProperty({ maxLength: 180 })
+  @Matches(/^(?=.*\S)[^\r\n]{1,180}$/u)
+  holding!: string;
+  @ApiProperty({ type: [String], maxItems: 12 })
+  @IsArray()
+  @ArrayMaxSize(12)
+  @Matches(factTextPattern, { each: true })
+  tags!: string[];
+}
 export class RecommendationFacts {
+  @ApiPropertyOptional({ type: DemoDetails })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => DemoDetails)
+  demo?: DemoDetails;
+
   @ApiPropertyOptional({ type: [String], maxItems: 12 })
   @IsOptional()
   @IsArray()

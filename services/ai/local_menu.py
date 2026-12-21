@@ -1,0 +1,389 @@
+"""Hindi and Marathi menu vocabulary and rendering using only checked menu values."""
+
+import re
+from text_turn_models import (
+    Candidates,
+    Checked,
+    FactRule,
+    Interpretation,
+    MenuCard,
+    TurnMemory,
+)
+from waiter_plan import WaiterPlan
+
+NAME = {
+    "Paneer Tikka": "पनीर टिक्का",
+    "Dhokla": "ढोकळा",
+    "Samosa": "समोसा",
+    "Vada Pav": "वडापाव",
+    "Pav Bhaji": "पावभाजी",
+    "Idli": "इडली",
+    "Uttapam": "उत्तप्पा",
+    "Palak Paneer": "पालक पनीर",
+    "Shahi Paneer": "शाही पनीर",
+    "Paneer Butter Masala": "पनीर बटर मसाला",
+    "Aloo Gobi": "आलू गोबी",
+    "Chana Masala": "चना मसाला",
+    "Dal Makhani": "डाळ मखनी",
+    "Rajma": "राजमा",
+    "Khichdi": "खिचडी",
+    "Naan": "नान",
+    "Gulab Jamun": "गुलाबजाम",
+    "Jalebi": "जिलेबी",
+    "Rice Kheer": "तांदळाची खीर",
+    "Rasgulla": "रसगुल्ला",
+}
+TEXTURE = {
+    "firm outside and soft inside": "बाहेरून घट्ट आणि आतून मऊ",
+    "airy and springy": "हलका आणि स्पंजासारखा",
+    "a crisp, flaky shell with a soft potato and pea filling": "बाहेरून खुसखुशीत, आत बटाटा आणि मटारचं मऊ सारण",
+    "a crunchy coating on the potato fritter inside a soft bun": "वड्याचं आवरण कुरकुरीत आणि पाव मऊ",
+    "thick and buttery": "दाट आणि लोण्यामुळे मऊसर",
+    "soft and porous": "मऊ आणि जाळीदार",
+    "spongy with crisp edges": "मधला भाग मऊ आणि कडा कुरकुरीत",
+    "silky spinach with tender cubes": "मऊ पनीर आणि रेशमी पालक",
+    "velvety with soft cubes": "मखमली रस्सा आणि मऊ पनीर",
+    "smooth with soft paneer": "गुळगुळीत रस्सा आणि मऊ पनीर",
+    "tender with browned edges": "मऊ आणि कडा खरपूस",
+    "firm chickpeas with creamy centres": "चणे बाहेरून घट्ट आणि आतून मऊ",
+    "thick and creamy": "दाट आणि मलईदार",
+    "soft beans in thick gravy": "दाट रस्स्यात मऊ राजमा",
+    "soft and spoonable": "मऊ आणि सरसरीत",
+    "chewy with puffy edges": "चिवट आणि कडा फुगलेल्या",
+    "soft and syrup soaked": "मऊ आणि पाकात मुरलेले",
+    "crisp with a juicy centre": "बाहेरून कुरकुरीत आणि आत रसाळ",
+    "creamy with soft rice grains": "मलईदार आणि तांदळाचे दाणे मऊ",
+    "spongy and juicy": "स्पंजासारखा मऊ आणि रसाळ",
+}
+COLOUR = {
+    "golden cubes with charred edges": "कडा भाजलेले सोनेरी तुकडे",
+    "pale yellow squares with mustard seeds": "वर मोहरी असलेल्या फिकट पिवळ्या वड्या",
+    "golden triangles": "सोनेरी त्रिकोणी आकार",
+    "golden fritter in a split bun": "पावात सोनेरी वडा",
+    "orange red mash beside toasted buns": "केशरी लाल भाजी आणि शेजारी भाजलेले पाव",
+    "white round domes": "पांढरी आणि गोलसर",
+    "white pancake dotted with red and green": "पांढऱ्या उत्तप्प्यावर लाल आणि हिरवे ठिपके",
+    "ivory cubes in deep green sauce": "गडद हिरव्या रस्स्यात पांढरट तुकडे",
+    "pale orange sauce with cream swirls": "फिकट केशरी रस्स्यावर सायीची नक्षी",
+    "bright orange gravy with ivory cubes": "केशरी रस्स्यात पांढरट तुकडे",
+    "turmeric yellow florets and potato chunks": "हळदीने पिवळे झालेले फ्लॉवर आणि बटाट्याचे तुकडे",
+    "brown chickpeas in red sauce": "लाल रस्स्यात तपकिरी चणे",
+    "dark brown lentils streaked with cream": "गडद तपकिरी डाळीवर सायीच्या रेघा",
+    "red beans in rust coloured gravy": "तांबूस रस्स्यात लाल राजमा",
+    "yellow rice with visible lentils": "पिवळ्या भातात दिसणारी डाळ",
+    "cream oval with toasted brown spots": "फिकट अंडाकृती नानवर भाजलेले तपकिरी ठिपके",
+    "dark brown balls in amber syrup": "सोनेरी पाकात गडद तपकिरी गोळे",
+    "glossy orange coils": "चमकदार केशरी वेटोळी",
+    "ivory pudding with green pistachios": "पांढरट खिरीत हिरवे पिस्ते",
+    "white balls in clear syrup": "पारदर्शक पाकात पांढरे गोळे",
+}
+PORTION = {
+    "6 cubes": "६ तुकडे",
+    "4 squares": "४ वड्या",
+    "2 pieces": "२ नग",
+    "1 bun": "१ पाव",
+    "250 g mash and 2 buns": "२५० ग्रॅम भाजी आणि २ पाव",
+    "3 cakes": "३ इडल्या",
+    "1 large pancake": "१ मोठा उत्तप्पा",
+    "250 g bowl": "२५० ग्रॅमची वाटी",
+    "220 g plate": "२२० ग्रॅमची प्लेट",
+    "250 ml bowl": "२५० मिलीची वाटी",
+    "300 g bowl": "३०० ग्रॅमची वाटी",
+    "1 flatbread": "१ नान",
+    "3 spirals": "३ जिलेब्या",
+    "150 ml bowl": "१५० मिलीची वाटी",
+}
+
+HI_PORTION = {
+    "6 cubes": "६ टुकड़े",
+    "4 squares": "४ टुकड़े",
+    "2 pieces": "२ पीस",
+    "1 bun": "१ पाव",
+    "250 g mash and 2 buns": "२५० ग्राम भाजी और २ पाव",
+    "3 cakes": "३ इडलियाँ",
+    "1 large pancake": "१ बड़ा उत्तपम",
+    "250 g bowl": "२५० ग्राम की कटोरी",
+    "220 g plate": "२२० ग्राम की प्लेट",
+    "250 ml bowl": "२५० मिली की कटोरी",
+    "300 g bowl": "३०० ग्राम की कटोरी",
+    "1 flatbread": "१ नान",
+    "3 spirals": "३ जलेबियाँ",
+    "150 ml bowl": "१५० मिली की कटोरी",
+}
+HI_COLOUR = {
+    "golden cubes with charred edges": "सुनहरे टुकड़े और भुने हुए किनारे",
+    "pale yellow squares with mustard seeds": "हल्के पीले टुकड़ों पर राई",
+    "golden triangles": "सुनहरा और तिकोना",
+    "golden fritter in a split bun": "पाव के बीच सुनहरा वड़ा",
+    "orange red mash beside toasted buns": "नारंगी लाल भाजी के साथ सिके हुए पाव",
+    "white round domes": "सफेद और गोल",
+    "white pancake dotted with red and green": "सफेद उत्तपम पर लाल और हरे बिंदु",
+    "ivory cubes in deep green sauce": "गहरे हरे पालक में सफेद टुकड़े",
+    "pale orange sauce with cream swirls": "हल्की नारंगी ग्रेवी पर मलाई की लकीरें",
+    "bright orange gravy with ivory cubes": "नारंगी ग्रेवी में सफेद टुकड़े",
+    "turmeric yellow florets and potato chunks": "हल्दी से पीले गोभी और आलू के टुकड़े",
+    "brown chickpeas in red sauce": "लाल ग्रेवी में भूरे चने",
+    "dark brown lentils streaked with cream": "गहरी भूरी दाल पर मलाई की लकीरें",
+    "red beans in rust coloured gravy": "लाल भूरी ग्रेवी में लाल राजमा",
+    "yellow rice with visible lentils": "पीले चावल में दाल के दाने",
+    "cream oval with toasted brown spots": "अंडाकार नान पर भूरे धब्बे",
+    "dark brown balls in amber syrup": "सुनहरी चाशनी में गहरे भूरे गोले",
+    "glossy orange coils": "चमकदार नारंगी छल्ले",
+    "ivory pudding with green pistachios": "सफेद खीर में हरे पिस्ते",
+    "white balls in clear syrup": "साफ चाशनी में सफेद गोले",
+}
+HI_TEXTURE = {
+    "firm outside and soft inside": "बाहर से सख्त और अंदर से नरम",
+    "airy and springy": "हल्का और स्पंजी",
+    "a crisp, flaky shell with a soft potato and pea filling": "बाहर से खस्ता और अंदर आलू मटर की नरम भरावन",
+    "a crunchy coating on the potato fritter inside a soft bun": "वड़े की परत कुरकुरी है और पाव मुलायम",
+    "thick and buttery": "गाढ़ी और मक्खन जैसी मुलायम",
+    "soft and porous": "मुलायम और जालीदार",
+    "spongy with crisp edges": "बीच में स्पंजी और किनारे कुरकुरे",
+    "silky spinach with tender cubes": "रेशमी पालक और नरम पनीर",
+    "velvety with soft cubes": "मखमली ग्रेवी और नरम पनीर",
+    "smooth with soft paneer": "चिकनी ग्रेवी और मुलायम पनीर",
+    "tender with browned edges": "नरम और किनारों पर सिके हुए",
+    "firm chickpeas with creamy centres": "चने बाहर से सख्त और अंदर से नरम",
+    "thick and creamy": "गाढ़ी और मलाईदार",
+    "soft beans in thick gravy": "गाढ़ी ग्रेवी में नरम राजमा",
+    "soft and spoonable": "मुलायम और चम्मच से आसानी से खा सकते हैं",
+    "chewy with puffy edges": "चबाने में थोड़ा सख्त और किनारे फूले हुए",
+    "soft and syrup soaked": "मुलायम और चाशनी में भीगे हुए",
+    "crisp with a juicy centre": "बाहर से कुरकुरी और अंदर रसीली",
+    "creamy with soft rice grains": "मलाईदार खीर में चावल के मुलायम दाने",
+    "spongy and juicy": "स्पंजी और रस से भरा हुआ",
+}
+HI_NAME = {
+    "Paneer Tikka": "पनीर टिक्का",
+    "Dhokla": "ढोकला",
+    "Samosa": "समोसा",
+    "Vada Pav": "वड़ा पाव",
+    "Pav Bhaji": "पाव भाजी",
+    "Idli": "इडली",
+    "Uttapam": "उत्तपम",
+    "Palak Paneer": "पालक पनीर",
+    "Shahi Paneer": "शाही पनीर",
+    "Paneer Butter Masala": "पनीर बटर मसाला",
+    "Aloo Gobi": "आलू गोभी",
+    "Chana Masala": "चना मसाला",
+    "Dal Makhani": "दाल मखनी",
+    "Rajma": "राजमा",
+    "Khichdi": "खिचड़ी",
+    "Naan": "नान",
+    "Gulab Jamun": "गुलाब जामुन",
+    "Jalebi": "जलेबी",
+    "Rice Kheer": "चावल की खीर",
+    "Rasgulla": "रसगुल्ला",
+}
+SWEET = r"मीठ|मिठास|meeth|mithai|गोड|मिठाई|स्वीट|डेझर्ट|\b(sweet|dessert|god|goad)\b"
+CRISP = (
+    r"कुरकुर|खस्ता|करार|kurkur|कुरकुरीत|खुसखुशीत|क्रिस्पी|क्रिस्पि|क्रंची|crispy|crunchy|kurkurit"
+)
+DETAILS = {
+    "price": "कीमत|दाम|कितने का|कितने की|कितने रुपए|कितने रुपये|किंमत|कितीला|केवढ्याला|price|kiti la",
+    "portion": "कितने पीस|कितना मिलेगा|किती नग|किती मिळ|प्रमाण|प्लेट|portion",
+    "minutes": "कितनी देर|कितना समय|किती वेळ|मिनिट",
+    "colour": "रंग|दिख|दिसत",
+    "sweetness": SWEET,
+    "heat": "तीख|मिर्च|teekha|तिखट|tikhat|spicy",
+    "texture": CRISP + "|पोत|मऊ",
+    "ingredients": "क्या होता|क्या डाल|सामग्री|काय असत|काय घाल|घटक",
+}
+
+
+def resolve(
+    question: str,
+    parsed: Interpretation,
+    memory: TurnMemory,
+    batch: Candidates,
+    plan: WaiterPlan | None,
+    fields: list[str],
+) -> bool:
+    intent = parsed.intent
+    assert intent
+    dishes = {d.id: d.name for group in batch.groups for d in group.dishes}
+    compact = (
+        question.replace(" ", "")
+        .replace("़", "")
+        .replace("पावभाजि", "पावभाजी")
+        .replace("जलेबी", "जिलेबी")
+        .replace("वडापांव", "वडापाव")
+    )
+    subjects = [
+        key
+        for key, name in dishes.items()
+        if any(
+            label.replace(" ", "").replace("़", "").lower() in compact
+            for label in (name, NAME.get(name, name), HI_NAME.get(name, name))
+        )
+    ]
+    details = [key for key, pattern in DETAILS.items() if re.search(pattern, question)]
+    if not details and plan and plan.detail:
+        details = [plan.detail]
+    sweet = bool(re.search(SWEET, question))
+    crisp = bool(re.search(CRISP, question))
+    craving = bool(
+        re.search(
+            "खाना|खाने|कुछ|चाहिए|बताइए|kuch|khana|खाय|खाऊ|काही|सुचव|हवं|हवी|हवा|पाहिजे|khay|want|recommend|something",
+            question,
+        )
+    )
+    if not subjects and not craving and details:
+        previous = [key for key in memory.lastShownDishIds if key in dishes]
+        if re.search("पहिल|पहल", question):
+            subjects = previous[:1]
+        elif re.search("दुसर|दूसर", question):
+            subjects = previous[1:2]
+        elif re.search(
+            "इसका|उसका|इनमें|दोनों|ये |वो |सच में|होता है|यात|त्यात|दोन्ही|हे |तो |ती |ते |त्याच|याच|खरंच|असतो का|आहे का",
+            question,
+        ) or details[0] in ("price", "portion", "minutes", "colour"):
+            subjects = previous[:2]
+        elif plan and plan.subject and set(plan.subject) <= set(previous):
+            subjects = plan.subject
+    if subjects:
+        parsed.requestedDish = dishes[subjects[0]]
+        parsed.secondDish = dishes[subjects[1]] if len(subjects) > 1 else None
+        if parsed.action != "pairing":
+            parsed.action = "compare" if parsed.secondDish else "describe"
+            fields.extend(details)
+        return True
+    if re.search("नहीं|नको|नाही|nako|not ", question) and (sweet or crisp):
+        return False
+    more = parsed.action == "more"
+    texture = "crispy" if crisp else None if sweet else plan.texture if plan else None
+    tags = ["sweet"] if sweet else list(plan.preferences) if plan else []
+    if more and not texture and not tags:
+        texture = memory.texture
+        if memory.preference:
+            tags = [memory.preference]
+    if texture or tags or (plan and plan.suggestions):
+        if texture:
+            intent.facts.append(
+                FactRule(field="texture", mode="required", value=texture)
+            )
+        for tag in tags:
+            intent.facts.append(
+                FactRule(field="preference", mode="required", value=tag)
+            )
+        parsed.action = "more" if more else "recommend"
+        parsed.requestedDish = None
+        parsed.secondDish = None
+    return True
+
+
+def render(
+    cards: list[MenuCard],
+    results: list[Checked],
+    fields: list[str],
+    suggest: bool,
+    hi: bool,
+) -> str | None:
+    dishes = {line.dishId: line.dish for result in results for line in result.lines}
+    parts = []
+    for card in cards:
+        dish = dishes[card.dishId]
+        profile = dish.profile
+        rec = profile.get("recommendation")
+        if (
+            dish.name not in NAME
+            or not isinstance(rec, dict)
+            or not isinstance(rec.get("demo"), dict)
+        ):
+            return None
+    for card in cards:
+        dish = dishes[card.dishId]
+        profile = dish.profile
+        card.name = (HI_NAME if hi else NAME)[dish.name]
+        card.portion = (HI_PORTION if hi else PORTION).get(
+            card.portion or "", card.portion
+        )
+        rec = profile.get("recommendation")
+        demo = rec["demo"] if isinstance(rec, dict) else {}
+        facts = []
+        for field in fields or ["texture"]:
+            value = profile.get(field, demo.get(field))
+            if field == "price":
+                facts.append(
+                    f"{'कीमत' if hi else 'किंमत'} {card.unitPricePaise / 100:g} रुपये"
+                )
+            elif field == "portion" and card.portion:
+                facts.append(("एक प्लेट में " if hi else "एका प्लेटमध्ये ") + card.portion)
+            elif field == "texture" and str(value) in TEXTURE:
+                facts.append((HI_TEXTURE if hi else TEXTURE)[str(value)])
+            elif field == "colour" and str(value) in COLOUR:
+                facts.append((HI_COLOUR if hi else COLOUR)[str(value)])
+            elif field == "minutes" and isinstance(value, int):
+                facts.append(
+                    f"करीब {value} मिनट लगेंगे" if hi else f"अंदाजे {value} मिनिटं लागतील"
+                )
+            elif field in ("sweetness", "heat") and isinstance(value, int):
+                if hi:
+                    label = "मिठास" if field == "sweetness" else "तीखापन"
+                    amount = (
+                        "बहुत कम"
+                        if value <= 3
+                        else "काफी ज़्यादा"
+                        if value >= 8
+                        else "मध्यम"
+                    )
+                    facts.append(f"{label} {amount} है, दस में से {value}")
+                    continue
+                label = "गोडपणा" if field == "sweetness" else "तिखटपणा"
+                quality = "गोड" if field == "sweetness" else "तिखट"
+                amount = (
+                    "फारसं " + quality + " नाही"
+                    if value <= 3
+                    else "खूप " + quality + " आहे"
+                    if value >= 8
+                    else "मध्यम " + quality + " आहे"
+                )
+                facts.append(f"{amount}. {label} दहापैकी {value} आहे")
+            elif field == "ingredients" and value:
+                facts.append(("सामग्री " if hi else "घटक ") + str(value))
+            elif field in (
+                "crunch",
+                "oiliness",
+                "richness",
+                "sourness",
+                "bitterness",
+                "saltiness",
+            ) and isinstance(value, int):
+                label = {
+                    "crunch": "कुरकुरीतपणा",
+                    "oiliness": "तेलकटपणा",
+                    "richness": "भरदारपणा",
+                    "sourness": "आंबटपणा",
+                    "bitterness": "कडूपणा",
+                    "saltiness": "खारटपणा",
+                }[field]
+                if hi:
+                    label = {
+                        "crunch": "कुरकुरापन",
+                        "oiliness": "तेल",
+                        "richness": "गाढ़ापन",
+                        "sourness": "खटास",
+                        "bitterness": "कड़वाहट",
+                        "saltiness": "नमक",
+                    }[field]
+                facts.append(
+                    f"{label} दस में से {value}" if hi else f"{label} दहापैकी {value}"
+                )
+            elif field == "nutrition" and isinstance(profile.get("calories"), int):
+                facts.append(
+                    f"करीब {profile['calories']} कैलोरी"
+                    if hi
+                    else f"अंदाजे {profile['calories']} कॅलरी"
+                )
+        card.approvedDetail = ". ".join(facts) or (
+            "यह जानकारी मेन्यू में नहीं है। कृपया स्टाफ़ से पूछें"
+            if hi
+            else "ही माहिती मेनूमध्ये नाही. कृपया कर्मचाऱ्यांना विचारा"
+        )
+        parts.append(f"{card.name} — {card.approvedDetail}।")
+    if suggest:
+        parts[0] = ("आप आज़मा सकते हैं " if hi else "मी सुचवेन ") + parts[0]
+        if len(parts) > 1:
+            parts[1] = ("या फिर " if hi else "किंवा ") + parts[1]
+    return " ".join(parts)

@@ -48,12 +48,52 @@ export async function startChat(
   return { status: response.status, session, hasReview: jar.has(reviewCookie) };
 }
 
-export async function sendQuestion(code: string, message: string) {
+async function spokenReply(reply: string, locale?: MenuLocale) {
+  const token = process.env.RECOMMENDATION_WORKLOAD_TOKEN;
+  if (!token || process.env.VOICE_ENABLED !== "true" || reply.length > 750)
+    return;
+  try {
+    const response = await fetch(
+      new URL(
+        "/internal/waiter-speech",
+        process.env.AI_ORIGIN || "http://127.0.0.1:3002",
+      ),
+      {
+        method: "POST",
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(8000),
+        headers: {
+          "Content-Type": "application/json",
+          "x-recommendation-token": token,
+        },
+        body: JSON.stringify({ reply, locale }),
+      },
+    );
+    if (response.ok && response.headers.get("content-type") === "audio/mpeg") {
+      return Buffer.from(await response.arrayBuffer()).toString("base64");
+    }
+  } catch {
+    return undefined;
+  }
+}
+
+export async function sendQuestion(
+  code: string,
+  message: string,
+  voice = false,
+  replyLocale?: MenuLocale,
+) {
   if (!message.trim() || message.length > 500) return { status: 400 };
-  const response = await chatRequest(code, "/turn", "POST", { message });
+  const response = await chatRequest(code, "/turn", "POST", {
+    message,
+    replyLocale,
+  });
   if (!response.ok) return { status: response.status };
   const { reply, cards }: GuestChatReply = await response.json();
-  return { status: 200, reply, cards };
+  const audio =
+    voice === true && reply ? await spokenReply(reply, replyLocale) : undefined;
+  return { status: 200, reply, cards, audio };
 }
 
 export async function endChat(code: string) {
@@ -76,4 +116,45 @@ export async function eraseReview(code: string) {
       maxAge: 0,
     });
   return { status: response.status };
+}
+
+export async function transcribeSpeech(
+  code: string,
+  form: FormData,
+  locale: "mr" | "hi",
+) {
+  if (locale !== "mr" && locale !== "hi") return "";
+  const token = process.env.RECOMMENDATION_WORKLOAD_TOKEN;
+  if (
+    !token ||
+    process.env.VOICE_ENABLED !== "true" ||
+    !qrCodePattern.test(code)
+  )
+    return "";
+  const audio = form.get("audio");
+  if (!(audio instanceof Blob) || audio.size < 500 || audio.size > 700000)
+    return "";
+  const kind = audio.type.split(";")[0].split("/")[1];
+  if ((kind !== "webm" && kind !== "mp4") || !(await chatRequest(code)).ok)
+    return "";
+  const response = await fetch(
+    new URL(
+      "/internal/waiter-transcript?kind=" + kind + "&locale=" + locale,
+      process.env.AI_ORIGIN || "http://127.0.0.1:3002",
+    ),
+    {
+      method: "POST",
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(12000),
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "x-recommendation-token": token,
+      },
+      body: await audio.arrayBuffer(),
+    },
+  );
+  if (!response.ok) return "";
+  const data = await response.json();
+  return typeof data.text === "string" ? data.text : "";
 }

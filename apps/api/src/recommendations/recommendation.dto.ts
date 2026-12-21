@@ -46,6 +46,7 @@ const facts = [
   "temperature",
   "prepStyle",
   "includedSide",
+  "preference",
   "occasion",
 ] as const;
 

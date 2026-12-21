@@ -1647,6 +1647,106 @@
           "pricePaise"
         ]
       },
+      "DemoDetails": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "ratingTenths": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "richness": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "oiliness": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "moisture": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "crunch": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "imageIndex": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "proteinGrams": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "carbGrams": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "fatGrams": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "finish": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "special": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "adjustment": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "dietary": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "holding": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "tags": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "minutes",
+          "ratingTenths",
+          "richness",
+          "oiliness",
+          "moisture",
+          "crunch",
+          "imageIndex",
+          "proteinGrams",
+          "carbGrams",
+          "fatGrams",
+          "finish",
+          "special",
+          "adjustment",
+          "dietary",
+          "holding",
+          "tags"
+        ]
+      },
       "ComponentTexture": {
         "type": "object",
         "properties": {
@@ -1666,6 +1766,9 @@
       "RecommendationFacts": {
         "type": "object",
         "properties": {
+          "demo": {
+            "$ref": "#/components/schemas/DemoDetails"
+          },
           "aliases": {
             "maxItems": 12,
             "type": "array",
@@ -3082,6 +3185,14 @@
       "ChatMessage": {
         "type": "object",
         "properties": {
+          "replyLocale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          },
           "message": {
             "type": "string",
             "minLength": 1,
@@ -3510,6 +3621,7 @@
               "temperature",
               "prepStyle",
               "includedSide",
+              "preference",
               "occasion"
             ]
           },
