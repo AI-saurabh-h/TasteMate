@@ -100,6 +100,7 @@ test.each([true, false])(
           ],
         },
       });
+      push({ serverContent: { turnComplete: true } });
       await settle();
       expect(show).toHaveBeenCalled();
       expect(send.mock.calls[0][0]).toContain("वडापाव ₹65");

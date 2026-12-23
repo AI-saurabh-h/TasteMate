@@ -199,6 +199,8 @@ export function googleVoice(
       }
     }
     if (content.turnComplete) {
+      // Live can finish the tool request turn while the menu lookup is pending.
+      if (active && !checked) return;
       if (checked && size && sameSpeech(checked, heard)) {
         const data = new Uint8Array(size);
         let offset = 0;
