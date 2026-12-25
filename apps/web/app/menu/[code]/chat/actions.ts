@@ -1,5 +1,6 @@
 "use server";
 
+import { sentences } from "./sentences";
 import { cookies } from "next/headers";
 import { type MenuLocale, qrCodePattern } from "../../guest-data";
 import {
@@ -94,6 +95,33 @@ export async function sendQuestion(
   const audio =
     voice === true && reply ? await spokenReply(reply, replyLocale) : undefined;
   return { status: 200, reply, cards, audio };
+}
+
+// React streams these events over the existing authenticated server action.
+// Raw model tokens must stay private until the menu checks have completed.
+export async function streamQuestion(
+  code: string,
+  message: string,
+  locale: MenuLocale,
+) {
+  return new ReadableStream<{
+    status: number;
+    sentence?: string;
+    cards?: GuestChatReply["cards"];
+  }>({
+    async start(controller) {
+      controller.enqueue({ status: 102 });
+      const answer = await sendQuestion(code, message, false, locale);
+      if (!answer.reply) {
+        controller.enqueue({ status: answer.status });
+      } else {
+        for (const sentence of sentences(answer.reply))
+          controller.enqueue({ status: 200, sentence });
+        controller.enqueue({ status: 200, cards: answer.cards });
+      }
+      controller.close();
+    },
+  });
 }
 
 export async function endChat(code: string) {

@@ -108,7 +108,30 @@ PreferenceTag = Literal[
 ]
 
 
+DetailTopic = Literal[
+    "course",
+    "price",
+    "portion",
+    "minutes",
+    "heat",
+    "sweetness",
+    "texture",
+    "ingredients",
+    "colour",
+]
+
+
 class TurnMemory(StrictModel):
+    lastDetail: DetailTopic | None = None
+    lastOfferIds: list[EntryId] = Field(default_factory=list, max_length=2)
+    kitchenCheck: bool = False
+    greeted: bool = False
+    addonOffered: bool = False
+    heat: Literal["spicy", "mild"] | None = None
+    course: Literal["main", "snack"] | None = None
+    menuFocus: list[Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]] = Field(
+        default_factory=list, max_length=8
+    )
     preference: PreferenceTag | None = None
     texture: Texture | None = None
     diet: Diet | None = None
@@ -121,6 +144,7 @@ class TurnMemory(StrictModel):
     rejectedDishIds: list[EntryId] = Field(default_factory=list, max_length=20)
     lastShownDishIds: list[EntryId] = Field(default_factory=list, max_length=3)
     awaiting: Literal["party_size"] | None = None
+    awaitingSnack: bool = False
 
 
 class Interpretation(StrictModel):

@@ -10,6 +10,7 @@ from text_turn_models import (
     TurnMemory,
 )
 from waiter_plan import WaiterPlan
+from text_waiter import spoken_offer
 
 NAME = {
     "Paneer Tikka": "पनीर टिक्का",
@@ -133,16 +134,16 @@ HI_COLOUR = {
     "white balls in clear syrup": "साफ चाशनी में सफेद गोले",
 }
 HI_TEXTURE = {
-    "firm outside and soft inside": "बाहर से सख्त और अंदर से नरम",
+    "firm outside and soft inside": "बाहर से थोड़ा सख्त और अंदर से मुलायम",
     "airy and springy": "हल्का और स्पंजी",
     "a crisp, flaky shell with a soft potato and pea filling": "बाहर से खस्ता और अंदर आलू मटर की नरम भरावन",
     "a crunchy coating on the potato fritter inside a soft bun": "वड़े की परत कुरकुरी है और पाव मुलायम",
     "thick and buttery": "गाढ़ी और मक्खन जैसी मुलायम",
     "soft and porous": "मुलायम और जालीदार",
     "spongy with crisp edges": "बीच में स्पंजी और किनारे कुरकुरे",
-    "silky spinach with tender cubes": "रेशमी पालक और नरम पनीर",
+    "silky spinach with tender cubes": "पालक की मखमली ग्रेवी में नरम पनीर",
     "velvety with soft cubes": "मखमली ग्रेवी और नरम पनीर",
-    "smooth with soft paneer": "चिकनी ग्रेवी और मुलायम पनीर",
+    "smooth with soft paneer": "मुलायम पनीर और एकदम स्मूद ग्रेवी",
     "tender with browned edges": "नरम और किनारों पर सिके हुए",
     "firm chickpeas with creamy centres": "चने बाहर से सख्त और अंदर से नरम",
     "thick and creamy": "गाढ़ी और मलाईदार",
@@ -180,6 +181,19 @@ SWEET = r"मीठ|मिठास|meeth|mithai|गोड|मिठाई|स�
 CRISP = (
     r"कुरकुर|खस्ता|करार|kurkur|कुरकुरीत|खुसखुशीत|क्रिस्पी|क्रिस्पि|क्रंची|crispy|crunchy|kurkurit"
 )
+
+
+def active_preferences(question: str) -> str:
+    """Drop a waived crispy requirement when the diner asks for just sweets."""
+    if not re.search(r"(?:फक्त|सिर्फ़?|केवल|only|just)\s+(?:" + SWEET + ")", question):
+        return question
+    return re.sub(
+        r"(?:" + CRISP + r")\s+(?:नसेल(?:\s+पाहिजे)?|नको|नाही|नहीं(?:\s+चाहिए)?)",
+        " ",
+        question,
+    )
+
+
 DETAILS = {
     "price": "कीमत|दाम|कितने का|कितने की|कितने रुपए|कितने रुपये|किंमत|कितीला|केवढ्याला|price|kiti la",
     "portion": "कितने पीस|कितना मिलेगा|किती नग|किती मिळ|प्रमाण|प्लेट|portion",
@@ -190,6 +204,57 @@ DETAILS = {
     "texture": CRISP + "|पोत|मऊ",
     "ingredients": "क्या होता|क्या डाल|सामग्री|काय असत|काय घाल|घटक",
 }
+
+
+# Translate only matching, verified menu notes. A changed recipe falls back to
+# the checked texture instead of relying on the dish name.
+HI_SPECIAL = {
+    "The charred edges give the paneer a smoky bite.": "किनारों पर हल्का सा स्मोकी स्वाद आता है",
+    "The spinach is blended smooth around tender cubes of paneer.": "पालक की मखमली ग्रेवी में पनीर के नरम टुकड़े हैं",
+    "Cashews and cream give the gravy a mild, almost sweet finish.": "काजू और क्रीम से ग्रेवी में हल्की सी मिठास आती है",
+    "A little tomato tang balances the buttery sauce.": "मक्खन की ग्रेवी में टमाटर की हल्की खटास है",
+}
+
+
+def compact_name(text: str) -> str:
+    return (
+        text.lower()
+        .replace(" ", "")
+        .replace("़", "")
+        .replace("पावभाजि", "पावभाजी")
+        .replace("जलेबी", "जिलेबी")
+        .replace("वडापांव", "वडापाव")
+    )
+
+
+def named_dishes(question: str, names: set[str]) -> set[str]:
+    compact = compact_name(question)
+    return {
+        name
+        for name in names
+        if any(
+            compact_name(label) in compact
+            for label in (name, NAME.get(name, name), HI_NAME.get(name, name))
+        )
+    }
+
+
+def refine_search(question: str, parsed: Interpretation) -> None:
+    intent = parsed.intent
+    assert intent
+    parsed.action = "more" if parsed.action == "more" else "recommend"
+    parsed.requestedDish = parsed.secondDish = None
+    if re.search(CRISP, question) and not any(
+        r.field == "texture" for r in intent.facts
+    ):
+        intent.facts.append(FactRule(field="texture", mode="required", value="crispy"))
+    if not any(r.field == "gravy" for r in intent.facts):
+        if re.search(r"\bdry\b|ड्राय|सूखा|कोरड", question):
+            intent.facts.append(
+                FactRule(field="gravy", mode="required", value="no gravy")
+            )
+        elif re.search(r"ग्रेवी|ग्रेव्ही|रस्सा|\bgravy\b", question):
+            intent.facts.append(FactRule(field="gravy", mode="required", value="thick"))
 
 
 def resolve(
@@ -203,21 +268,8 @@ def resolve(
     intent = parsed.intent
     assert intent
     dishes = {d.id: d.name for group in batch.groups for d in group.dishes}
-    compact = (
-        question.replace(" ", "")
-        .replace("़", "")
-        .replace("पावभाजि", "पावभाजी")
-        .replace("जलेबी", "जिलेबी")
-        .replace("वडापांव", "वडापाव")
-    )
-    subjects = [
-        key
-        for key, name in dishes.items()
-        if any(
-            label.replace(" ", "").replace("़", "").lower() in compact
-            for label in (name, NAME.get(name, name), HI_NAME.get(name, name))
-        )
-    ]
+    named = named_dishes(question, set(dishes.values()))
+    subjects = [key for key, name in dishes.items() if name in named]
     details = [key for key, pattern in DETAILS.items() if re.search(pattern, question)]
     if not details and plan and plan.detail:
         details = [plan.detail]
@@ -279,28 +331,22 @@ def render(
     fields: list[str],
     suggest: bool,
     hi: bool,
+    question: str = "",
+    opening: str = "",
 ) -> str | None:
     dishes = {line.dishId: line.dish for result in results for line in result.lines}
     parts = []
     for card in cards:
         dish = dishes[card.dishId]
         profile = dish.profile
-        rec = profile.get("recommendation")
-        if (
-            dish.name not in NAME
-            or not isinstance(rec, dict)
-            or not isinstance(rec.get("demo"), dict)
-        ):
-            return None
-    for card in cards:
-        dish = dishes[card.dishId]
-        profile = dish.profile
-        card.name = (HI_NAME if hi else NAME)[dish.name]
+        card.name = (HI_NAME if hi else NAME).get(dish.name, dish.name)
         card.portion = (HI_PORTION if hi else PORTION).get(
             card.portion or "", card.portion
         )
         rec = profile.get("recommendation")
-        demo = rec["demo"] if isinstance(rec, dict) else {}
+        demo = rec.get("demo") if isinstance(rec, dict) else None
+        if not isinstance(demo, dict):
+            demo = {}
         facts = []
         for field in fields or ["texture"]:
             value = profile.get(field, demo.get(field))
@@ -319,6 +365,15 @@ def render(
                     f"करीब {value} मिनट लगेंगे" if hi else f"अंदाजे {value} मिनिटं लागतील"
                 )
             elif field in ("sweetness", "heat") and isinstance(value, int):
+                if suggest and field == "heat":
+                    facts.append(
+                        ("काफ़ी तीखा" if hi else "चांगलं तिखट")
+                        if value >= 6
+                        else ("हल्का तीखा" if hi else "सौम्य तिखट")
+                        if value <= 4
+                        else ("मध्यम तीखा" if hi else "मध्यम तिखट")
+                    )
+                    continue
                 if hi:
                     label = "मिठास" if field == "sweetness" else "तीखापन"
                     amount = (
@@ -376,14 +431,59 @@ def render(
                     if hi
                     else f"अंदाजे {profile['calories']} कॅलरी"
                 )
-        card.approvedDetail = ". ".join(facts) or (
+        if not facts and suggest:
+            detail = profile.get("texture") or profile.get("ingredients")
+            facts.append(
+                str(detail) if detail else f"{card.unitPricePaise / 100:g} रुपये"
+            )
+        separator = ", " if suggest else ". "
+        card.approvedDetail = separator.join(facts) or (
             "यह जानकारी मेन्यू में नहीं है। कृपया स्टाफ़ से पूछें"
             if hi
             else "ही माहिती मेनूमध्ये नाही. कृपया कर्मचाऱ्यांना विचारा"
         )
-        parts.append(f"{card.name} — {card.approvedDetail}।")
-    if suggest:
-        parts[0] = ("आप आज़मा सकते हैं " if hi else "मी सुचवेन ") + parts[0]
-        if len(parts) > 1:
-            parts[1] = ("या फिर " if hi else "किंवा ") + parts[1]
+        if not suggest:
+            parts.append(f"{card.name} — {card.approvedDetail}।")
+            continue
+        if hi:
+            if not fields:
+                card.approvedDetail = HI_SPECIAL.get(
+                    str(demo.get("special")), card.approvedDetail
+                )
+            if profile.get("occasion") == "snack":
+                parts.append(f"स्टार्टर में {card.name} अच्छा रहेगा — {card.approvedDetail}।")
+                continue
+            if profile.get("gravy") == "thick" and any(
+                dishes[other.dishId].profile.get("occasion") == "snack"
+                for other in cards
+            ):
+                parts.append(
+                    f"ग्रेवी पसंद है तो {card.name} लीजिए — {card.approvedDetail}।"
+                )
+                continue
+        if parts:
+            lead = "या फिर " if hi else "किंवा "
+        elif re.search(r"फक्त|सिर्फ|केवल|only|just", question) and re.search(
+            SWEET, question
+        ):
+            lead = "सिर्फ़ मीठा चाहिए तो " if hi else "फक्त गोड हवं असेल तर "
+        elif re.search(CRISP, question) and re.search(SWEET, question):
+            lead = "मीठा और कुरकुरा चाहिए तो " if hi else "गोड आणि कुरकुरीत हवंय तर "
+        elif re.search(CRISP, question):
+            crunchy = (
+                "crispy" if "crispy" in question else ("कुरकुरा" if hi else "कुरकुरीत")
+            )
+            lead = f"कुछ {crunchy} चाहिए तो " if hi else f"{crunchy} हवंय तर "
+        else:
+            offer = spoken_offer(opening, card.name, "hi" if hi else "mr")
+            if offer:
+                parts.append(f"{offer} — {card.approvedDetail}।")
+                continue
+            lead = ""
+        verb = (
+            (" लीजिए" if hi else " घ्या")
+            if not parts
+            else (" भी ले सकते हैं" if hi else " पण घेऊ शकता")
+        )
+        parts.append(f"{lead}{card.name}{verb} — {card.approvedDetail}।")
     return " ".join(parts)

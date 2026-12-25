@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import local_menu
+import follow_up as context_reply
+from menu_retrieval import MenuIndex, labels
 import json
 import os
 import re
@@ -30,10 +32,11 @@ from dish_questions import (
 )
 from waiter_plan import WaiterPlan, plan_turn
 from waiter_preferences import enrich_request, recommendation_reason
-from text_waiter import COPY, detail, style_for
+from text_waiter import COPY, detail, style_for, spoken_offer
 from text_telemetry import text_tracer
 from text_turn_models import (
     Candidates,
+    DetailTopic,
     Checked,
     Dish,
     Phrase,
@@ -69,9 +72,9 @@ SAFETY = re.compile(
 )
 
 HANDOFF = {
-    "en": "Please check with restaurant staff about allergies or food safety before ordering.",
-    "hi": "ऑर्डर करने से पहले एलर्जी या खाद्य सुरक्षा के बारे में रेस्तरां के कर्मचारियों से पुष्टि करें।",
-    "mr": "ऑर्डर देण्याआधी ॲलर्जी किंवा अन्नसुरक्षेबद्दल रेस्टॉरंटच्या कर्मचाऱ्यांकडून खात्री करून घ्या.",
+    "en": "Let’s check with the kitchen before you choose. The menu alone can’t confirm cross-contact.",
+    "hi": "ऑर्डर करने से पहले एलर्जी या खाद्य सुरक्षा के बारे में किचन से पक्का कर लें।",
+    "mr": "ऑर्डर देण्याआधी ॲलर्जी किंवा अन्नसुरक्षेबद्दल किचनकडून खात्री करून घेऊया.",
     "hi-Latn": "Allergy ya food safety ke liye order se pehle staff se poochhein.",
     "mr-Latn": "Allergy kinva food safety sathi order denyapurvi staff la vichara.",
 }
@@ -91,6 +94,66 @@ def rupees(paise: int) -> str:
         ]
         digits = ",".join([*reversed(pairs), last])
     return f"₹{digits}.{fraction:02d}" if fraction else f"₹{digits}"
+
+
+SPICY = r"\b(?:spicy|spice|teekha|tikhat|mild)\b|तीख|तिखट|स्पायसी|स्पाइसी|स्पाईसी"
+MILD = r"mild|(?:less|not) spicy|कम तीख|कमी तिखट|तिखट नको|तीखा नहीं"
+MAIN_COURSE = r"\bmain(?: course| dish|s)\b|मेन\s*कोर्स|मुख्य (?:पदार्थ|व्यंजन)"
+SNACK_COURSE = r"\b(?:snacks?|starters?)\b|स्नॅक(?:्स)?|स्नैक(?:्स)?|नाश्ता|स्टार्टर"
+
+
+def carry_menu_preferences(question: str, intent: Intent, memory: TurnMemory) -> None:
+    """Refine the active search using structured session preferences."""
+    sweet = any(
+        r.field == "preference" and r.value in ("sweet", "dessert")
+        for r in intent.facts
+    ) or any(r.field == "sweetness" and r.min >= 7 for r in intent.tastes)
+    heat = memory.heat
+    if re.search(MILD, question):
+        heat = "mild"
+    elif re.search(SPICY, question):
+        heat = "spicy"
+    elif sweet:
+        heat = None
+
+    course = memory.course
+    if re.search(MAIN_COURSE, question):
+        course = "main"
+    elif re.search(SNACK_COURSE, question):
+        course = "snack"
+    elif sweet:
+        course = None
+
+    if heat:
+        intent.tastes = [rule for rule in intent.tastes if rule.field != "heat"]
+        intent.tastes.append(
+            TasteRule(
+                field="heat",
+                mode="required",
+                min=6 if heat == "spicy" else 1,
+                max=10 if heat == "spicy" else 4,
+            )
+        )
+    if course:
+        intent.facts.append(
+            FactRule(
+                field="occasion",
+                mode="required",
+                value="main course" if course == "main" else "snack course",
+            )
+        )
+    texture = next(
+        (
+            texture_word(rule.value)
+            for rule in intent.facts
+            if rule.field == "texture" and not rule.component
+        ),
+        None,
+    )
+    if not texture and not sweet and (heat or course) and memory.texture:
+        texture = memory.texture
+        intent.facts.append(FactRule(field="texture", mode="required", value=texture))
+    memory.heat, memory.course, memory.texture = heat, course, texture
 
 
 def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
@@ -153,7 +216,7 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         return Interpretation(action="thanks")
     more = bool(
         re.search(
-            r"\b(?:else|another|other options?|anything different|more options?|more(?! filling| spicy)|different dish|not (?:this|that|these)|no thanks|aur kuch|kuch aur|yeh? nahi[n]?|dusra|doosra|ajun kahi|a+n[ak]+hi kahi|anakhi kahi|he nako)\b|आणखी|अजून|नको|और कुछ|कुछ और|ये नहीं|यह नहीं|दूसरा",
+            r"\b(?:else|another|other options?|anything different|more options?|more(?! filling| spicy)|different dish|not (?:this|that|these)|no thanks|aur kuch|aur kya|kuch aur|yeh? nahi[n]?|dusra|doosra|ajun kahi|a+n[ak]+hi kahi|anakhi kahi|he nako)\b|आणखी|अजून|नको|और कुछ|और क्या|कुछ और|ये नहीं|यह नहीं|दूसरा",
             text,
         )
     )
@@ -166,11 +229,6 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
     facts: list[FactRule] = []
     if re.search(r"thick gravy|जाड रस्सा|गाढ़ी ग्रेवी", text):
         facts.append(FactRule(field="gravy", mode="required", value="thick"))
-    if re.search(r"soft paneer|मऊ पनीर|नरम पनीर", text):
-        facts.append(
-            FactRule(field="texture", mode="required", value="soft", component="paneer")
-        )
-
     light = bool(
         re.search(
             r"\b(?:light|lighter|lite|halka|halki|halke)\b(?!\s+(?:on|in|colou?r|gravy))|हलक|हल्क",
@@ -182,8 +240,8 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
             r"\b(?:not light|filling|hearty|potbhar|pet bhar)\b|पेट भर|पोटभर", text
         )
     )
-    spicy = bool(re.search(r"\b(?:spicy|spice|teekha|tikhat|mild)\b|तीखा|तिखट", text))
-    mild = bool(re.search(r"mild|less spicy|not spicy|कम तीखा|कमी तिखट", text))
+    spicy = bool(re.search(SPICY, text))
+    mild = bool(re.search(MILD, text))
     intent = Intent(
         groups=[DinerGroup(id="party", size=party or 1)],
         diet=diet or memory.diet,
@@ -277,6 +335,7 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         or light
         or filling
         or spicy
+        or re.search(MAIN_COURSE + "|" + SNACK_COURSE, text)
         or re.search(
             r"recommend|suggest|menu|मेनू|सुझा|सुचवा|kya hai|कुछ खा|kya milega", text
         )
@@ -384,14 +443,6 @@ def demo_tags(dish: Dish) -> list[str]:
     facts = dish.profile.get("recommendation")
     demo = facts.get("demo") if isinstance(facts, dict) else None
     return demo.get("tags", []) if isinstance(demo, dict) else []
-
-
-def labels(dish: Dish) -> list[str]:
-    details = dish.profile.get("recommendation")
-    aliases = details.get("aliases") if isinstance(details, dict) else None
-    return [dish.name] + (
-        [x for x in aliases if isinstance(x, str)] if isinstance(aliases, list) else []
-    )
 
 
 def matching_ids(candidates: Candidates, name: str, memory: TurnMemory) -> set[str]:
@@ -523,12 +574,18 @@ def run_text_turn(
 
     style = style_for(turn)
     question = normalize(turn.question).strip(" .?!")
-    if turn.locale == "hi":
+    if turn.locale == "hi" and style != "mr":
         style = "hi"
-    elif turn.locale == "mr" or re.search(
+    elif (turn.locale == "mr" and style != "hi") or re.search(
         r"गोड|वडापाव|कुरकुरीत|tumchya|khayala|vadapatha|\bmalla\b", question
     ):
         style = "mr"
+    if turn.memory.awaitingSnack and re.fullmatch(
+        r"(?:yes|sure|okay|ok|हो|होय|चालेल|हाँ|हां|ठीक है)[। ]*", question
+    ):
+        question = "suggest a snack"
+        turn = turn.model_copy(update={"question": question})
+    preference_question = local_menu.active_preferences(question)
     fields = requested_fields(question) if style == "en" else []
     texture = texture_word(question) if style == "en" else None
     if (
@@ -543,6 +600,64 @@ def run_text_turn(
         fields = ["texture"]
     copy = COPY[style]
     memory = turn.memory.model_copy(update={"replyStyle": style})
+    if re.search(
+        r"allerg(?:ic|y|ies)|अॅलर्जी|ॲलर्जी|एलर्जी|अलर्जी|ऍलर्जी|anaphyl|celiac|coeliac|intoleran",
+        question,
+    ) and not re.search(
+        r"\b(?:no allergies|no known allergies|not allergic)\b", question
+    ):
+        memory.kitchenCheck = True
+    # Social turns do not require a catalogue fetch or a provider round trip.
+    social = None
+    if re.search(
+        r"\bare you (?:an? )?(?:ai|bot|human|real person|robot)\b|who are you|(?:तू|तुम|आप|तुम्ही).*?(?:बॉट|इंसान|माणूस|ai|एआय|एआई|कोण|कौन)",
+        question,
+    ):
+        social = (
+            "I’m TasteMate, the restaurant’s AI menu assistant. What sounds good today?",
+            "मैं TasteMate हूँ, यहाँ का AI मेन्यू असिस्टेंट। आज क्या खाने का मन है?",
+            "मी TasteMate, इथला AI मेनू असिस्टंट आहे. आज काय खावंसं वाटतंय?",
+        )
+    elif re.search(r"weather|cricket score|मौसम|हवामान", question):
+        social = (
+            "I can only check the menu from here. Shall we get back to picking something to eat?",
+            "मेरे पास अभी सिर्फ़ मेन्यू है। खाने में क्या पसंद करेंगे?",
+            "गप्पा तर रंगतायत! सोबत काही खायला घेऊया का?",
+        )
+    elif re.search(r"tell me a joke|चुटकुला|विनोद", question):
+        social = (
+            "The waiter said the tables were booked, so I asked if the chairs were free! What shall we try today?",
+            "वेटर ने कहा टेबल बुक है, मैंने कहा कुर्सी तो खाली है! अब खाने में क्या लें?",
+            "वेटर म्हणाला टेबल बुक आहे, म्हटलं खुर्ची तरी रिकामी आहे ना! आता खायला काय घेऊया?",
+        )
+    elif re.fullmatch(
+        r"(?:i(?:’m|'m| am)? )?(?:unsure|not sure|can.?t decide|don.?t know)(?: what to (?:eat|order))?|कुछ समझ नहीं आ रहा|काय घ्यावं कळत नाही",
+        question,
+    ):
+        social = (
+            "Let’s start with taste. Do you fancy something spicy or mild?",
+            "चलिए, स्वाद से शुरू करते हैं। कुछ तीखा लेंगे या हल्का?",
+            "चवीपासून सुरुवात करूया. तिखट आवडेल की सौम्य?",
+        )
+        if memory.heat:
+            social = (
+                "We’ve got the spice level. Would you prefer a snack or a main?",
+                "तीखापन तय है। स्नैक लेंगे या मेन कोर्स?",
+                "तिखट किती हवं ते कळलं. स्नॅक घ्याल की मेन कोर्स?",
+            )
+    if (
+        social
+        and not SAFETY.search(question)
+        and not re.search("ऍलर्ज|मूंगफली|मधुमेह|शेंगदाण", question)
+    ):
+        return TextReply(
+            outcome="clarification",
+            reply=social[
+                2 if style.startswith("mr") else 1 if style.startswith("hi") else 0
+            ],
+            memory=memory,
+        )
+    memory.awaitingSnack = False
     use_plan = bool(
         primary
         and style in ("en", "mr", "hi")
@@ -551,6 +666,22 @@ def run_text_turn(
     plan: WaiterPlan | None = None
     provider_ok = bool(primary) and not use_plan
     cached: tuple[Intent, Candidates] | None = None
+    menu_index: MenuIndex | None = None
+    search_keys: list[str] = []
+    refine = bool(
+        memory.menuFocus
+        and not re.search(local_menu.SWEET + r"|\bdesserts?\b", question)
+        and not re.search(
+            r"इनमें|इन दोनों|इसमें|त्यात|यात|\b(?:these|which one|both|it)\b", question
+        )
+        and re.search(
+            r"ग्रेवी|ग्रेव्ही|रस्सा|gravy|कम तीख|कमी तिखट|less spicy|"
+            + MAIN_COURSE
+            + "|"
+            + SNACK_COURSE,
+            question,
+        )
+    )
 
     def fixed(outcome: Outcome, key: str) -> GraphState:
         return {
@@ -562,6 +693,12 @@ def run_text_turn(
         }
 
     def gate(_state: GraphState) -> GraphState:
+        # Keep safety details out of provider requests and long-lived records.
+        if memory.kitchenCheck and not re.search(
+            r"price|cost|how much|किंमत|कीमत|कितीला|दाम|नमस्ते|नमस्कार|^(?:hi|hello|thanks)$",
+            question,
+        ):
+            return {"handoff": True}
         return {
             "handoff": SAFETY.search(normalize(turn.question)) is not None
             or bool(
@@ -579,7 +716,7 @@ def run_text_turn(
         }
 
     def handoff(_state: GraphState) -> GraphState:
-        if style == "en" and not SAFETY.search(question):
+        if style == "en" and not SAFETY.search(question) and not memory.kitchenCheck:
             return {
                 "reply": TextReply(
                     outcome="staff_handoff",
@@ -590,9 +727,9 @@ def run_text_turn(
         return fixed("staff_handoff", "handoff")
 
     def interpret(_state: GraphState) -> GraphState:
-        nonlocal cached, provider_ok, plan
+        nonlocal cached, provider_ok, plan, menu_index, refine
         local = local_interpret(
-            turn.question,
+            preference_question,
             memory.model_copy(update={"texture": None})
             if style in ("mr", "hi")
             else memory,
@@ -600,6 +737,10 @@ def run_text_turn(
         intent = local.intent
         if not intent or local.action == "clarify":
             return {"interpretation": local}
+        if local.action == "more" and not re.search(
+            local_menu.SWEET + r"|\bdesserts?\b", question
+        ):
+            refine = True
         if local.action == "more" and re.search(
             r"not (?:this|that|these)|no thanks|nahi|nako|नको|नहीं",
             normalize(turn.question),
@@ -619,14 +760,17 @@ def run_text_turn(
                 cached = (intent, batch)
                 if batch.status == "staff_handoff":
                     return {"interpretation": Interpretation(action="handoff")}
+                menu_index = MenuIndex(batch)
+                match = menu_index.find(preference_question, memory, refine)
+                shortlist = menu_index.shortlist(match, memory)
                 if use_plan:
-                    if batch.status != "ready":
+                    if batch.status != "ready" or not shortlist:
                         return {"interpretation": local}
                     plan = plan_turn(
                         primary,
                         turn.question,
                         memory,
-                        batch,
+                        shortlist,
                         min(5.5, deadline - monotonic() - 2),
                     )
                     if plan.caution:
@@ -646,8 +790,7 @@ def run_text_turn(
                                 "names": labels(dish),
                                 "tags": demo_tags(dish),
                             }
-                            for group in batch.groups
-                            for dish in group.dishes[:60]
+                            for dish in shortlist
                         ],
                     },
                     min(timeout(), 1.6),
@@ -720,6 +863,7 @@ def run_text_turn(
         return {"interpretation": local}
 
     def candidate_node(state: GraphState) -> GraphState:
+        nonlocal search_keys
         interpreted = state["interpretation"]
         intent = interpreted.intent
         assert intent
@@ -735,14 +879,116 @@ def run_text_turn(
                 for g in batch.groups
                 for d in g.dishes
             )
-            if style in ("mr", "hi") and demo_menu and batch.status != "staff_handoff":
+            if batch.status == "staff_handoff":
+                return {"candidates": batch}
+            prior_intent = intent.model_copy(deep=True)
+            catalog = (
+                menu_index
+                if menu_index and cached and cached[1] is batch
+                else MenuIndex(batch)
+            )
+            match = catalog.find(
+                preference_question,
+                memory,
+                refine,
+                plan.menuTerm if plan and not plan.subject else None,
+            )
+            starter = re.search(SNACK_COURSE, question)
+            main = re.search(MAIN_COURSE, question)
+            references = context_reply.resolve(
+                question,
+                memory,
+                match.named,
+                fields,
+                bool(
+                    starter
+                    or main
+                    or re.search(r"\bwhich course|what course|कौन सा कोर्स", question)
+                ),
+                bool(starter and main),
+                plan.detail if plan else None,
+            )
+            if references and (
+                not match.declined
+                or not catalog.find(preference_question, memory, False).declined
+            ):
+                if not set(references) <= catalog.dishes.keys():
+                    return {"ambiguous": True}
+                interpreted.action = "compare" if len(references) == 2 else "describe"
+                interpreted.requestedDish = interpreted.secondDish = None
+                for group in batch.groups:
+                    by_id = {d.id: d for d in group.dishes}
+                    group.dishes = [by_id[i] for i in references if i in by_id]
+                return {"candidates": batch, "interpretation": interpreted}
+            if match.declined or len(match.terms) > 8:
+                return {"ambiguous": True}
+            # A concrete request with no search evidence must not become a
+            # generic recommendation when a model returns plausible-looking IDs.
+            if (
+                not match.named
+                and not match.terms
+                and not intent.facts
+                and not intent.tastes
+                and not intent.preferLight
+                and not intent.preferFilling
+                and interpreted.action in {"recommend", "describe"}
+                and not re.search(
+                    MAIN_COURSE
+                    + "|"
+                    + SNACK_COURSE
+                    + "|"
+                    + local_menu.SWEET
+                    + "|"
+                    + local_menu.CRISP,
+                    question,
+                )
+                and re.search(
+                    r"^(?:do you (?:have|serve)|can i get|i want|recommend|suggest|show me)\s+(?!(?:me |a |an )?(?:anything|something|some|a dish|dishes|food|options|dish|veg|vegetarian|quick|popular|comfort|rich|low oil|mild|soft|spicy|light|filling|sweet|dessert|protein|crispy|the menu)\b)"
+                    r"|^\S+\s+(?:में क्या|mein kya|me kya)|^\S+मध्ये काय",
+                    question,
+                )
+                and not (plan and (plan.texture or plan.preferences))
+                and not (fields and memory.lastShownDishIds)
+            ):
+                return {"ambiguous": True}
+            # Keep exact names, comparisons and pairing requests on the detail path.
+            if (
+                not match.named
+                and match.terms
+                and interpreted.action in {"describe", "recommend", "popular", "more"}
+            ):
+                search_keys = match.terms
+                local_menu.refine_search(preference_question, interpreted)
+                if style == "en" and demo_menu:
+                    enrich_request(interpreted, question, memory, fields)
+            elif (
+                match.named
+                and len(match.named) == 1
+                and interpreted.action not in {"pairing", "compare"}
+            ):
+                interpreted.requestedDish = catalog.dishes[next(iter(match.named))].name
+                interpreted.action = (
+                    "describe" if interpreted.action != "lookup" else "lookup"
+                )
+                interpreted.secondDish = None
+                if style in ("mr", "hi"):
+                    fields.extend(
+                        k
+                        for k, pattern in local_menu.DETAILS.items()
+                        if re.search(pattern, question)
+                    )
+                    if not fields and plan and plan.detail:
+                        fields.append(plan.detail)
+            elif style in ("mr", "hi") and (
+                demo_menu
+                or match.named
+                or re.search(local_menu.SWEET + "|" + local_menu.CRISP, question)
+            ):
                 if not local_menu.resolve(
-                    question, interpreted, memory, batch, plan, fields
+                    preference_question, interpreted, memory, batch, plan, fields
                 ):
                     return {"ambiguous": True}
-                if intent.facts:
-                    batch = tools.candidates(intent, timeout())
-            elif style == "en" and demo_menu and batch.status != "staff_handoff":
+            elif style == "en" and demo_menu:
                 mentions = {
                     d.id: d.name
                     for g in batch.groups
@@ -853,9 +1099,28 @@ def run_text_turn(
                         if intent.facts:
                             interpreted.requestedDish = None
                             interpreted.action = "recommend"
-                            enriched = True
-                    if enriched:
-                        batch = tools.candidates(intent, timeout())
+            if not demo_menu and interpreted.action in {"recommend", "more", "popular"}:
+                # Non-demo menus expose taste scores instead of the demo dessert tag.
+                if any(
+                    rule.field == "preference" and rule.value == "sweet"
+                    for rule in intent.facts
+                ):
+                    intent.facts = [
+                        rule
+                        for rule in intent.facts
+                        if not (rule.field == "preference" and rule.value == "sweet")
+                    ]
+                    intent.tastes.append(
+                        TasteRule(field="sweetness", mode="required", min=7, max=10)
+                    )
+            if interpreted.action in {
+                "recommend",
+                "more",
+                "popular",
+            }:
+                carry_menu_preferences(question, intent, memory)
+                if intent != prior_intent:
+                    batch = tools.candidates(intent, timeout())
             estimate = False
             if (
                 interpreted.allowPortionEstimate
@@ -872,6 +1137,7 @@ def run_text_turn(
             if (
                 style == "en"
                 and fields
+                and not search_keys
                 and not any(
                     rule.field in {"texture", "preference"} and not rule.component
                     for rule in intent.facts
@@ -971,7 +1237,10 @@ def run_text_turn(
                         group.dishes = [d for d in group.dishes if d.id in ids]
             for group in batch.groups:
                 group.dishes = [
-                    d for d in group.dishes if d.id not in intent.excludeDishIds
+                    d
+                    for d in group.dishes
+                    if d.id not in intent.excludeDishIds
+                    and (not search_keys or d.id in match.ids)
                 ]
             return {
                 "candidates": batch,
@@ -1002,6 +1271,22 @@ def run_text_turn(
             # Never introduce unranked IDs or change quantities from the menu service.
             preferred = set(plan.suggestions)
             choices = sorted(choices[:8], key=lambda x: x.dishId not in preferred)
+        if (
+            state["interpretation"].action in {"recommend", "more"}
+            and any(r.field == "texture" and r.value == "crispy" for r in intent.facts)
+            and not any(
+                r.field == "preference" and r.value in {"dessert", "sweet"}
+                for r in intent.facts
+            )
+            and not any(t.field == "sweetness" and t.min >= 7 for t in intent.tastes)
+        ):
+            desserts = {
+                d.id
+                for group in batch.groups
+                for d in group.dishes
+                if "dessert" in demo_tags(d)
+            }
+            choices.sort(key=lambda choice: choice.dishId in desserts)
         if (
             state["interpretation"].action in {"compare", "describe"}
             and len(choices) > 1
@@ -1101,6 +1386,22 @@ def run_text_turn(
 
     def clarify(state: GraphState) -> GraphState:
         parsed = state["interpretation"]
+        if parsed.action == "hello":
+            if memory.greeted:
+                return {
+                    "reply": TextReply(
+                        outcome="clarification",
+                        reply={
+                            "mr": "हो, ऐकतेय. काय पाहूया?",
+                            "hi": "जी, बताइए। क्या देखें?",
+                            "en": "Hi again! What sounds good?",
+                            "hi-Latn": "Ji, bataiye. Kya dekhein?",
+                            "mr-Latn": "Ho, sanga. Kay pahuya?",
+                        }[style],
+                        memory=memory,
+                    )
+                }
+            memory.greeted = True
         if parsed.action in {"hello", "thanks"}:
             return fixed("clarification", parsed.action)
         if parsed.intent and parsed.askParty:
@@ -1265,6 +1566,12 @@ def run_text_turn(
                     else f"{name} ({rupees(line.subtotalPaise)})"
                 )
         ids = [card.dishId for card in cards]
+        if parsed.action in {"recommend", "more", "popular"}:
+            memory.menuFocus = search_keys
+        elif ids != memory.lastShownDishIds and not set(ids) <= set(
+            memory.shownDishIds
+        ):
+            memory.menuFocus = []
         if personal or (style in ("mr", "hi") and focus):
             memory.preference = next(
                 (tag for tag in get_args(PreferenceTag) if tag == focus), None
@@ -1273,8 +1580,17 @@ def run_text_turn(
             memory.preference = None
         if preference:
             memory.texture = texture_word(preference)
-        elif parsed.action in {"recommend", "more"} or ids != memory.lastShownDishIds:
+        elif parsed.action in {"recommend", "more"}:
             memory.texture = None
+        if parsed.action in {"recommend", "more", "popular"}:
+            memory.lastOfferIds = ids[:2]
+            memory.lastDetail = None
+        elif parsed.action in {"describe", "compare", "lookup"}:
+            memory.lastDetail = next(
+                (k for k in get_args(DetailTopic) if k in fields), None
+            )
+            if not set(ids) <= set(memory.lastOfferIds):
+                memory.lastOfferIds = ids[:2]
         memory.lastShownDishIds = ids[-3:]
         memory.shownDishIds = history(memory.shownDishIds, ids)
         memory.diet = intent.diet
@@ -1345,16 +1661,97 @@ def run_text_turn(
                         summary = f"{winner} is {adjective}. For {unit}, {lines[0].dish.name} scores {values[0]} out of 10 and {lines[1].dish.name} scores {values[1]}."
                     else:
                         summary = f"{winner} is {adjective}. " + " ".join(items)
-        if style in ("mr", "hi") and not combo and not parsed.askParty:
+        if (
+            style in ("mr", "hi")
+            and not combo
+            and not parsed.askParty
+            and (
+                search_keys
+                or fields
+                or any(
+                    isinstance(
+                        rec := r.lines[0].dish.profile.get("recommendation"), dict
+                    )
+                    and rec.get("demo")
+                    for r in results
+                )
+            )
+        ):
             summary = (
                 local_menu.render(
                     cards,
                     results,
-                    fields,
+                    fields
+                    or (
+                        ["texture", "heat"]
+                        if preference and memory.heat
+                        else ["heat"]
+                        if any(r.field == "heat" for r in intent.tastes)
+                        else []
+                    ),
                     parsed.action in {"recommend", "more", "popular"},
                     style == "hi",
+                    question,
+                    plan.opening if plan else "",
                 )
                 or summary
+            )
+        if (
+            style == "en"
+            and not combo
+            and parsed.action in {"more", "recommend"}
+            and (personal or preference)
+        ):
+            # Keep the detailed ratings on the cards. Give one checked reason
+            # per dish in speech, in the same order as the visible options.
+            lead = "You could also try " if parsed.action == "more" else "I’d go with "
+            if preference:
+                lead = f"For something {preference}, try "
+            spoken: list[str] = []
+            for card, result in zip(cards, results):
+                profile = result.lines[0].dish.profile
+                reason_value = (
+                    profile.get("texture")
+                    if preference or not focus
+                    else card.approvedDetail
+                )
+                reason = (
+                    reason_value
+                    if isinstance(reason_value, str) and reason_value
+                    else card.approvedDetail
+                )
+                if not reason:
+                    break
+                reason = re.split(r"(?<=[.!?])\s+", reason)[0].rstrip(".")
+                name = (
+                    card.name
+                    if card.quantity == 1
+                    else f"{card.quantity} servings of {card.name}"
+                )
+                offer = (
+                    spoken_offer(plan.opening, name, "en")
+                    if plan and not spoken
+                    else ""
+                )
+                heat = profile.get("heat")
+                if preference and memory.heat and isinstance(heat, int):
+                    if memory.heat == "spicy" and heat >= 6:
+                        reason = f"it has a spicy kick and {reason}"
+                    elif memory.heat == "mild" and heat <= 4:
+                        reason = f"it’s mild, with {reason}"
+                    if not spoken and turn.memory.texture == preference:
+                        lead = "Then I’d pick "
+                spoken.append(
+                    f"{offer or lead + name} for {rupees(card.subtotalPaise)} — {reason}."
+                )
+                lead = "Another option is "
+            if len(spoken) == len(cards):
+                summary = " ".join(spoken)
+        if fields == ["course"] and not combo:
+            summary = context_reply.courses(
+                cards,
+                {line.dishId: line.dish for result in results for line in result.lines},
+                style,
             )
         if parsed.askParty:
             summary = (
@@ -1376,6 +1773,35 @@ def run_text_turn(
         parsed = state["interpretation"]
         if parsed.askParty:
             return clarify(state)
+        if (
+            search_keys
+            and state.get("candidates")
+            and not any(group.dishes for group in state["candidates"].groups)
+        ):
+            memory.menuFocus = search_keys
+            return fixed("menu_fallback", "empty" if parsed.action == "more" else "gap")
+        if (
+            parsed.intent
+            and memory.course == "main"
+            and memory.heat == "spicy"
+            and memory.texture == "crispy"
+            and state.get("candidates")
+            and not any(group.dishes for group in state["candidates"].groups)
+        ):
+            memory.awaitingSnack = True
+            return {
+                "reply": TextReply(
+                    outcome="menu_fallback",
+                    memory=memory,
+                    reply={
+                        "mr": "तिखट आणि कुरकुरीत असा मेन कोर्स सध्या मेनूमध्ये नाही. तिखट आणि कुरकुरीत स्नॅक चालेल का?",
+                        "hi": "मेन कोर्स में अभी कुछ तीखा और कुरकुरा नहीं है। क्या तीखा और कुरकुरा स्नैक चलेगा?",
+                    }.get(
+                        style,
+                        "There’s no spicy, crispy main course on the menu right now. Would a spicy, crispy snack work?",
+                    ),
+                )
+            }
         if (
             style == "en"
             and parsed.intent
@@ -1400,6 +1826,22 @@ def run_text_turn(
                             memory=memory,
                         )
                     }
+        if state.get("ambiguous") and re.search(
+            r"^(?:do you (?:have|serve)|is .+ available|can i (?:get|have))\b|मिलता है|मिलेगा|आहे का|मिळेल का",
+            question,
+        ):
+            message = {
+                "mr": "हा पदार्थ सध्या मेनूमध्ये दिसत नाही. यासारखं काही पाहूया का?",
+                "hi": "ये मुझे अभी मेन्यू में नहीं दिख रहा। कुछ मिलता-जुलता देखें?",
+            }.get(
+                style,
+                "I can’t find that on the current menu. Would you like something similar?",
+            )
+            return {
+                "reply": TextReply(
+                    outcome="menu_fallback", reply=message, memory=memory
+                )
+            }
         if state.get("ambiguous"):
             return fixed("clarification", "which")
         if (
@@ -1423,8 +1865,13 @@ def run_text_turn(
         state: GraphState,
     ) -> Literal["handoff", "clarify", "fetch_candidates"]:
         interpreted = state["interpretation"]
-        if interpreted.action == "handoff" or (
-            interpreted.intent and interpreted.intent.staffHandoff
+        if (
+            (
+                memory.kitchenCheck
+                and interpreted.action in {"recommend", "more", "popular", "pairing"}
+            )
+            or interpreted.action == "handoff"
+            or (interpreted.intent and interpreted.intent.staffHandoff)
         ):
             return "handoff"
         if interpreted.action == "clarify" or interpreted.intent is None:

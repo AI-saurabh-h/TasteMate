@@ -46,7 +46,28 @@ const preferences = [
   "dessert",
   "low oil",
 ] as const;
+const detailTopics = [
+  "course",
+  "price",
+  "portion",
+  "minutes",
+  "heat",
+  "sweetness",
+  "texture",
+  "ingredients",
+  "colour",
+] as const;
+
 export interface TurnMemory {
+  lastDetail?: (typeof detailTopics)[number];
+  lastOfferIds?: string[];
+  kitchenCheck?: boolean;
+  greeted?: boolean;
+  addonOffered?: boolean;
+  pendingSide?: string;
+  heat?: "spicy" | "mild";
+  course?: "main" | "snack";
+  menuFocus?: string[];
   preference?: (typeof preferences)[number];
   texture?: (typeof textures)[number];
   replyStyle?: (typeof styles)[number];
@@ -58,7 +79,8 @@ export interface TurnMemory {
   budgetPaise?: number;
   partySize?: number;
   preferLight?: boolean;
-  awaiting?: "party_size";
+  awaiting?: "party_size" | "snack_course";
+  awaitingSnack?: boolean;
 }
 
 export type TurnOutcome = (typeof outcomes)[number];
@@ -71,6 +93,25 @@ export function boundedMemory(input?: TurnMemory | null): TurnMemory {
       .filter((id) => typeof id === "string" && dishIdPattern.test(id))
       .slice(-limit);
   return {
+    ...(typeof input.pendingSide === "string" &&
+      dishIdPattern.test(input.pendingSide) && {
+        pendingSide: input.pendingSide,
+      }),
+    ...(input.greeted === true && { greeted: true }),
+    ...(input.addonOffered === true && { addonOffered: true }),
+    ...(input.kitchenCheck === true && { kitchenCheck: true }),
+    ...((input.heat === "spicy" || input.heat === "mild") && {
+      heat: input.heat,
+    }),
+    ...((input.course === "main" || input.course === "snack") && {
+      course: input.course,
+    }),
+    ...(Array.isArray(input.menuFocus) &&
+      input.menuFocus.length > 0 &&
+      input.menuFocus.length <= 8 &&
+      input.menuFocus.every(
+        (key) => typeof key === "string" && /^[a-f0-9]{32}$/u.test(key),
+      ) && { menuFocus: input.menuFocus }),
     ...(input.preference &&
       preferences.includes(input.preference) && {
         preference: input.preference,
@@ -88,6 +129,13 @@ export function boundedMemory(input?: TurnMemory | null): TurnMemory {
     ...(Array.isArray(input.rejectedDishIds) && {
       rejectedDishIds: ids(input.rejectedDishIds, 20),
     }),
+    ...(input.lastDetail &&
+      detailTopics.includes(input.lastDetail) && {
+        lastDetail: input.lastDetail,
+      }),
+    ...(Array.isArray(input.lastOfferIds) && {
+      lastOfferIds: ids(input.lastOfferIds, 2),
+    }),
     ...(Array.isArray(input.lastShownDishIds) && {
       lastShownDishIds: ids(input.lastShownDishIds, 3),
     }),
@@ -100,6 +148,9 @@ export function boundedMemory(input?: TurnMemory | null): TurnMemory {
       partySize >= 1 &&
       partySize <= 24 && { partySize }),
     ...(awaiting === "party_size" && { awaiting }),
+    ...((input.awaitingSnack === true || awaiting === "snack_course") && {
+      awaitingSnack: true,
+    }),
     ...(typeof preferLight === "boolean" && { preferLight }),
   };
 }

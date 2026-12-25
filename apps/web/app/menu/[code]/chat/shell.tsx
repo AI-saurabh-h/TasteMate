@@ -13,6 +13,7 @@ import {
   endChat,
   eraseReview,
   sendQuestion,
+  streamQuestion,
   startChat,
 } from "./actions";
 import { browserEngine, conversation } from "./conversation";
@@ -67,7 +68,42 @@ export function ChatShell({
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
-  const voice = useRef<ReturnType<typeof conversation> | null>(null);
+  const saving = useRef(false);
+  const [savingCard, setSavingCard] = useState(false);
+  async function saveCard(dishId: string, quantity: number) {
+    if (saving.current) return;
+    saving.current = true;
+    setSavingCard(true);
+    try {
+      const result = await saveRecommendedDish(code, dishId, quantity);
+      setStatus(result.status < 300 ? shortlistLabels.saved : labels.error);
+    } catch {
+      setStatus(labels.error);
+    } finally {
+      saving.current = false;
+      setSavingCard(false);
+    }
+  }
+  const voice = useRef<
+    | (ReturnType<typeof conversation> &
+        Partial<Pick<ReturnType<typeof googleVoice>, "switchMic">>)
+    | null
+  >(null);
+  const meter = useRef<HTMLMeterElement>(null);
+  const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
+  const [device, setDevice] = useState("");
+  async function identifyMic(deviceId: string) {
+    setDevice(deviceId);
+    const current = voice.current;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      if (current && current === voice.current)
+        setInputs(devices.filter((d) => d.kind === "audioinput" && d.deviceId));
+    } catch {
+      // Some browsers permit recording but restrict the device list.
+      setInputs([]);
+    }
+  }
   const [voiceStatus, setVoiceStatus] = useState("");
   useEffect(
     () => () => {
@@ -148,10 +184,45 @@ export function ChatShell({
     }
   }
 
-  async function ask(text: string, spoken = false) {
+  async function askTyped(text: string) {
+    await run(
+      async () => {
+        const id = sequence.current;
+        const stream = await streamQuestion(code, text, locale);
+        const reader = stream.getReader();
+        let reply = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (sequence.current !== id) {
+            await reader.cancel();
+            break;
+          }
+          if (value.status >= 300) {
+            setMessages((rows) => rows.filter((row) => row.id !== id));
+            return { status: value.status };
+          }
+          if (value.sentence)
+            reply = reply ? reply + " " + value.sentence : value.sentence;
+          const row = {
+            id,
+            question: text,
+            reply: reply || labels.checking,
+            cards: value.cards,
+          };
+          setMessages((rows) =>
+            [...rows.filter((item) => item.id !== id), row].slice(-30),
+          );
+        }
+        return { status: reply ? 200 : 503 };
+      },
+      () => setQuestion(""),
+    );
+  }
+  async function askSpoken(text: string) {
     let answer: { reply: string; audio?: string } | undefined;
     await run(
-      () => sendQuestion(code, text, spoken, locale),
+      () => sendQuestion(code, text, true, locale),
       ({ reply, cards, audio }, id) => {
         if (!reply) return;
         answer = { reply, audio };
@@ -177,6 +248,7 @@ export function ChatShell({
           setVoiceStatus,
           (message) => {
             voice.current = null;
+            setInputs([]);
             setVoiceStatus("");
             setStatus(message);
           },
@@ -188,6 +260,10 @@ export function ChatShell({
             );
           },
           (ms) => setTimings((old) => ({ ...old, [engine]: ms })),
+          (level) => {
+            if (meter.current) meter.current.value = level;
+          },
+          identifyMic,
         );
         voice.current.listen();
       } catch {
@@ -212,7 +288,7 @@ export function ChatShell({
     setStatus("");
     voice.current = conversation(
       Engine,
-      (text) => ask(text, true),
+      askSpoken,
       setVoiceStatus,
       (message) => {
         voice.current = null;
@@ -325,17 +401,9 @@ export function ChatShell({
                         {card.approvedDetail && <p>{card.approvedDetail}</p>}
                         <button
                           type="button"
-                          disabled={pending || !!voiceStatus}
+                          disabled={savingCard}
                           onClick={() =>
-                            void run(
-                              () =>
-                                saveRecommendedDish(
-                                  code,
-                                  card.dishId,
-                                  card.quantity,
-                                ),
-                              () => setStatus(shortlistLabels.saved),
-                            )
+                            void saveCard(card.dishId, card.quantity)
                           }
                         >
                           {shortlistLabels.save}
@@ -373,9 +441,40 @@ export function ChatShell({
                         : "Talk to TasteMate"}
               </button>
               <strong role="status">{voiceStatus}</strong>
+              {engine !== "classic" && voiceStatus && (
+                <div className={styles.mic}>
+                  <label>
+                    Microphone
+                    {inputs.length > 1 ? (
+                      <select
+                        value={device}
+                        onChange={(event) =>
+                          void voice.current?.switchMic?.(event.target.value)
+                        }
+                      >
+                        {inputs.map((input, index) => (
+                          <option key={input.deviceId} value={input.deviceId}>
+                            {input.label || "Microphone " + (index + 1)}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      inputs[0]?.label && " · " + inputs[0].label
+                    )}
+                  </label>
+                  <meter
+                    ref={meter}
+                    aria-label="Microphone level"
+                    min={0}
+                    max={1}
+                  />
+                </div>
+              )}
               <p>
                 {engine !== "classic"
-                  ? "Tap once, then speak naturally. Stop voice before switching engines."
+                  ? voiceStatus
+                    ? "The bar moves when your microphone picks up sound."
+                    : "Tap once, then speak naturally."
                   : locale === "hi"
                     ? "हर जवाब के बाद मैं फिर सुनूँगी। आवाज़ को शब्दों में बदलने के लिए ऑडियो OpenAI या ब्राउज़र की सेवा को भेजा जा सकता है।"
                     : locale === "mr"
@@ -391,7 +490,7 @@ export function ChatShell({
               event.preventDefault();
               const text = question.trim();
               if (!text || pending) return;
-              void ask(text);
+              void askTyped(text);
             }}
           >
             <label>
@@ -473,7 +572,7 @@ export function ChatShell({
         )}
       </div>
       <p role="status">
-        {status || (pending && session ? labels.checking : "")}
+        {status || (pending && session && voiceStatus ? labels.checking : "")}
       </p>
     </section>
   );

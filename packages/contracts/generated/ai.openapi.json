@@ -431,6 +431,91 @@
       },
       "TurnMemory": {
         "properties": {
+          "lastDetail": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "course",
+                  "price",
+                  "portion",
+                  "minutes",
+                  "heat",
+                  "sweetness",
+                  "texture",
+                  "ingredients",
+                  "colour"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastdetail"
+          },
+          "lastOfferIds": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Lastofferids"
+          },
+          "kitchenCheck": {
+            "type": "boolean",
+            "title": "Kitchencheck",
+            "default": false
+          },
+          "greeted": {
+            "type": "boolean",
+            "title": "Greeted",
+            "default": false
+          },
+          "addonOffered": {
+            "type": "boolean",
+            "title": "Addonoffered",
+            "default": false
+          },
+          "heat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "spicy",
+                  "mild"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heat"
+          },
+          "course": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "main",
+                  "snack"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course"
+          },
+          "menuFocus": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Menufocus"
+          },
           "preference": {
             "anyOf": [
               {
@@ -608,6 +693,11 @@
               }
             ],
             "title": "Awaiting"
+          },
+          "awaitingSnack": {
+            "type": "boolean",
+            "title": "Awaitingsnack",
+            "default": false
           }
         },
         "additionalProperties": false,

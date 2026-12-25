@@ -35,6 +35,14 @@ function matchesFact(profile: GuestDishProfile, rule: FactPreference): boolean {
   const expected = normalize(rule.value);
   const facts = profile.recommendation;
   switch (rule.field) {
+    case "occasion":
+      if (facts?.demo && expected === "main course")
+        return ["main", "filling", "light meal"].includes(
+          normalize(profile.occasion),
+        );
+      if (facts?.demo && expected === "snack course")
+        return ["snack", "light snack"].includes(normalize(profile.occasion));
+      return normalize(profile.occasion) === expected;
     case "ingredient":
       return matchesList(profile.ingredients?.split(/[,;\n]/), expected);
     case "excludedIngredient":

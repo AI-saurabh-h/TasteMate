@@ -154,6 +154,31 @@ export interface components {
         };
         /** TurnMemory */
         TurnMemory: {
+            /** Lastdetail */
+            lastDetail?: ("course" | "price" | "portion" | "minutes" | "heat" | "sweetness" | "texture" | "ingredients" | "colour") | null;
+            /** Lastofferids */
+            lastOfferIds?: string[];
+            /**
+             * Kitchencheck
+             * @default false
+             */
+            kitchenCheck: boolean;
+            /**
+             * Greeted
+             * @default false
+             */
+            greeted: boolean;
+            /**
+             * Addonoffered
+             * @default false
+             */
+            addonOffered: boolean;
+            /** Heat */
+            heat?: ("spicy" | "mild") | null;
+            /** Course */
+            course?: ("main" | "snack") | null;
+            /** Menufocus */
+            menuFocus?: string[];
             /** Preference */
             preference?: ("quick" | "light" | "filling" | "comfort" | "mild" | "spicy" | "sweet" | "savoury" | "rich" | "protein" | "popular" | "paneer" | "snack" | "dessert" | "low oil") | null;
             /** Texture */
@@ -178,6 +203,11 @@ export interface components {
             lastShownDishIds?: string[];
             /** Awaiting */
             awaiting?: "party_size" | null;
+            /**
+             * Awaitingsnack
+             * @default false
+             */
+            awaitingSnack: boolean;
         };
         /** TurnRequest */
         TurnRequest: {

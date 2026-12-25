@@ -1,3 +1,4 @@
+import { sentences } from "./sentences";
 import { googleTurn, startGoogleLive } from "./google-actions";
 
 type Turn = Extract<Awaited<ReturnType<typeof googleTurn>>, { reply: string }>;
@@ -15,6 +16,7 @@ type LiveMessage = {
   serverContent?: {
     interrupted?: boolean;
     turnComplete?: boolean;
+    inputTranscription?: { text?: string };
     outputTranscription?: { text?: string };
     modelTurn?: {
       parts?: { inlineData?: { data: string; mimeType: string } }[];
@@ -36,6 +38,8 @@ export function googleVoice(
   finish: (s: string) => void,
   show: (turn: Turn) => void,
   timing?: (ms: number) => void,
+  inputMeter?: (level: number) => void,
+  onMic?: (deviceId: string) => void,
 ) {
   let lastSpeech = 0;
   let stopped = false,
@@ -45,6 +49,8 @@ export function googleVoice(
   let socket: WebSocket | undefined,
     stream: MediaStream | undefined,
     node: AudioWorkletNode | undefined;
+  let sourceNode: MediaStreamAudioSourceNode | undefined;
+  let deviceRequest = 0;
   let player: AudioBufferSourceNode | undefined;
   const context = new AudioContext();
   const deadline = window.setTimeout(
@@ -52,6 +58,67 @@ export function googleVoice(
     300000,
   );
   let idle = 0;
+  let lastSignal = 0;
+  let micWarning = false;
+  let waitingForSpeech = false;
+  function listening() {
+    waitingForSpeech = true;
+    lastSignal = performance.now();
+    micWarning = false;
+    status("Listening…");
+  }
+  const monitor = window.setInterval(() => {
+    if (stopped || !ready || !waitingForSpeech || active || player) return;
+    if (!micWarning && performance.now() - lastSignal >= 5000) {
+      micWarning = true;
+      inputMeter?.(0);
+      status("No microphone input. Unmute your mic or try another input.");
+    }
+  }, 1000);
+  let cueTimer = 0,
+    cuePlaying = false,
+    cueCount = 0,
+    lastCue = -Infinity;
+  let remaining: string[] = [],
+    playback: AudioBuffer[] = [];
+  function cancelCue() {
+    window.clearTimeout(cueTimer);
+    if (cuePlaying) window.speechSynthesis?.cancel();
+    cuePlaying = false;
+  }
+  function scheduleCue(locale: string, turnId: number) {
+    const cues =
+      locale === "mr"
+        ? ["एक क्षण, मेनू पाहते.", "जरा पाहूया."]
+        : locale === "hi"
+          ? ["एक पल, मेन्यू देख लूँ।", "ज़रा देखती हूँ।"]
+          : ["Let me check the menu.", "Give me a moment to check."];
+    cueTimer = window.setTimeout(() => {
+      const speech = window.speechSynthesis;
+      if (
+        !speech ||
+        stopped ||
+        epoch !== turnId ||
+        performance.now() - lastCue < 18000
+      )
+        return;
+      const voice = speech
+        .getVoices()
+        .find((v) => v.lang.split(/[-_]/)[0] === locale);
+      if (!voice) return;
+      const utterance = new SpeechSynthesisUtterance(
+        cues[cueCount++ % cues.length],
+      );
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+      cuePlaying = true;
+      lastCue = performance.now();
+      utterance.onend = utterance.onerror = () => {
+        cuePlaying = false;
+      };
+      speech.speak(utterance);
+    }, 850);
+  }
   let checked = "",
     heard = "",
     samples: Uint8Array[] = [],
@@ -65,6 +132,9 @@ export function googleVoice(
   }
   function interrupt() {
     epoch++;
+    cancelCue();
+    remaining = [];
+    playback = [];
     player?.stop();
     player = undefined;
     checked = heard = "";
@@ -76,7 +146,10 @@ export function googleVoice(
     if (stopped) return;
     stopped = true;
     interrupt();
+    window.clearInterval(monitor);
     window.clearTimeout(deadline);
+    frames = [];
+    sourceNode?.disconnect();
     window.clearTimeout(idle);
     node?.disconnect();
     stream?.getTracks().forEach((t) => t.stop());
@@ -85,13 +158,17 @@ export function googleVoice(
     finish(message);
   }
   function play(buffer: AudioBuffer) {
+    cancelCue();
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.connect(context.destination);
     source.onended = () => {
       if (player === source && !stopped) {
         player = undefined;
-        status("Listening…");
+        const next = playback.shift();
+        if (next) play(next);
+        else if (active) status("Checking menu…");
+        else listening();
         resetIdle();
       }
     };
@@ -105,7 +182,9 @@ export function googleVoice(
   }
   async function check(input: Parameters<typeof googleTurn>[1], id?: string) {
     const turnId = ++epoch;
+    waitingForSpeech = false;
     active = true;
+    if (!(input instanceof FormData)) scheduleCue(input.locale, turnId);
     status("Checking menu…");
     resetIdle();
     const answer = await googleTurn(code, input);
@@ -120,9 +199,13 @@ export function googleVoice(
       );
       return;
     }
+    window.clearTimeout(cueTimer);
     show(answer);
     if (id) {
-      checked = answer.reply;
+      // Each model turn contains one sentence, so transcript verification and
+      // playback can finish while the next sentence is still being generated.
+      remaining = sentences(answer.reply);
+      checked = remaining.shift()!;
       socket?.send(
         JSON.stringify({
           toolResponse: {
@@ -154,13 +237,17 @@ export function googleVoice(
     }
     if (message.setupComplete) {
       ready = true;
-      status("Listening…");
+      listening();
+      // Preserve speech from the first tap while the Live socket authenticates.
+      const opening = frames;
+      frames = [];
+      for (const frame of opening) capture(frame);
       return;
     }
     const content = message.serverContent;
     if (message.toolCallCancellation || content?.interrupted) {
       interrupt();
-      status("Listening…");
+      listening();
       return;
     }
     const calls = message.toolCall?.functionCalls;
@@ -181,6 +268,11 @@ export function googleVoice(
       return;
     }
     if (!content) return;
+    if (content.inputTranscription?.text?.trim() && !active && !player) {
+      lastSignal = performance.now();
+      micWarning = false;
+      status("Hearing you…");
+    }
     // Never play an unverified model answer. Compare the complete spoken transcript.
     if (checked) {
       heard += content.outputTranscription?.text ?? "";
@@ -212,11 +304,24 @@ export function googleVoice(
         const out = context.createBuffer(1, pcm.length, 24000);
         const channel = out.getChannelData(0);
         for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 32768;
+        samples = [];
+        size = 0;
+        heard = "";
+        checked = remaining.shift() ?? "";
+        active = !!checked;
+        if (player) playback.push(out);
+        else play(out);
+        if (checked)
+          socket?.send(
+            JSON.stringify({ realtimeInput: { text: "READ_NEXT " + checked } }),
+          );
+      } else if (checked) {
         interrupt();
-        play(out);
-      } else {
-        interrupt();
+        listening();
         status("Listening · audio unverified, see text");
+      } else if (!player) {
+        listening();
+        status("I missed that. Please say your question again.");
       }
     }
   }
@@ -254,11 +359,23 @@ export function googleVoice(
     voiceFrames = 0,
     quiet = 0;
   function capture(frame: ArrayBuffer) {
-    if (!ready || stopped) return;
+    if (stopped) return;
+    if (!ready) {
+      frames.push(frame);
+      // 100 × 40 ms. Never retain an unbounded recording on a slow connection.
+      if (frames.length > 100) frames.shift();
+      return;
+    }
     const pcm = new Int16Array(frame);
     let power = 0;
     for (const n of pcm) power += n * n;
-    const voiced = power / pcm.length > 450 ** 2;
+    const rms = Math.sqrt(power / pcm.length);
+    inputMeter?.(Math.min(1, rms / 3000));
+    if (rms > 90) {
+      lastSignal = performance.now();
+      if (micWarning && !active && !player) listening();
+    }
+    const voiced = rms > 450;
     if (voiced) lastSpeech = performance.now();
     voiceFrames = voiced ? voiceFrames + 1 : 0;
     if (live) {
@@ -279,9 +396,9 @@ export function googleVoice(
       );
       if (voiceFrames === 3) {
         resetIdle();
-        if (player) {
+        if (player || cuePlaying || checked) {
           interrupt();
-          status("Listening…");
+          listening();
         }
       }
       return;
@@ -293,7 +410,7 @@ export function googleVoice(
       talking = true;
       interrupt();
       resetIdle();
-      status("Listening…");
+      listening();
     }
     quiet = voiced ? 0 : quiet + 1;
     if (quiet >= 16 || frames.length >= 360) {
@@ -307,39 +424,93 @@ export function googleVoice(
       );
     }
   }
+  async function openMic(deviceId?: string) {
+    const request = ++deviceRequest;
+    const mic = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        ...(deviceId && { deviceId: { exact: deviceId } }),
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1,
+      },
+    });
+    if (stopped || request !== deviceRequest) {
+      mic.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    const track = mic.getTracks()[0];
+    const previous = stream;
+    stream = mic;
+    sourceNode?.disconnect();
+    previous?.getTracks().forEach((t) => t.stop());
+    frames = [];
+    talking = false;
+    voiceFrames = quiet = 0;
+    track.onended = () => {
+      if (stream === mic)
+        stop("Microphone disconnected. Reconnect it and tap Talk.");
+    };
+    track.onmute = () => {
+      if (stream !== mic || stopped) return;
+      inputMeter?.(0);
+      status("Microphone muted. Check your browser or device.");
+    };
+    track.onunmute = () => {
+      if (stream === mic && !stopped && ready && !active && !player)
+        listening();
+    };
+    sourceNode = context.createMediaStreamSource(mic);
+    if (node) sourceNode.connect(node);
+    onMic?.(track.getSettings?.().deviceId ?? deviceId ?? "");
+    if (node && ready && !active && !player) listening();
+  }
   async function start() {
+    window.speechSynthesis?.getVoices();
     status("Starting microphone…");
     resetIdle();
     await context.resume();
     if (stopped) return;
-    const mic = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        channelCount: 1,
-      },
-    });
-    if (stopped) {
-      mic.getTracks().forEach((t) => t.stop());
-      return;
-    }
-    stream = mic;
+    await openMic();
+    if (stopped || !sourceNode) return;
     await context.audioWorklet.addModule("/tastemate-mic.js");
     if (stopped) return;
     node = new AudioWorkletNode(context, "tastemate-mic");
+    node.onprocessorerror = () =>
+      stop("Microphone audio stopped. Tap Talk to restart.");
     node.port.onmessage = (e) => capture(e.data);
-    context.createMediaStreamSource(mic).connect(node);
+    sourceNode.connect(node);
     node.connect(context.destination);
     if (live) {
       status("Connecting…");
       await connect();
-    } else status("Listening…");
+    } else listening();
   }
   return {
     listen() {
-      void start().catch(() =>
-        stop("Check microphone permissions and try again."),
-      );
+      void start().catch((err: unknown) => {
+        const name = err instanceof Error ? err.name : "";
+        if (name === "NotAllowedError")
+          stop(
+            "Allow microphone access in your browser’s site settings, then tap Talk.",
+          );
+        else if (name === "NotFoundError" || name === "NotReadableError")
+          stop(
+            "Microphone unavailable. Connect a mic or close other apps using it.",
+          );
+        else
+          stop(
+            "Voice couldn’t start. Open this page in a new browser tab and try again.",
+          );
+      });
+    },
+    async switchMic(deviceId: string) {
+      if (stopped) return;
+      try {
+        await openMic(deviceId);
+      } catch {
+        if (!stopped) status("Couldn’t switch microphones. Try another input.");
+      }
     },
     stop,
   };

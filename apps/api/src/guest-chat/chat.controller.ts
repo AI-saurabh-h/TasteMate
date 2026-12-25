@@ -33,6 +33,7 @@ import {
   StartedGuestSession,
 } from "./chat.dto";
 import { GuestSessionStore } from "./session.store";
+import { orderTurn } from "./order-turn";
 import { textReply } from "./text-reply";
 
 const fallback = {
@@ -68,6 +69,7 @@ export class GuestChatController {
       throw new NotFoundException(
         "The restaurant menu has not been published.",
       );
+    return result.menu;
   }
 
   @Post()
@@ -120,15 +122,33 @@ export class GuestChatController {
     if (claim.result !== "ok" || !claim.locale || !claim.turn)
       throw new NotFoundException("The chat session has ended.");
     try {
-      await this.requireMenu(code, claim.locale);
-      const result = await textReply({
-        qrCode: code,
-        session: token,
-        turnId: claim.turn,
-        locale: input.replyLocale ?? claim.locale,
-        question: input.message,
-        memory: claim.memory ?? {},
-      });
+      const locale = input.replyLocale ?? claim.locale;
+      const menu = await this.requireMenu(code, locale);
+      const order = await orderTurn(
+        input.message,
+        locale,
+        menu,
+        claim.memory ?? {},
+        () => this.sessions.readShortlist(code, token),
+        (state, items) =>
+          this.sessions.saveShortlist(
+            code,
+            token,
+            state.revision,
+            items,
+            state.kitchenConfirmation,
+          ),
+      );
+      const result =
+        order ??
+        (await textReply({
+          qrCode: code,
+          session: token,
+          turnId: claim.turn,
+          locale: input.replyLocale ?? claim.locale,
+          question: input.message,
+          memory: { ...claim.memory, pendingSide: undefined },
+        }));
       const finished = result
         ? await this.sessions.finish(
             code,

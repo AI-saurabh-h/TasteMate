@@ -34,7 +34,6 @@ KEYWORDS = {
     "savoury": r"savou?ry",
     "dessert": r"desserts?|sweet tooth",
     "snack": r"snacks?|starter",
-    "paneer": r"paneer",
     "mild": r"not (?:too )?spicy|mild|less spicy",
     "spicy": r"spicy|fiery",
 }
@@ -142,7 +141,17 @@ def enrich_request(
 def recommendation_reason(profile: dict[str, object], tag: str) -> str:
     facts = profile.get("recommendation")
     demo = facts.get("demo") if isinstance(facts, dict) else None
-    if not isinstance(demo, dict):
+    if not isinstance(demo, dict) or not all(
+        k in demo
+        for k in (
+            "minutes",
+            "proteinGrams",
+            "ratingTenths",
+            "richness",
+            "oiliness",
+            "special",
+        )
+    ):
         return ""
     lead = {
         "quick": f"Allow about {demo['minutes']} minutes.",

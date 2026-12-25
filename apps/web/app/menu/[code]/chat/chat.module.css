@@ -76,6 +76,26 @@
   display: inline-block;
   margin: 0.5rem;
 }
+.mic {
+  margin-top: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.mic select {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.5rem;
+  font: inherit;
+  color: inherit;
+  border: 1px solid #87988c;
+  border-radius: 0.45rem;
+  background: #fffdf7;
+}
+.mic meter {
+  width: 100%;
+  display: block;
+  margin-top: 0.35rem;
+}
 .voice p {
   margin: 0.65rem 0 0;
   line-height: 1.45;

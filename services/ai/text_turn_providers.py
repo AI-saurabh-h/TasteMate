@@ -36,10 +36,13 @@ def gemini_adapter() -> StructuredAdapter | None:
         return None
 
     def invoke(_task: str, prompt: dict[str, object], timeout: float) -> str:
+        prompt = prompt.copy()
+        instructions = prompt.pop("instructions", "Respond using the provided schema.")
         request = Request(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             data=json.dumps(
                 {
+                    "systemInstruction": {"parts": [{"text": instructions}]},
                     "contents": [
                         {"parts": [{"text": json.dumps(prompt, ensure_ascii=False)}]}
                     ],
@@ -80,11 +83,20 @@ def openai_adapter() -> StructuredAdapter | None:
                 "strict": True,
                 "schema": prompt.pop("response_schema"),
             }
+            schema = output_format["schema"]
+            if not isinstance(schema, dict):
+                raise ValueError("Invalid waiter schema")
+            schema["required"] = list(schema["properties"])
+            for prop in schema["properties"].values():
+                prop.pop("default", None)
         request = Request(
             "https://api.openai.com/v1/responses",
             data=json.dumps(
                 {
                     "model": model,
+                    "instructions": prompt.pop(
+                        "instructions", "Respond using the provided schema."
+                    ),
                     "input": "Return a single JSON object. "
                     + json.dumps(prompt, ensure_ascii=False),
                     "text": {"format": output_format},

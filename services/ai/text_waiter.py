@@ -33,6 +33,22 @@ def style_for(turn: TurnRequest) -> ReplyStyle:
     return turn.memory.replyStyle or turn.locale
 
 
+# Limit generative wording to conversational phrases around a single checked
+# dish. A provider cannot insert a second name, price, dietary or stock claim.
+OFFER_PATTERNS = {
+    "en": r"(?:(?:sure|absolutely|of course|in that case|all right|got it|okay|sounds good),? )?(?:try|you could (?:also )?try|i[’']d (?:try|go with)|how about|let[’']s try) DISH",
+    "hi": r"(?:(?:अच्छा|जी|ठीक है|फिर|तो|तो फिर|चलिए|बिल्कुल|हाँ),? )?(?:आप )?DISH (?:लीजिए|ले सकते हैं|आज़मा कर देखिए|ट्राई कीजिए|कैसा रहेगा|भी अच्छा रहेगा)",
+    "mr": r"(?:(?:हो|मग|हो मग|बरं|ठीक आहे|चालेल|नक्की|तर मग),? )?(?:तुम्ही )?DISH (?:घ्या|घेऊन बघा|घेऊन पाहा|ट्राय करा|छान लागेल|चालेल का|कसं वाटतं)",
+}
+
+
+def spoken_offer(opening: str, name: str, locale: str) -> str:
+    phrase = opening.strip(" .।!,?")
+    if "DISH" not in phrase or not re.fullmatch(OFFER_PATTERNS[locale], phrase, re.I):
+        return ""
+    return phrase.replace("DISH", name)
+
+
 # The model may choose a lead-in. All interpolated content comes from recheck.
 COPY = {
     "en": dict(
