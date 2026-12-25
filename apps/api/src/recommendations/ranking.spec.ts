@@ -67,6 +67,56 @@ function submission(request: Partial<CheckRequest> = {}): CheckRequest {
 }
 
 describe("Published recommendation policy", () => {
+  it("requires verified crisp texture and ignores component-only or conditional descriptions", () => {
+    const fixtures: PublishedMenu = {
+      ...published,
+      dishes: published.dishes.map((dish) => ({
+        ...dish,
+        profile: {
+          texture:
+            dish.id === "paneer"
+              ? "Soft paneer with crisp capsicum"
+              : dish.id === "chicken"
+                ? "Crisp crepe with soft filling"
+                : "Crispy only when reheated",
+          recommendation:
+            dish.id === "paneer"
+              ? { textures: [{ component: "capsicum", texture: "crispy" }] }
+              : undefined,
+        },
+      })),
+    };
+    const crisp: RecommendationIntent = {
+      staffHandoff: false,
+      groups: [{ id: "table", size: 1 }],
+      facts: [{ field: "texture", value: "crispy", mode: "required" }],
+    };
+    const menu = prepareMenu(fixtures);
+    expect(
+      rankCandidates(menu, crisp).groups[0].dishes.map(({ id }) => id),
+    ).toEqual(["chicken"]);
+    expect(
+      recheckSelection(
+        menu,
+        submission({
+          intent: crisp,
+          availabilityRevision: menu.availabilityRevision,
+          selection: [{ dishId: "chicken", groupId: null, quantity: 1 }],
+        }),
+      ),
+    ).toMatchObject({ status: "verified", subtotalPaise: 15_000 });
+    expect(
+      recheckSelection(
+        menu,
+        submission({
+          intent: crisp,
+          availabilityRevision: menu.availabilityRevision,
+          selection: [{ dishId: "paneer", groupId: null, quantity: 1 }],
+        }),
+      ).status,
+    ).toBe("ineligible");
+  });
+
   it("ranks the published light-meal label ahead of calorie data and keeps the basis on recheck", () => {
     const fixtures: PublishedMenu = {
       ...published,

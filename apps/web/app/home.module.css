@@ -1,0 +1,73 @@
+.shell {
+  box-sizing: border-box;
+  display: grid;
+  align-items: center;
+  min-height: 100dvh;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.panel {
+  box-sizing: border-box;
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  width: min(100%, 72rem);
+  min-height: min(35rem, 80dvh);
+  margin-inline: auto;
+  padding: clamp(1.45rem, 6vw, 4rem);
+  border-radius: 1.4rem;
+  color: #fff7eb;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(35 18 12 / 95%),
+      rgb(35 18 12 / 75%) 45%,
+      transparent 88%
+    ),
+    #3a1f13 url("/table-hero.webp") right center / cover;
+}
+
+.panel h1 {
+  margin: 0;
+  font: 400 clamp(3.5rem, 12vw, 8rem) / 0.9 var(--heading-font);
+  letter-spacing: -0.035em;
+}
+
+.panel p {
+  max-width: 31ch;
+  margin: 1rem 0 1.25rem;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+}
+
+.panel a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 1rem;
+  border-radius: 0.65rem;
+  background: var(--surface);
+  color: var(--accent-hover);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.panel a:hover {
+  background: var(--tint);
+}
+
+.panel a:focus-visible {
+  outline-color: #fff7eb;
+}
+
+@media (max-width: 49rem) {
+  .panel {
+    background:
+      linear-gradient(
+        0deg,
+        rgb(35 18 12 / 91%) 8%,
+        rgb(35 18 12 / 68%) 42%,
+        transparent 83%
+      ),
+      #3a1f13 url("/table-hero-mobile.webp") 70% center / cover;
+  }
+}

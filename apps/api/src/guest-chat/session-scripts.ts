@@ -39,6 +39,9 @@ export const beginTurn =
   clock +
   active +
   `
+if ARGV[3] == 'voice' and redis.call('EXISTS', KEYS[3]) == 1 then
+  return {'missing'}
+end
 if (tonumber(redis.call('HGET', KEYS[1], 'pendingUntil')) or 0) > now then
   return {'pending'}
 end
@@ -47,7 +50,7 @@ local count = tonumber(redis.call('HGET', KEYS[1], 'count')) or 0
 if window <= now then window = now + 60000 count = 0 end
 if count >= 6 then return {'limited'} end
 redis.call('HSET', KEYS[1], 'window', window, 'count', count + 1,
-  'pending', ARGV[2], 'pendingUntil', now + 15000)
+  'pending', ARGV[2], 'pendingKind', ARGV[3], 'pendingUntil', now + tonumber(ARGV[4]))
 return {'ok', redis.call('HGET', KEYS[1], 'locale'),
   redis.call('HGET', KEYS[1], 'preferences') or '{}'}
 `;
@@ -60,7 +63,7 @@ if redis.call('HGET', KEYS[1], 'pending') ~= ARGV[2] or
    (tonumber(redis.call('HGET', KEYS[1], 'pendingUntil')) or 0) <= now then
   return {'missing'}
 end
-return {'ok', redis.call('HGET', KEYS[1], 'locale')}
+return {'ok', redis.call('HGET', KEYS[1], 'locale'), redis.call('HGET', KEYS[1], 'pendingKind')}
 `;
 
 export const finishTurn =
@@ -71,7 +74,11 @@ if redis.call('HGET', KEYS[1], 'pending') ~= ARGV[2] or
    (tonumber(redis.call('HGET', KEYS[1], 'pendingUntil')) or 0) <= now then
   return {'missing'}
 end
-redis.call('HDEL', KEYS[1], 'pending', 'pendingUntil')
+if ARGV[5] == 'voice' and redis.call('HGET', KEYS[1], 'pendingKind') ~= 'voice' then
+  return {'missing'}
+end
+if ARGV[5] == 'voice' then redis.call('SET', KEYS[3], 'done', 'PX', 330000) end
+redis.call('HDEL', KEYS[1], 'pending', 'pendingUntil', 'pendingKind')
 redis.call('HSET', KEYS[1], 'checkpoint', ARGV[3], 'lastTurn', ARGV[2])
 if ARGV[3] == 'staff_handoff' then redis.call('HSET', KEYS[1], 'kitchenOffered', '1') end
 if ARGV[4] ~= '' then redis.call('HSET', KEYS[1], 'preferences', ARGV[4]) end
@@ -116,14 +123,28 @@ export const writeFeedback =
   clock +
   active +
   `
+local first = redis.call('HEXISTS', KEYS[1], 'feedback') == 0
 redis.call('HSET', KEYS[1], 'feedback', ARGV[2])
+if first then return {'first'} end
 return {'ok'}
 `;
 
 export const abandonTurn = `
 if redis.call('HGET', KEYS[1], 'code') == ARGV[1] and
    redis.call('HGET', KEYS[1], 'pending') == ARGV[2] then
-  redis.call('HDEL', KEYS[1], 'pending', 'pendingUntil')
+  redis.call('HDEL', KEYS[1], 'pending', 'pendingUntil', 'pendingKind')
+end
+return {'ok'}
+`;
+
+export const cancelVoiceTurn =
+  clock +
+  active +
+  `
+redis.call('SET', KEYS[3], 'done', 'PX', 330000, 'NX')
+if redis.call('HGET', KEYS[1], 'pending') == ARGV[2] and
+   redis.call('HGET', KEYS[1], 'pendingKind') == 'voice' then
+  redis.call('HDEL', KEYS[1], 'pending', 'pendingUntil', 'pendingKind')
 end
 return {'ok'}
 `;

@@ -1,0 +1,20 @@
+.track {
+  display: flex;
+  overflow: hidden;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: #e9ebdf;
+}
+
+.fill {
+  height: 100%;
+  background: #2d674c;
+}
+
+.fill[data-tone="reserved"] {
+  background: repeating-linear-gradient(135deg, #a7702f 0 4px, #ca9b63 4px 8px);
+}
+
+.fill[data-tone="adjustment"] {
+  background: #a45f3c;
+}

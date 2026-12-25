@@ -20,8 +20,8 @@ export default async function VoiceTestPage() {
       {scope?.ok && process.env.VOICE_PREVIEW_TOKEN ? (
         <>
           <p>
-            Ask for the price of a dish on your published menu. Try “पनीर टिक्का
-            किती रुपयांना आहे?”
+            Ask for a dish price or a recommendation from your published menu.
+            Try “एखादा पदार्थ सुचवा” or “पनीर टिक्का किती रुपयांना आहे?”
           </p>
           <VoiceTester />
         </>

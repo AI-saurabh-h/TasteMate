@@ -3,11 +3,12 @@ export const chatCopy = {
     title: "Menu chat",
     back: "Back to menu",
     notice:
-      "Chat uses your question to help with the menu. Chat ends after four hours or when you end it. Please leave out personal information.",
+      "Chat uses your question to help with the menu. The restaurant receives anonymous activity counts. Chat ends after four hours or when you end it. Please leave out personal information.",
     optIn:
       "Keep a redacted record for quality review. It excludes your message text and expires within 14 days.",
     start: "Start chat",
     question: "Your question",
+    suggestions: ["Recommend a dish.", "I’d like a vegetarian dish."],
     send: "Send",
     close: "End chat",
     closed: "Chat ended. Your messages were cleared.",
@@ -24,11 +25,12 @@ export const chatCopy = {
     title: "मेनू चैट",
     back: "मेनू पर लौटें",
     notice:
-      "चैट आपके सवाल के आधार पर मेनू की जानकारी देती है। चैट चार घंटे बाद या आपके बंद करने पर समाप्त होती है। निजी जानकारी न लिखें।",
+      "चैट आपके सवाल के आधार पर मेनू की जानकारी देती है। रेस्तरां को गतिविधियों की गुमनाम गिनती मिलती है। चैट चार घंटे बाद या आपके बंद करने पर समाप्त होती है। निजी जानकारी न लिखें।",
     optIn:
       "समीक्षा के लिए सीमित रिकॉर्ड रखें। इसमें संदेश का टेक्स्ट नहीं होगा और यह 14 दिनों में मिट जाता है।",
     start: "चैट शुरू करें",
     question: "आपका सवाल",
+    suggestions: ["कुछ सुझाएं", "मुझे शाकाहारी व्यंजन चाहिए।"],
     send: "भेजें",
     close: "चैट समाप्त करें",
     closed: "चैट समाप्त हो गई। संदेश हटा दिए गए।",
@@ -44,11 +46,12 @@ export const chatCopy = {
     title: "मेनू चॅट",
     back: "मेनूकडे परत जा",
     notice:
-      "चॅट तुमच्या प्रश्नानुसार मेनूची माहिती देते. चार तासांनंतर किंवा तुम्ही बंद केल्यावर चॅट संपते. वैयक्तिक माहिती लिहू नका.",
+      "चॅट तुमच्या प्रश्नानुसार मेनूची माहिती देते. रेस्टॉरंटला वापराची निनावी आकडेवारी मिळते. चार तासांनंतर किंवा तुम्ही बंद केल्यावर चॅट संपते. वैयक्तिक माहिती लिहू नका.",
     optIn:
       "समीक्षेसाठी मर्यादित नोंद ठेवा. संदेशाचा मजकूर ठेवला जात नाही आणि नोंद १४ दिवसांत हटवली जाते.",
     start: "चॅट सुरू करा",
     question: "तुमचा प्रश्न",
+    suggestions: ["एखादा पदार्थ सुचवा.", "मला शाकाहारी पदार्थ हवा आहे."],
     send: "पाठवा",
     close: "चॅट संपवा",
     closed: "चॅट संपली. संदेश काढले गेले.",

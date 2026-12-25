@@ -1,9 +1,4 @@
 import {
-  GetQueueUrlCommand,
-  SendMessageCommand,
-  SQSClient,
-} from "@aws-sdk/client-sqs";
-import {
   BadRequestException,
   ConflictException,
   Injectable,
@@ -20,6 +15,7 @@ import {
 import { previewCatalogue, emptyDraft } from "../catalogue/draft";
 import type { OutletScope } from "../identity/outlet-session.guard";
 import { withTenantScope } from "../identity/tenant-transaction";
+import { createWorkerQueue, deliverWorkerJob } from "../worker-delivery";
 import type {
   ApplyImport,
   ImportFormat,
@@ -79,13 +75,7 @@ async function current(client: PoolClient, scope: OutletScope) {
 
 @Injectable()
 export class MenuImportService implements OnModuleDestroy {
-  private readonly queue = new SQSClient({
-    region: process.env.AWS_REGION || "us-east-1",
-    endpoint: process.env.SQS_ENDPOINT_URL || undefined,
-    ...(process.env.SQS_ENDPOINT_URL && {
-      credentials: { accessKeyId: "test", secretAccessKey: "test" },
-    }),
-  });
+  private readonly queue = createWorkerQueue();
 
   onModuleDestroy() {
     this.queue.destroy();
@@ -95,24 +85,11 @@ export class MenuImportService implements OnModuleDestroy {
     if (row.state !== "queued" && row.state !== "processing")
       return response(row);
     try {
-      const options = { abortSignal: AbortSignal.timeout(5000) };
-      const { QueueUrl } = await this.queue.send(
-        new GetQueueUrlCommand({
-          QueueName: process.env.WORKER_QUEUE_NAME || "tastemate-dev-jobs",
-        }),
-        options,
-      );
-      await this.queue.send(
-        new SendMessageCommand({
-          QueueUrl,
-          MessageBody: JSON.stringify({
-            kind: "menu_import",
-            job_id: row.id,
-            tenant_id: scope.tenantId,
-          }),
-        }),
-        options,
-      );
+      await deliverWorkerJob(this.queue, {
+        kind: "menu_import",
+        job_id: row.id,
+        tenant_id: scope.tenantId,
+      });
       return response(row);
     } catch {
       return response(

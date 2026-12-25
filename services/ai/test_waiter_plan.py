@@ -1,3 +1,4 @@
+from token_meter import TokenMeter
 import json
 from urllib.request import Request
 
@@ -38,7 +39,7 @@ def test_openai_plan_is_bounded_and_does_not_store(
         }
 
     monkeypatch.setattr("text_turn_providers.read_json", fake)
-    adapter, _ = configured_adapters()
+    adapter, _ = configured_adapters(mock_meter(monkeypatch))
     assert adapter
     reply = run_text_turn(turn("Recommend a dish"), TOOLS, adapter)
     assert reply.cards[0].dishId == "idli"
@@ -79,7 +80,7 @@ def test_speech_amount_and_pause() -> None:
 
 def test_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "  ")
-    assert openai_adapter() is None
+    assert openai_adapter(mock_meter(monkeypatch)) is None
 
 
 def test_compare_preserves_original_order() -> None:
@@ -117,7 +118,25 @@ def test_gemini_uses_same_validated_plan(monkeypatch: pytest.MonkeyPatch) -> Non
         return {"candidates": [{"content": {"parts": [{"text": json.dumps(plan)}]}}]}
 
     monkeypatch.setattr("text_turn_providers.read_json", fake)
-    primary, _ = configured_adapters()
+    primary, _ = configured_adapters(mock_meter(monkeypatch))
     reply = run_text_turn(turn("Recommend a dish"), TOOLS, primary)
     assert len(seen) == 1
     assert reply.cards[0].dishId == "idli"
+
+
+def mock_meter(monkeypatch: pytest.MonkeyPatch) -> TokenMeter:
+    from collections.abc import Callable
+
+    def invoke(
+        self: TokenMeter,
+        provider: str,
+        input_text: str,
+        output_limit: int,
+        timeout: float,
+        send: Callable[[float], object],
+        usage: Callable[[object], int | None],
+    ) -> object:
+        return send(timeout)
+
+    monkeypatch.setattr(TokenMeter, "invoke", invoke)
+    return TokenMeter("demo", "turn", "session", "test")

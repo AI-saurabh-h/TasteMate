@@ -14,7 +14,7 @@ const sessions = {
   eraseReview: jest.fn(),
 };
 const qr = { read: jest.fn() };
-const database = {};
+const database = { query: jest.fn() };
 
 @Module({
   controllers: [GuestChatController],
@@ -46,7 +46,17 @@ describe("Guest chat HTTP boundary", () => {
   beforeEach(() => {
     jest.resetAllMocks();
     qr.read.mockResolvedValue({ menu: { version: 1 } });
+    database.query.mockResolvedValue({ rows: [{ state: "active" }] });
     sessions.abandon.mockResolvedValue(undefined);
+  });
+
+  it("keeps a suspended outlet browse-only at the chat boundary", async () => {
+    qr.read.mockResolvedValue({
+      menu: { version: 1 },
+      serviceMode: "browse_only",
+    });
+    expect((await post("", notice)).status).toBe(403);
+    expect(sessions.open).not.toHaveBeenCalled();
   });
 
   function post(path: string, body: object) {

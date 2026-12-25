@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { MenuLocale } from "../../guest-data";
 import { formatRupees } from "../../guest-money";
@@ -20,9 +21,16 @@ import { browserEngine, conversation } from "./conversation";
 import { chatCopy } from "./copy";
 import type { GuestChatReply, GuestSession } from "./request";
 import styles from "./chat.module.css";
+import type { VoiceHandle } from "./voice-access";
+import type { GuestVoiceAccess } from "./voice-config";
+
+const VoiceAccess = dynamic(
+  () => import("./voice-access").then((module) => module.VoiceAccess),
+  { ssr: false },
+);
 
 interface Message {
-  id: number;
+  id: number | string;
   question: string;
   reply: string;
   cards?: GuestChatReply["cards"];
@@ -40,6 +48,7 @@ export function ChatShell({
   variant,
   googleReady,
   waveReady,
+  voiceAccess,
 }: {
   code: string;
   locale: MenuLocale;
@@ -52,6 +61,7 @@ export function ChatShell({
   variant: EngineName;
   googleReady: boolean;
   waveReady: boolean;
+  voiceAccess?: GuestVoiceAccess;
 }) {
   const [engine, setEngine] = useState<EngineName>(demo ? variant : "classic");
   const [timings, setTimings] = useState<Partial<Record<EngineName, number>>>(
@@ -123,6 +133,8 @@ export function ChatShell({
     return () => document.removeEventListener("visibilitychange", pause);
   }, []);
   const sequence = useRef(0);
+  const admittedVoice = useRef<VoiceHandle>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (!session) return;
@@ -374,11 +386,11 @@ export function ChatShell({
         <>
           <ol className={styles.transcript} aria-live="polite">
             {messages.map((entry) => (
-              <li key={entry.id}>
-                <p>
+              <li className={styles.exchange} key={entry.id}>
+                <p className={styles.guestMessage}>
                   <strong>{labels.guest}</strong> {entry.question}
                 </p>
-                <p>
+                <p className={styles.reply}>
                   <strong>TasteMate</strong> {entry.reply}
                 </p>
                 {entry.cards?.length ? (
@@ -485,7 +497,43 @@ export function ChatShell({
               </p>
             </aside>
           )}
+          {voiceAccess && !voiceEnabled && (
+            <VoiceAccess
+              code={code}
+              access={voiceAccess}
+              locale={locale}
+              handle={admittedVoice}
+              disabled={pending}
+              onType={() => input.current?.focus()}
+              onReply={({ turnId, transcript, reply, cards }) => {
+                setMessages((rows) =>
+                  [
+                    ...rows,
+                    { id: turnId, question: transcript, reply, cards },
+                  ].slice(-30),
+                );
+              }}
+            />
+          )}
+          {messages.length === 0 && (
+            <div className={styles.suggestions}>
+              {labels.suggestions.map((example) => (
+                <button
+                  key={example}
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    setQuestion(example);
+                    input.current?.focus();
+                  }}
+                >
+                  {example}
+                </button>
+              ))}
+            </div>
+          )}
           <form
+            className={styles.composer}
             onSubmit={(event) => {
               event.preventDefault();
               const text = question.trim();
@@ -497,6 +545,7 @@ export function ChatShell({
               {labels.question}
               <textarea
                 disabled={!!voiceStatus}
+                ref={input}
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
                 maxLength={500}
@@ -542,7 +591,10 @@ export function ChatShell({
             onClick={() => {
               voice.current?.stop();
               void run(
-                () => endChat(code),
+                async () => {
+                  await admittedVoice.current?.close();
+                  return endChat(code);
+                },
                 () => {
                   clearSession();
                   setStatus(labels.closed);

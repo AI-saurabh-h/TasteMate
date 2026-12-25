@@ -57,6 +57,8 @@ export class IdentityStore implements OnModuleDestroy {
         `SELECT NOT rolsuper AND NOT rolbypassrls AND NOT rolcreaterole AND NOT rolcreatedb
                 AND pg_has_role(current_user, 'tastemate_runtime', 'USAGE')
                 AND NOT pg_has_role(current_user, 'tastemate_identity_lookup', 'MEMBER')
+                AND NOT pg_has_role(current_user, 'tastemate_billing_operator', 'MEMBER')
+                AND NOT pg_has_role(current_user, 'tastemate_platform_runtime', 'MEMBER')
                 AS restricted
          FROM pg_roles WHERE rolname = current_user`,
       );

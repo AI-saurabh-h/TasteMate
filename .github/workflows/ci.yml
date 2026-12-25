@@ -81,13 +81,14 @@ jobs:
         env:
           DATABASE_MIGRATION_URL: postgresql://tastemate:tastemate_dev@127.0.0.1:5432/tastemate
           PHASE03_TEST_DATABASE_URL: postgresql://tastemate:tastemate_dev@127.0.0.1:5432/tastemate
+          GUEST_REDIS_TEST_URL: redis://127.0.0.1:6379/15
         run: |
           pnpm --filter @tastemate/api db:migrate
           pnpm --filter @tastemate/api test:isolation
-      - name: Test guest session and review retention on Redis
+      - name: Test guest sessions and voice leases on Redis
         env:
           GUEST_REDIS_TEST_URL: redis://127.0.0.1:6379/15
-        run: pnpm --filter @tastemate/api exec jest --runInBand session.store
+        run: pnpm --filter @tastemate/api exec jest --runInBand session.store voice-lease.store
       - name: Test worker against LocalStack SQS
         run: uv run --project apps/worker --locked pytest apps/worker
       - name: Start services and run smoke checks

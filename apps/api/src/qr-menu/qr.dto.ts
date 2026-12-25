@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsOptional, Matches } from "class-validator";
 import { PublishedMenu } from "../publication/publication.dto";
 
@@ -30,4 +30,7 @@ export class GuestQrMenu {
 
   @ApiProperty({ type: PublishedMenu, nullable: true })
   menu!: PublishedMenu | null;
+
+  @ApiPropertyOptional({ enum: ["browse_only", "text_only"] })
+  serviceMode?: "browse_only" | "text_only";
 }

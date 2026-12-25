@@ -1,26 +1,26 @@
 .shell {
-  min-height: calc(100dvh - 16px);
+  box-sizing: border-box;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: 1rem;
-  color: #22332b;
-  background: #f4f3eb;
-  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--body-font);
 }
 
 .panel {
-  width: min(100%, 24rem);
+  box-sizing: border-box;
+  width: min(100%, 28rem);
   padding: clamp(1rem, 5vw, 2rem);
-  border: 1px solid #dfded1;
+  border: 1px solid var(--line);
   border-radius: 1rem;
-  background: #fffdf7;
+  background: var(--surface);
 }
 
 .panel h1 {
   margin: 0 0 1.5rem;
-  font:
-    500 1.9rem/1.15 Georgia,
-    serif;
+  font: 400 clamp(2.3rem, 7vw, 3.4rem)/1.05 var(--heading-font);
 }
 
 .form {
@@ -43,13 +43,13 @@
 .form input {
   min-width: 0;
   margin-bottom: 0.5rem;
-  border: 1px solid #8a958a;
+  border: 1px solid var(--input-line);
 }
 
 .panel button {
   border: 0;
   color: white;
-  background: #245742;
+  background: var(--accent);
   cursor: pointer;
 }
 
@@ -59,6 +59,6 @@
 }
 
 .panel :focus-visible {
-  outline: 3px solid #875b26;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }

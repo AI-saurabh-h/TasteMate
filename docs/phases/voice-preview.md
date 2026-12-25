@@ -7,10 +7,15 @@ integrated voice turn against a published restaurant menu.
 ## Try a turn
 
 Publish a test menu, then open **Restaurant admin → Test menu voice**.
-Choose Marathi or English, record a named-dish price question, and tap
-**Finish question**. The private preview sends recorded audio to Sarvam
-Saaras v4 and asks Gemini 3.1 Flash-Lite for a candidate dish ID. The
-LangGraph stages validate the selection and recheck the published version.
+Choose Marathi or English, record a price question or a recommendation request, and tap
+**Finish question**. Sarvam Saaras v4 transcribes the recording and the
+tester displays the transcript under **Heard**. The preview matches clear
+price questions directly against published dish names. Other questions,
+including requests such as “मला काहीतरी क्रिस्पी खायचं आहे”, use the same
+checked menu path as guest text chat. They require a published menu with an active
+QR code. The tester opens a temporary chat with review storage off and
+closes it after the recommendation. The voice path rechecks availability
+before releasing the answer.
 TasteMate formats the dish name and price from that version before sending
 the answer to Sarvam Bulbul. The preview also accepts a typed question and
 shows the answer without requesting speech synthesis.
@@ -20,7 +25,7 @@ earlier response from the browser. In-flight provider steps may finish, but
 an abandoned turn does not release stale audio to the tester. The preview
 does not save raw audio or transcripts. Use synthetic or consented questions.
 
-This is push-to-talk for single dish and price lookups. Phase 10 now rechecks live stock and serving hours before releasing a price.
+This is push-to-talk for price lookups and single-turn recommendations. Phase 10 now rechecks live stock and serving hours before releasing a price.
 Streaming, voice barge-in and broader recommendation slots belong to the
 integrated voice rollout. The client playback event shown in the tester is
 diagnostic. It does not measure the first usable audio sample required by

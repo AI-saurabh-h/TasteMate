@@ -20,6 +20,7 @@ GEMINI_ENDPOINT = (
     "models/gemini-3.1-flash-lite:generateContent"
 )
 Language = Literal["en-IN", "mr-IN"]
+SpeechLanguage = Literal["en-IN", "hi-IN", "mr-IN"]
 MARATHI_NAMES = {"vegetable-biryani": "भाजी बिर्याणी", "dal-rice": "डाळ भात"}
 MENU = {
     "vegetable-biryani": ("Vegetable biryani", 240),
@@ -139,7 +140,7 @@ def validated_reply(selected: str, language: Language = "en-IN") -> str:
     return f"{name} is on the sample menu for {price} rupees."
 
 
-def transcribe_audio(sarvam: SarvamAI, audio: File, language: Language) -> str:
+def transcribe_audio(sarvam: SarvamAI, audio: File, language: SpeechLanguage) -> str:
     try:
         transcript = sarvam.speech_to_text.transcribe(
             file=audio,
@@ -163,15 +164,20 @@ def transcribe(sarvam: SarvamAI, path: Path) -> str:
         return transcribe_audio(sarvam, audio, "en-IN")
 
 
-def synthesize(sarvam: SarvamAI, reply: str, language: Language = "en-IN") -> bytes:
+def synthesize(
+    sarvam: SarvamAI, reply: str, language: SpeechLanguage = "en-IN"
+) -> bytes:
+    speakers: dict[SpeechLanguage, str] = {
+        "en-IN": "simran_en_customer",
+        "hi-IN": "ritu_hi_customer",
+        "mr-IN": "ishita_mr_conversational",
+    }
     try:
         result = sarvam.text_to_speech.convert(
             text=reply,
             model="bulbul:v4-flash",
             language_code=language,
-            speaker="ishita_mr_conversational"
-            if language == "mr-IN"
-            else "simran_en_customer",
+            speaker=speakers[language],
             output_audio_codec="wav",
             request_options={"max_retries": 0},
         )

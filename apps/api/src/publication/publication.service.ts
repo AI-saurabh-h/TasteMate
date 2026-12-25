@@ -314,6 +314,23 @@ export class PublicationService {
     });
   }
 
+  publishedForOutlet(pool: Pool, scope: OutletScope, locale?: Locale) {
+    return withTenantScope(pool, scope, async (client) => {
+      const { rows } = await client.query<{
+        version: number;
+        snapshot: Snapshot;
+        availability: AvailabilityOverlay | null;
+      }>(
+        `SELECT version, snapshot, catalogue.availability_for_outlet($1, $2, version) AS availability
+         FROM catalogue.menu_for_outlet($1, $2)`,
+        scopeValues(scope),
+      );
+      const menu = rows[0];
+      if (!menu) throw new NotFoundException("No menu has been published.");
+      return presentPublishedMenu(menu, locale);
+    });
+  }
+
   async publicMenu(pool: Pool, locale?: Locale): Promise<PublishedMenu> {
     const { rows } = await pool.query<{
       version: number;

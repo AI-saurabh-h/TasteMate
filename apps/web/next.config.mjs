@@ -1,8 +1,28 @@
+import { fileURLToPath } from "node:url";
+
+/** @type {import('next').NextConfig} */
 const config = {
-  logging: { serverFunctions: false },
-  allowedDevOrigins: [
-    "9b55d605f37481918725578068561fd8--3000--preview.chatgpt.site",
-  ],
+  ...(process.env.TASTEMATE_STANDALONE === "true" && {
+    output: "standalone",
+    outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
+  }),
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "same-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), geolocation=(), microphone=(self)",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default config;

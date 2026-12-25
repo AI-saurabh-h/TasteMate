@@ -57,6 +57,21 @@ export class PublicationController {
     return this.publication.status(pool, scope);
   }
 
+  @Get("published")
+  @Header("Cache-Control", "private, no-store")
+  @ApiQuery({ name: "locale", enum: locales, required: false })
+  @ApiOkResponse({ type: PublishedMenu })
+  published(
+    @Req() { outletAccess: { pool, scope } }: OutletRequest,
+    @Query("locale") locale?: string,
+  ) {
+    return this.publication.publishedForOutlet(
+      pool,
+      scope,
+      locales.find((candidate) => candidate === locale),
+    );
+  }
+
   @Put("locale")
   @ApiOkResponse({ type: LocaleStatus })
   saveLocale(

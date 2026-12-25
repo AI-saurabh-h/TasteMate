@@ -1,9 +1,9 @@
 """Compare identical fixture stages with and without LangGraph orchestration."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from time import perf_counter_ns
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
@@ -21,6 +21,7 @@ class TurnResult:
     audio: bytes
     stage_ms: dict[str, float]
     total_ms: float
+    transcript: str = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -65,16 +66,14 @@ def run_turn(stages: FixtureStages, *, graph: bool = False) -> TurnResult:
 
         with tracing_context(enabled=False):
             started = perf_counter_ns()
-            result = compiled.invoke(state)
-        reply: str = result["reply"]
-        audio: bytes = result["audio"]
+            state = cast(TurnState, compiled.invoke(state))
     else:
         started = perf_counter_ns()
         state["transcript"] = capture(state)["transcript"]
         state["reply"] = resolve(state)["reply"]
         state["audio"] = speak(state)["audio"]
-        reply = state["reply"]
-        audio = state["audio"]
 
     elapsed = (perf_counter_ns() - started) / 1_000_000
-    return TurnResult(reply, audio, stage_ms, elapsed)
+    return TurnResult(
+        state["reply"], state["audio"], stage_ms, elapsed, state["transcript"]
+    )

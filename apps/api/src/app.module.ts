@@ -10,6 +10,12 @@ import { QrModule } from "./qr-menu/qr.module";
 import { PublicationModule } from "./publication/publication.module";
 import { MenuImportModule } from "./menu-import/import.module";
 import { RecommendationModule } from "./recommendations/recommendation.module";
+import { VoiceModule } from "./voice/voice.module";
+import { PosSalesModule } from "./pos-sales/pos-sales.module";
+import { BillingModule } from "./billing/billing.module";
+import { PilotReportModule } from "./pilot-report/pilot-report.module";
+import { PlatformModule } from "./platform/platform.module";
+import { AiTokenModule } from "./billing/token-meter.module";
 
 @Module({
   imports: [
@@ -23,6 +29,12 @@ import { RecommendationModule } from "./recommendations/recommendation.module";
     AvailabilityModule,
     GuestChatModule,
     RecommendationModule,
+    VoiceModule,
+    PosSalesModule,
+    PilotReportModule,
+    BillingModule,
+    PlatformModule,
+    AiTokenModule,
   ],
 })
 export class AppModule {}

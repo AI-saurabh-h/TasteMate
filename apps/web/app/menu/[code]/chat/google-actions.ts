@@ -8,6 +8,7 @@ import { googleProvider, question } from "./google-provider";
 const attempts = new Map<string, number[]>();
 async function admit(code: string, live: boolean) {
   if (
+    process.env.NODE_ENV !== "development" ||
     process.env.VOICE_ENABLED !== "true" ||
     process.env.GOOGLE_VOICE_TRIAL !== "true" ||
     !qrCodePattern.test(code)
