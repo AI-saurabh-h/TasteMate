@@ -1,0 +1,667 @@
+﻿{
+    "demoOnly":  true,
+    "notice":  "Fictional sample menu. Prices and sensory descriptions are illustrative and must be confirmed by the restaurant before publication. Source URLs inform typical preparation and presentation; they do not verify this restaurant\u0027s recipe, ingredients, allergens, or dietary suitability.",
+    "categories":  [
+                       {
+                           "id":  "starters",
+                           "name":  "Starters"
+                       },
+                       {
+                           "id":  "mains",
+                           "name":  "Mains"
+                       },
+                       {
+                           "id":  "rice-breads",
+                           "name":  "Rice and breads"
+                       },
+                       {
+                           "id":  "south-indian",
+                           "name":  "South Indian"
+                       },
+                       {
+                           "id":  "street-food",
+                           "name":  "Street food"
+                       }
+                   ],
+    "dishes":  [
+                   {
+                       "id":  "paneer-tikka",
+                       "name":  "Paneer Tikka",
+                       "categoryId":  "starters",
+                       "variants":  [
+                                        {
+                                            "id":  "paneer-tikka-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  27900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Paneer, yogurt marinade, bell pepper, onion and spices; confirm recipe locally.",
+                                       "texture":  "Charred edges; tender, soft paneer and lightly crisp vegetables.",
+                                       "aroma":  "Smoky, toasted spices.",
+                                       "colour":  "Golden orange paneer with charred spots and colourful vegetables.",
+                                       "prepStyle":  "Marinated and grilled or roasted on skewers.",
+                                       "accompaniments":  "Mint chutney and lemon.",
+                                       "heat":  4,
+                                       "sourness":  2,
+                                       "saltiness":  5,
+                                       "umami":  5,
+                                       "sweetness":  1,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/paneer-tikka-restaurant-style/"
+                                   }
+                   },
+                   {
+                       "id":  "hara-bhara-kebab",
+                       "name":  "Hara Bhara Kebab",
+                       "categoryId":  "starters",
+                       "variants":  [
+                                        {
+                                            "id":  "hara-bhara-kebab-regular",
+                                            "name":  "6 pieces",
+                                            "pricePaise":  22900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Spinach, peas, potato and spices; confirm recipe locally.",
+                                       "texture":  "Crisp browned outside, soft vegetable centre.",
+                                       "aroma":  "Fresh herbs with toasted cumin.",
+                                       "colour":  "Green patties with a browned crust.",
+                                       "prepStyle":  "Shallow-fried patties.",
+                                       "accompaniments":  "Mint chutney.",
+                                       "heat":  3,
+                                       "sourness":  1,
+                                       "saltiness":  4,
+                                       "umami":  3,
+                                       "sweetness":  2,
+                                       "bitterness":  2,
+                                       "source":  "https://www.vegrecipesofindia.com/hara-bhara-kabab/"
+                                   }
+                   },
+                   {
+                       "id":  "gobi-manchurian",
+                       "name":  "Gobi Manchurian",
+                       "categoryId":  "starters",
+                       "variants":  [
+                                        {
+                                            "id":  "gobi-manchurian-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  21900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Cauliflower, batter, soy, garlic, chilli and spring onion; confirm recipe locally.",
+                                       "texture":  "Crisp cauliflower coating with a sticky, glossy sauce.",
+                                       "aroma":  "Garlic, chilli and savoury soy.",
+                                       "colour":  "Deep reddish-brown glaze with green spring onion.",
+                                       "prepStyle":  "Battered and fried, then tossed in sauce.",
+                                       "accompaniments":  "Served on its own.",
+                                       "heat":  5,
+                                       "sourness":  3,
+                                       "saltiness":  6,
+                                       "umami":  6,
+                                       "sweetness":  3,
+                                       "bitterness":  1,
+                                       "source":  "https://www.indianhealthyrecipes.com/gobi-manchurian-recipe/"
+                                   }
+                   },
+                   {
+                       "id":  "veg-seekh-kebab",
+                       "name":  "Vegetable Seekh Kebab",
+                       "categoryId":  "starters",
+                       "variants":  [
+                                        {
+                                            "id":  "veg-seekh-kebab-regular",
+                                            "name":  "6 pieces",
+                                            "pricePaise":  24900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Mixed vegetables, potato, herbs and spices; confirm recipe locally.",
+                                       "texture":  "Firm, lightly crisp exterior with a tender, minced vegetable centre.",
+                                       "aroma":  "Toasted herbs and warm spices.",
+                                       "colour":  "Golden brown cylinders flecked with green herbs.",
+                                       "prepStyle":  "Shaped on skewers and grilled.",
+                                       "accompaniments":  "Mint chutney and onion.",
+                                       "heat":  3,
+                                       "sourness":  1,
+                                       "saltiness":  4,
+                                       "umami":  4,
+                                       "sweetness":  2,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/veg-seekh-kabab-recipe/"
+                                   }
+                   },
+                   {
+                       "id":  "paneer-butter-masala",
+                       "name":  "Paneer Butter Masala",
+                       "categoryId":  "mains",
+                       "variants":  [
+                                        {
+                                            "id":  "paneer-butter-masala-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  32900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Paneer, tomato, butter, cream, cashew and spices; confirm recipe locally.",
+                                       "texture":  "Soft paneer in smooth, creamy gravy.",
+                                       "gravy":  "Thick, velvety tomato gravy.",
+                                       "aroma":  "Buttery tomato, fenugreek and garam masala.",
+                                       "colour":  "Glossy orange-red gravy with cream swirl.",
+                                       "prepStyle":  "Paneer simmered in a tomato and butter gravy.",
+                                       "accompaniments":  "Naan or rice.",
+                                       "heat":  3,
+                                       "sourness":  3,
+                                       "saltiness":  5,
+                                       "umami":  5,
+                                       "sweetness":  3,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/paneer-butter-masala/"
+                                   }
+                   },
+                   {
+                       "id":  "palak-paneer",
+                       "name":  "Palak Paneer",
+                       "categoryId":  "mains",
+                       "variants":  [
+                                        {
+                                            "id":  "palak-paneer-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  29900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Spinach, paneer, tomato, ginger and spices; confirm recipe locally.",
+                                       "texture":  "Soft paneer in a smooth spinach puree.",
+                                       "gravy":  "Medium-thick, creamy green sauce.",
+                                       "aroma":  "Fresh spinach, ginger and toasted spices.",
+                                       "colour":  "Deep leafy green with pale paneer cubes.",
+                                       "prepStyle":  "Paneer folded into spiced spinach puree.",
+                                       "accompaniments":  "Roti or rice.",
+                                       "heat":  3,
+                                       "sourness":  2,
+                                       "saltiness":  4,
+                                       "umami":  4,
+                                       "sweetness":  1,
+                                       "bitterness":  3,
+                                       "source":  "https://www.vegrecipesofindia.com/palak-paneer/"
+                                   }
+                   },
+                   {
+                       "id":  "chana-masala",
+                       "name":  "Chana Masala",
+                       "categoryId":  "mains",
+                       "variants":  [
+                                        {
+                                            "id":  "chana-masala-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  24900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Chickpeas, onion, tomato and spices; confirm recipe locally.",
+                                       "texture":  "Tender chickpeas in a hearty, slightly chunky sauce.",
+                                       "gravy":  "Medium-thick tomato-onion gravy.",
+                                       "aroma":  "Toasted cumin, coriander and warming spices.",
+                                       "colour":  "Rusty brown chickpeas with red tomato gravy.",
+                                       "prepStyle":  "Chickpeas simmered with a spiced onion-tomato masala.",
+                                       "accompaniments":  "Rice, roti or bhatura.",
+                                       "heat":  4,
+                                       "sourness":  3,
+                                       "saltiness":  5,
+                                       "umami":  5,
+                                       "sweetness":  2,
+                                       "bitterness":  1,
+                                       "source":  "https://www.indianhealthyrecipes.com/chana-masala/"
+                                   }
+                   },
+                   {
+                       "id":  "dal-makhani",
+                       "name":  "Dal Makhani",
+                       "categoryId":  "mains",
+                       "variants":  [
+                                        {
+                                            "id":  "dal-makhani-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  27900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Black lentils, kidney beans, butter, cream and spices; confirm recipe locally.",
+                                       "texture":  "Very soft lentils in a rich, smooth but gently textured sauce.",
+                                       "gravy":  "Thick and creamy.",
+                                       "aroma":  "Smoky, buttery and gently spiced.",
+                                       "colour":  "Deep mahogany brown with cream garnish.",
+                                       "prepStyle":  "Slow-simmered lentils finished with butter and cream.",
+                                       "accompaniments":  "Naan or rice.",
+                                       "heat":  2,
+                                       "sourness":  1,
+                                       "saltiness":  5,
+                                       "umami":  6,
+                                       "sweetness":  2,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/dal-makhani-restaurant-style-recipe/"
+                                   }
+                   },
+                   {
+                       "id":  "kadai-paneer",
+                       "name":  "Kadai Paneer",
+                       "categoryId":  "mains",
+                       "variants":  [
+                                        {
+                                            "id":  "kadai-paneer-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  31900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Paneer, bell pepper, tomato, coriander and kadai spices; confirm recipe locally.",
+                                       "texture":  "Paneer cubes and tender-crisp pepper in a coarse masala.",
+                                       "gravy":  "Semi-dry to medium, depending on preparation.",
+                                       "aroma":  "Roasted coriander and red chilli.",
+                                       "colour":  "Red-orange masala with green pepper.",
+                                       "prepStyle":  "Stir-cooked in a wok-style kadai.",
+                                       "accompaniments":  "Roti or naan.",
+                                       "heat":  5,
+                                       "sourness":  2,
+                                       "saltiness":  5,
+                                       "umami":  5,
+                                       "sweetness":  2,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/kadai-paneer-gravy-recipe/"
+                                   }
+                   },
+                   {
+                       "id":  "malai-kofta",
+                       "name":  "Malai Kofta",
+                       "categoryId":  "mains",
+                       "variants":  [
+                                        {
+                                            "id":  "malai-kofta-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  33900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Potato, paneer, cream, tomato, cashew and spices; confirm recipe locally.",
+                                       "texture":  "Soft, rich dumplings in silky gravy.",
+                                       "gravy":  "Thick, creamy and mildly sweet.",
+                                       "aroma":  "Cream, cardamom and gentle warm spices.",
+                                       "colour":  "Pale orange gravy with golden dumplings.",
+                                       "prepStyle":  "Fried dumplings served in a smooth creamy sauce.",
+                                       "accompaniments":  "Naan or pulao.",
+                                       "heat":  2,
+                                       "sourness":  2,
+                                       "saltiness":  4,
+                                       "umami":  4,
+                                       "sweetness":  4,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/malai-kofta/"
+                                   }
+                   },
+                   {
+                       "id":  "aloo-gobi",
+                       "name":  "Aloo Gobi",
+                       "categoryId":  "mains",
+                       "variants":  [
+                                        {
+                                            "id":  "aloo-gobi-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  22900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Potato, cauliflower, tomato, turmeric and spices; confirm recipe locally.",
+                                       "texture":  "Tender potato and cauliflower with lightly browned edges.",
+                                       "gravy":  "Dry to semi-dry; no heavy sauce.",
+                                       "aroma":  "Turmeric, cumin and fresh coriander.",
+                                       "colour":  "Golden yellow florets and potato with green herbs.",
+                                       "prepStyle":  "Stir-fried or pan-cooked sabzi.",
+                                       "accompaniments":  "Roti or dal and rice.",
+                                       "heat":  3,
+                                       "sourness":  2,
+                                       "saltiness":  4,
+                                       "umami":  3,
+                                       "sweetness":  2,
+                                       "bitterness":  1,
+                                       "source":  "https://www.indianhealthyrecipes.com/aloo-gobi-recipe/"
+                                   }
+                   },
+                   {
+                       "id":  "veg-kolhapuri",
+                       "name":  "Vegetable Kolhapuri",
+                       "categoryId":  "mains",
+                       "variants":  [
+                                        {
+                                            "id":  "veg-kolhapuri-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  28900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Mixed vegetables, coconut, sesame and spices; confirm recipe locally.",
+                                       "texture":  "Tender mixed vegetables in a coarse, robust masala.",
+                                       "gravy":  "Thick, richly spiced gravy.",
+                                       "aroma":  "Roasted coconut and red chilli.",
+                                       "colour":  "Deep red-brown with colourful vegetables.",
+                                       "prepStyle":  "Vegetables simmered in a roasted spice paste.",
+                                       "accompaniments":  "Bhakri, roti or rice.",
+                                       "heat":  7,
+                                       "sourness":  2,
+                                       "saltiness":  5,
+                                       "umami":  5,
+                                       "sweetness":  2,
+                                       "bitterness":  2,
+                                       "source":  "https://www.vegrecipesofindia.com/veg-kolhapuri-recipe/"
+                                   }
+                   },
+                   {
+                       "id":  "veg-biryani",
+                       "name":  "Vegetable Dum Biryani",
+                       "categoryId":  "rice-breads",
+                       "variants":  [
+                                        {
+                                            "id":  "veg-biryani-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  27900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Basmati rice, mixed vegetables, yogurt, herbs and whole spices; confirm recipe locally.",
+                                       "texture":  "Separate fluffy rice grains with tender vegetables and occasional crisp fried onion.",
+                                       "gravy":  "Moist, not saucy.",
+                                       "aroma":  "Fragrant cardamom, mint, saffron and warm spices.",
+                                       "colour":  "White and saffron-gold rice with colourful vegetables and herbs.",
+                                       "prepStyle":  "Layered and slow-cooked on dum.",
+                                       "accompaniments":  "Raita.",
+                                       "heat":  3,
+                                       "sourness":  2,
+                                       "saltiness":  4,
+                                       "umami":  4,
+                                       "sweetness":  2,
+                                       "bitterness":  1,
+                                       "source":  "https://www.indianhealthyrecipes.com/hyderabadi-vegetable-dum-biryani-recipe/"
+                                   }
+                   },
+                   {
+                       "id":  "jeera-rice",
+                       "name":  "Jeera Rice",
+                       "categoryId":  "rice-breads",
+                       "variants":  [
+                                        {
+                                            "id":  "jeera-rice-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  14900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Basmati rice, cumin, ghee and herbs; confirm recipe locally.",
+                                       "texture":  "Fluffy, separate grains.",
+                                       "gravy":  "Dry rice preparation.",
+                                       "aroma":  "Toasted cumin and ghee.",
+                                       "colour":  "White rice flecked with golden cumin and green herbs.",
+                                       "prepStyle":  "Rice steamed and tossed with tempered cumin.",
+                                       "accompaniments":  "Dal or curry.",
+                                       "heat":  1,
+                                       "sourness":  1,
+                                       "saltiness":  3,
+                                       "umami":  2,
+                                       "sweetness":  1,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/jeera-rice-recipe/"
+                                   }
+                   },
+                   {
+                       "id":  "masala-dosa",
+                       "name":  "Masala Dosa",
+                       "categoryId":  "south-indian",
+                       "variants":  [
+                                        {
+                                            "id":  "masala-dosa-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  18900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Fermented rice-lentil batter, potato, onion and spices; confirm recipe locally.",
+                                       "texture":  "Thin crisp crepe with a soft spiced potato filling.",
+                                       "gravy":  "No gravy; served with sambar.",
+                                       "aroma":  "Fermented rice, toasted lentil and curry leaf.",
+                                       "colour":  "Golden-brown crisp dosa around yellow potato masala.",
+                                       "prepStyle":  "Batter spread thin on a hot griddle and folded around filling.",
+                                       "accompaniments":  "Sambar and coconut chutney.",
+                                       "heat":  3,
+                                       "sourness":  2,
+                                       "saltiness":  4,
+                                       "umami":  3,
+                                       "sweetness":  2,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/masala-dosa/"
+                                   }
+                   },
+                   {
+                       "id":  "idli-sambar",
+                       "name":  "Idli Sambar",
+                       "categoryId":  "south-indian",
+                       "variants":  [
+                                        {
+                                            "id":  "idli-sambar-regular",
+                                            "name":  "3 pieces",
+                                            "pricePaise":  15900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Steamed fermented rice-lentil cakes and lentil-vegetable sambar; confirm recipe locally.",
+                                       "texture":  "Idlis are soft, fluffy and spongy; sambar is a light stew.",
+                                       "gravy":  "Thin lentil and vegetable broth.",
+                                       "aroma":  "Steamed rice with tamarind, curry leaf and mustard seed.",
+                                       "colour":  "White idlis beside golden-orange sambar.",
+                                       "prepStyle":  "Idlis steamed; sambar simmered and tempered.",
+                                       "accompaniments":  "Coconut chutney.",
+                                       "heat":  2,
+                                       "sourness":  4,
+                                       "saltiness":  3,
+                                       "umami":  3,
+                                       "sweetness":  2,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/idli-sambar/"
+                                   }
+                   },
+                   {
+                       "id":  "medu-vada",
+                       "name":  "Medu Vada",
+                       "categoryId":  "south-indian",
+                       "variants":  [
+                                        {
+                                            "id":  "medu-vada-regular",
+                                            "name":  "2 pieces",
+                                            "pricePaise":  14900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Urad dal, pepper, curry leaves and spices; confirm recipe locally.",
+                                       "texture":  "Crisp outside and airy, soft inside.",
+                                       "gravy":  "No gravy; can be served with sambar.",
+                                       "aroma":  "Fried lentil, black pepper and curry leaf.",
+                                       "colour":  "Golden brown rings.",
+                                       "prepStyle":  "Shaped as rings and deep-fried.",
+                                       "accompaniments":  "Coconut chutney and sambar.",
+                                       "heat":  2,
+                                       "sourness":  1,
+                                       "saltiness":  4,
+                                       "umami":  3,
+                                       "sweetness":  1,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/medu-vada-recipe/"
+                                   }
+                   },
+                   {
+                       "id":  "pav-bhaji",
+                       "name":  "Pav Bhaji",
+                       "categoryId":  "street-food",
+                       "variants":  [
+                                        {
+                                            "id":  "pav-bhaji-regular",
+                                            "name":  "2 pav",
+                                            "pricePaise":  19900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Mashed vegetables, tomato, butter and pav bhaji masala; confirm recipe locally.",
+                                       "texture":  "Soft, thick vegetable mash with toasted soft bread.",
+                                       "gravy":  "Thick and buttery.",
+                                       "aroma":  "Tomato, butter and toasted spice blend.",
+                                       "colour":  "Bright orange-red bhaji with chopped coriander.",
+                                       "prepStyle":  "Vegetables mashed and griddled with spices; bread toasted separately.",
+                                       "accompaniments":  "Buttered pav, onion and lemon.",
+                                       "heat":  4,
+                                       "sourness":  3,
+                                       "saltiness":  5,
+                                       "umami":  5,
+                                       "sweetness":  3,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/pav-bhaji-recipe/"
+                                   }
+                   },
+                   {
+                       "id":  "bhel-puri",
+                       "name":  "Bhel Puri",
+                       "categoryId":  "street-food",
+                       "variants":  [
+                                        {
+                                            "id":  "bhel-puri-regular",
+                                            "name":  "Regular",
+                                            "pricePaise":  12900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Puffed rice, sev, potato, onion, chutneys and herbs; confirm recipe locally.",
+                                       "texture":  "Light, airy crunch with soft potato and crisp sev.",
+                                       "gravy":  "No gravy; tangy chutneys coat the mix.",
+                                       "aroma":  "Mint, tamarind and roasted cumin.",
+                                       "colour":  "Pale puffed rice with green and brown chutney and colourful toppings.",
+                                       "prepStyle":  "Tossed to order to preserve crunch.",
+                                       "accompaniments":  "Served immediately.",
+                                       "heat":  3,
+                                       "sourness":  6,
+                                       "saltiness":  4,
+                                       "umami":  2,
+                                       "sweetness":  3,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/bhel-puri-recipe/"
+                                   }
+                   },
+                   {
+                       "id":  "vada-pav",
+                       "name":  "Vada Pav",
+                       "categoryId":  "street-food",
+                       "variants":  [
+                                        {
+                                            "id":  "vada-pav-regular",
+                                            "name":  "1 piece",
+                                            "pricePaise":  9900
+                                        }
+                                    ],
+                       "addOns":  [
+
+                                  ],
+                       "profile":  {
+                                       "diet":  "veg",
+                                       "ingredients":  "Potato fritter, gram-flour batter, pav, chutneys and dry garlic chutney; confirm recipe locally.",
+                                       "texture":  "Crisp, spiced fritter inside a soft bread roll.",
+                                       "gravy":  "No gravy; chutneys add moisture.",
+                                       "aroma":  "Fried potato, garlic and chilli.",
+                                       "colour":  "Golden fritter in a soft pav with red and green chutney.",
+                                       "prepStyle":  "Potato ball battered and deep-fried, served in bread.",
+                                       "accompaniments":  "Dry garlic chutney and fried green chilli.",
+                                       "heat":  5,
+                                       "sourness":  2,
+                                       "saltiness":  5,
+                                       "umami":  3,
+                                       "sweetness":  2,
+                                       "bitterness":  1,
+                                       "source":  "https://www.vegrecipesofindia.com/vada-pav-recipe/"
+                                   }
+                   }
+               ],
+    "priceOverrides":  {
+
+                       }
+}
