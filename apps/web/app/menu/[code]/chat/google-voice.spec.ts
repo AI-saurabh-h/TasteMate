@@ -185,6 +185,8 @@ test("Live plays a checked first sentence while preparing the next, then drops i
     expect(start).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[1][0]).toContain("बाहर से कुरकुरी है।");
     for (let i = 0; i < 3; i++) mic(new Int16Array(640).fill(1000).buffer);
+    expect(stop).not.toHaveBeenCalled();
+    push({ voiceActivity: { type: "ACTIVITY_START" } });
     expect(stop).toHaveBeenCalledTimes(1);
     segment("बाहर से कुरकुरी है।");
     expect(start).toHaveBeenCalledTimes(1);
@@ -243,7 +245,7 @@ test("Live keeps up to four seconds of microphone input during connection", asyn
     push({ setupComplete: {} });
     expect(send).toHaveBeenCalledTimes(100);
     const data = JSON.parse(send.mock.calls[0][0]).realtimeInput.audio.data;
-    expect(Buffer.from(data, "base64").readInt16LE()).toBe(2);
+    expect(Buffer.from(data, "base64").readInt16LE()).toBe(0);
     mic(new ArrayBuffer(1280));
     expect(send).toHaveBeenCalledTimes(101);
   } finally {
@@ -308,4 +310,120 @@ test("switching microphones releases the previous track and preserves Live", asy
     voice.stop();
   }
   expect(release).toHaveBeenCalledTimes(2);
+});
+
+test("normal silent microphone frames do not report a disconnected microphone", async () => {
+  jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+  const status = jest.fn();
+  const voice = googleVoice("code", true, status, jest.fn(), jest.fn());
+  try {
+    voice.listen();
+    await settle();
+    push({ setupComplete: {} });
+    for (let i = 0; i < 10; i++) {
+      mic(new ArrayBuffer(1280));
+      jest.advanceTimersByTime(1000);
+    }
+    expect(status).not.toHaveBeenCalledWith(
+      expect.stringContaining("No microphone input"),
+    );
+  } finally {
+    voice.stop();
+    jest.useRealTimers();
+  }
+});
+
+test("missing approved audio reports unavailable without switching to a browser voice", async () => {
+  jest.mocked(googleTurn).mockResolvedValueOnce({
+    status: 200,
+    reply: "Jalebi for 90 rupees.",
+    locale: "en",
+    text: "Sweet?",
+    cards: undefined,
+    audio: undefined,
+  });
+  const speak = jest.fn(),
+    cancel = jest.fn(),
+    finish = jest.fn();
+  Object.assign(globalThis, {
+    speechSynthesis: { speak, cancel, getVoices: () => [] },
+    SpeechSynthesisUtterance: class {
+      constructor(public text: string) {}
+    },
+  });
+  const status = jest.fn();
+  const voice = googleVoice("code", true, status, finish, jest.fn());
+  try {
+    voice.listen();
+    await settle();
+    push({ setupComplete: {} });
+    const call = {
+      toolCall: {
+        functionCalls: [
+          {
+            id: "q",
+            name: "check_menu",
+            args: { locale: "en", text: "Something sweet?" },
+          },
+        ],
+      },
+    };
+    push(call);
+    await settle();
+    push(call);
+    expect(finish).not.toHaveBeenCalled();
+    expect(googleTurn).toHaveBeenCalledTimes(1);
+    push({
+      serverContent: {
+        turnComplete: true,
+        outputTranscription: { text: "wrong price" },
+      },
+    });
+    expect(speak).not.toHaveBeenCalled();
+    expect(status).toHaveBeenLastCalledWith(
+      "Voice audio unavailable. Please retry your question.",
+    );
+    push({ serverContent: { turnComplete: true } });
+    expect(status).toHaveBeenLastCalledWith(
+      "Voice audio unavailable. Please retry your question.",
+    );
+    expect(finish).not.toHaveBeenCalled();
+  } finally {
+    voice.stop();
+    Reflect.deleteProperty(globalThis, "speechSynthesis");
+    Reflect.deleteProperty(globalThis, "SpeechSynthesisUtterance");
+  }
+});
+
+test("rejected Live speech uses prepared neural audio when available", async () => {
+  const finish = jest.fn();
+  const voice = googleVoice("code", true, jest.fn(), finish, jest.fn());
+  try {
+    voice.listen();
+    await settle();
+    push({ setupComplete: {} });
+    push({
+      toolCall: {
+        functionCalls: [
+          {
+            id: "q",
+            name: "check_menu",
+            args: { locale: "en", text: "Sweet?" },
+          },
+        ],
+      },
+    });
+    await settle();
+    push({
+      serverContent: {
+        turnComplete: true,
+        outputTranscription: { text: "mismatch" },
+      },
+    });
+    await settle();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(finish).not.toHaveBeenCalled();
+  } finally {
+    voice.stop();
+  }
 });

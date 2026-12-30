@@ -71,8 +71,6 @@ export async function googleTurn(
   });
   if (!response.ok) return { status: response.status };
   const { reply, cards }: GuestChatReply = await response.json();
-  const audio = flash
-    ? await provider.speak(reply, turn.locale).catch(() => undefined)
-    : undefined;
+  const audio = await provider.speak(reply, turn.locale).catch(() => undefined);
   return { status: 200, reply, cards, audio, ...turn };
 }

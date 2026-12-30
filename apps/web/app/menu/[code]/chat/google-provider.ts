@@ -53,6 +53,14 @@ export function googleProvider(request: typeof fetch = fetch) {
       const setup = {
         model,
         generationConfig: { responseModalities: ["AUDIO"] },
+        realtimeInputConfig: {
+          automaticActivityDetection: {
+            startOfSpeechSensitivity: "START_SENSITIVITY_LOW",
+            prefixPaddingMs: 200,
+            silenceDurationMs: 1800,
+          },
+          activityHandling: "START_OF_ACTIVITY_INTERRUPTS",
+        },
         outputAudioTranscription: {},
         systemInstruction: {
           parts: [

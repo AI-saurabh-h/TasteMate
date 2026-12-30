@@ -1,4 +1,5 @@
 import { sentences } from "./sentences";
+import { speechGate } from "./speech-gate";
 import { googleTurn, startGoogleLive } from "./google-actions";
 
 type Turn = Extract<Awaited<ReturnType<typeof googleTurn>>, { reply: string }>;
@@ -6,6 +7,7 @@ type LiveMessage = {
   setupComplete?: object;
   error?: unknown;
   toolCallCancellation?: object;
+  voiceActivity?: { type?: string };
   toolCall?: {
     functionCalls?: {
       id: string;
@@ -42,6 +44,9 @@ export function googleVoice(
   onMic?: (deviceId: string) => void,
 ) {
   let lastSpeech = 0;
+  let approvedAudio: string | undefined;
+  let replyReceived = false;
+  let filterSpeech = speechGate();
   let stopped = false,
     epoch = 0,
     ready = !live,
@@ -181,6 +186,7 @@ export function googleVoice(
     }
   }
   async function check(input: Parameters<typeof googleTurn>[1], id?: string) {
+    replyReceived = false;
     const turnId = ++epoch;
     waitingForSpeech = false;
     active = true;
@@ -201,6 +207,8 @@ export function googleVoice(
     }
     window.clearTimeout(cueTimer);
     show(answer);
+    replyReceived = true;
+    approvedAudio = answer.audio;
     if (id) {
       // Each model turn contains one sentence, so transcript verification and
       // playback can finish while the next sentence is still being generated.
@@ -245,6 +253,12 @@ export function googleVoice(
       return;
     }
     const content = message.serverContent;
+    if (message.voiceActivity?.type === "ACTIVITY_START") {
+      replyReceived = false;
+      resetIdle();
+      interrupt();
+      listening();
+    }
     if (message.toolCallCancellation || content?.interrupted) {
       interrupt();
       listening();
@@ -253,13 +267,27 @@ export function googleVoice(
     const calls = message.toolCall?.functionCalls;
     if (calls) {
       const call = calls[0];
-      if (
-        calls.length !== 1 ||
-        call.name !== "check_menu" ||
-        !call.id ||
-        active
-      ) {
+      if (calls.length !== 1 || call.name !== "check_menu" || !call.id) {
         stop("Please ask one menu question at a time.");
+        return;
+      }
+      if (active) {
+        socket?.send(
+          JSON.stringify({
+            toolResponse: {
+              functionResponses: [
+                {
+                  id: call.id,
+                  name: "check_menu",
+                  response: {
+                    error:
+                      "A reply is already in progress. Wait for the next guest question.",
+                  },
+                },
+              ],
+            },
+          }),
+        );
         return;
       }
       void check(call.args, call.id).catch(() =>
@@ -317,9 +345,33 @@ export function googleVoice(
           );
       } else if (checked) {
         interrupt();
+        if (approvedAudio) {
+          const turnId = epoch;
+          active = true;
+          status("Preparing voice…");
+          void context
+            .decodeAudioData(
+              Uint8Array.from(atob(approvedAudio), (c) => c.charCodeAt(0))
+                .buffer,
+            )
+            .then((buffer) => {
+              if (stopped || epoch !== turnId) return;
+              active = false;
+              play(buffer);
+            })
+            .catch(() => {
+              if (stopped || epoch !== turnId) return;
+              active = false;
+              listening();
+              status(
+                "Audio unavailable. Read the reply and continue speaking.",
+              );
+            });
+          return;
+        }
         listening();
-        status("Listening · audio unverified, see text");
-      } else if (!player) {
+        status("Voice audio unavailable. Please retry your question.");
+      } else if (!player && !replyReceived) {
         listening();
         status("I missed that. Please say your question again.");
       }
@@ -360,6 +412,7 @@ export function googleVoice(
     quiet = 0;
   function capture(frame: ArrayBuffer) {
     if (stopped) return;
+    lastSignal = performance.now();
     if (!ready) {
       frames.push(frame);
       // 100 × 40 ms. Never retain an unbounded recording on a slow connection.
@@ -384,23 +437,17 @@ export function googleVoice(
         stop("Network too slow for live audio.");
         return;
       }
-      socket.send(
-        JSON.stringify({
-          realtimeInput: {
-            audio: {
-              data: btoa(String.fromCharCode(...new Uint8Array(frame))),
-              mimeType: "audio/pcm;rate=16000",
+      for (const filtered of filterSpeech(frame))
+        socket.send(
+          JSON.stringify({
+            realtimeInput: {
+              audio: {
+                data: btoa(String.fromCharCode(...new Uint8Array(filtered))),
+                mimeType: "audio/pcm;rate=16000",
+              },
             },
-          },
-        }),
-      );
-      if (voiceFrames === 3) {
-        resetIdle();
-        if (player || cuePlaying || checked) {
-          interrupt();
-          listening();
-        }
-      }
+          }),
+        );
       return;
     }
     frames.push(frame);
@@ -444,6 +491,7 @@ export function googleVoice(
     stream = mic;
     sourceNode?.disconnect();
     previous?.getTracks().forEach((t) => t.stop());
+    filterSpeech = speechGate();
     frames = [];
     talking = false;
     voiceFrames = quiet = 0;

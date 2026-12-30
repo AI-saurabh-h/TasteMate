@@ -13,6 +13,13 @@ test("only single-use Live credentials leave the server", async () => {
     expect(String(url)).toMatch(/v1beta\/auth_tokens$/);
     const config = JSON.parse(String(init?.body));
     expect(config.uses).toBe(1);
+    expect(config.bidiGenerateContentSetup.realtimeInputConfig).toMatchObject({
+      automaticActivityDetection: {
+        startOfSpeechSensitivity: "START_SENSITIVITY_LOW",
+        silenceDurationMs: 1800,
+      },
+      activityHandling: "START_OF_ACTIVITY_INTERRUPTS",
+    });
     expect(
       config.bidiGenerateContentSetup.tools[0].functionDeclarations[0].name,
     ).toBe("check_menu");
