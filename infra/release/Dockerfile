@@ -38,7 +38,7 @@ FROM node:22.24.0-bookworm-slim AS api
 WORKDIR /app
 ENV NODE_ENV=production
 ADD --checksum=sha256:ca4a9dc14e06c3f84274eff3ffed0e5d4d3463141593e1159eb4a0904df6cd74 https://truststore.pki.rds.amazonaws.com/ap-south-1/ap-south-1-bundle.pem /tmp/tastemate-rds.pem
-RUN install -m 0644 /tmp/tastemate-rds.pem /etc/ssl/certs/tastemate-rds.pem && rm /tmp/tastemate-rds.pem
+RUN install -D -m 0644 /tmp/tastemate-rds.pem /etc/ssl/certs/tastemate-rds.pem && rm /tmp/tastemate-rds.pem
 COPY --from=node-api --chown=node:node /out/api/node_modules ./node_modules
 COPY --from=node-api --chown=node:node /app/apps/api/dist ./dist
 COPY --from=node-api --chown=node:node /app/apps/api/scripts ./scripts
@@ -56,16 +56,20 @@ RUN useradd --system --uid 10001 tastemate
 FROM python-base AS ai
 WORKDIR /app/services/ai
 RUN install -d -m 0755 /app/packages /app/packages/shared
-COPY --chmod=0644 packages/shared/feature-flags.json /app/packages/shared/feature-flags.json
+COPY --chmod=0644 packages/shared/feature-flags.json packages/shared/ingredients.json /app/packages/shared/
 COPY services/ai/pyproject.toml services/ai/uv.lock ./
 RUN --mount=type=secret,id=build_ca \
     export SSL_CERT_FILE=/run/secrets/build_ca; \
     if [ ! -f "$SSL_CERT_FILE" ]; then unset SSL_CERT_FILE; fi; \
     uv sync --locked --no-dev --no-install-project
-COPY --chmod=0644 services/ai/app.py services/ai/feature_flags.py services/ai/live_voice.py \
-     services/ai/menu_voice.py services/ai/phase02_pair.py services/ai/sarvam_voice_smoke.py \
+COPY --chmod=0644 services/ai/app.py services/ai/dish_questions.py services/ai/feature_flags.py \
+     services/ai/follow_up.py services/ai/ingredient_vocabulary.py services/ai/live_voice.py services/ai/local_menu.py \
+     services/ai/menu_retrieval.py services/ai/menu_voice.py services/ai/negation.py services/ai/no_match.py services/ai/price_limits.py services/ai/similar.py \
+     services/ai/phase02_pair.py services/ai/safety.py services/ai/sarvam_voice_smoke.py \
      services/ai/text_telemetry.py services/ai/text_turn.py services/ai/text_turn_models.py \
-     services/ai/text_turn_providers.py services/ai/text_turn_route.py services/ai/voice_admission.py ./
+     services/ai/text_turn_providers.py services/ai/text_turn_route.py services/ai/text_waiter.py \
+     services/ai/token_meter.py services/ai/understanding.py services/ai/voice_admission.py services/ai/waiter_audio.py \
+     services/ai/waiter_plan.py services/ai/waiter_preferences.py services/ai/waiter_speech.py ./
 USER 10001
 CMD [".venv/bin/uvicorn", "app:app", "--host", "127.0.0.1", "--port", "3002", "--no-access-log"]
 

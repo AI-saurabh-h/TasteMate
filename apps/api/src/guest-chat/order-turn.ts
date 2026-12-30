@@ -1,3 +1,4 @@
+import type { GuestDish } from "../catalogue/catalogue.dto";
 import type { Locale, PublishedMenu } from "../publication/publication.dto";
 import { prepareMenu } from "../recommendations/ranking";
 import { guestQuote, saveSelections, type ShortlistState } from "./shortlist";
@@ -30,6 +31,19 @@ function parse(question: string, pending?: string) {
     )
   )
     return { op: "review", target: "" };
+  // "I'll have something that doesn't contain paneer" is a question, not an edit.
+  if (
+    /\b(?:something|anything|whatever|similar|cheaper)\b|कुछ|काहीतरी|काही|\b(?:kuch|kahi)\b/u.test(
+      text,
+    )
+  )
+    return;
+  if (
+    /\b(?:not|no|except|avoid|free)\b|n[’']t\b|\b(?:doesnt|dont|isnt|cant)\b|\b(?:react|reaction|hives|rash|sick)\b|नको|नहीं|नसलेल|त्रास|दिक्कत/u.test(
+      text,
+    )
+  )
+    return;
   const en =
     /^(add|remove|take off|make it|change to|i(?:’|')ll have|i'll take) (.+?)(?: (?:to|from) (?:my|the) (?:list|order|shortlist))?$/.exec(
       text,
@@ -72,6 +86,7 @@ const amounts: Record<string, number> = {
   पाच: 5,
   पाँच: 5,
 };
+// For menus published without approved translations, such as the demo menu.
 const names: Record<string, [string, string]> = {
   "Paneer Tikka": ["पनीर टिक्का", "पनीर टिक्का"],
   Dhokla: ["ढोकला", "ढोकळा"],
@@ -129,10 +144,15 @@ export async function orderTurn(
       ),
     );
   const current = prepareMenu(menu);
-  const label = (name: string) =>
-    locale !== "en" && Object.hasOwn(names, name)
-      ? names[name][locale === "mr" ? 1 : 0]
-      : name;
+  const label = (dish: Pick<GuestDish, "name" | "names">) => {
+    const base = dish.names?.en ?? dish.name;
+    return (
+      dish.names?.[locale] ??
+      (locale !== "en" && Object.hasOwn(names, base)
+        ? names[base][locale === "mr" ? 1 : 0]
+        : dish.name)
+    );
+  };
   const portions = (name: string, quantity: number) =>
     tr(
       quantity === 1
@@ -156,7 +176,7 @@ export async function orderTurn(
         (d) =>
           portions(
             d.name
-              ? label(d.name)
+              ? label(current.dishes.get(d.dishId) ?? { name: d.name })
               : tr("unlisted dish", "पुराना व्यंजन", "पूर्वीचा पदार्थ"),
             d.quantity,
           ) +
@@ -215,6 +235,7 @@ export async function orderTurn(
         [
           d.name,
           d.id,
+          ...Object.values(d.names ?? {}),
           ...(d.profile.recommendation?.aliases ?? []),
           ...(Object.hasOwn(names, d.name) ? names[d.name] : []),
         ].some(
@@ -241,7 +262,7 @@ export async function orderTurn(
   }
   if (!dish) return clarify();
   const { id: dishId, profile } = dish;
-  const name = label(dish.name);
+  const name = label(dish);
   const existing = state.items.find((i) => i.dishId === dishId);
   if (command.op !== "remove" && !current.available.has(dish.id))
     return result(
@@ -328,7 +349,7 @@ export async function orderTurn(
     !memory.rejectedDishIds?.includes(pair.id)
   ) {
     memory = { ...memory, addonOffered: true, pendingSide: pair.id };
-    const side = label(pair.name);
+    const side = label(pair);
     reply +=
       " " +
       tr(

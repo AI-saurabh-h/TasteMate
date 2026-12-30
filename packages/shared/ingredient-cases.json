@@ -1,0 +1,33 @@
+{
+  "identify": [
+    ["paneer", ["paneer"], ["dairy", "milk"]],
+    ["cottage cheese", ["paneer"], ["dairy", "milk"]],
+    ["ghee", ["ghee"], ["dairy", "milk"]],
+    ["milk solids", ["milk"], ["dairy"]],
+    ["Milk curds", ["chhena"], ["dairy", "milk"]],
+    ["coconut milk", ["coconut"], []],
+    ["soy milk", ["soy"], []],
+    ["peanut butter", ["peanut"], ["nuts"]],
+    ["rice noodles", ["rice"], []],
+    ["sweet potato", ["sweet-potato"], []],
+    ["wheat bun", ["wheat", "bread"], []],
+    ["maida", ["wheat"], []],
+    ["sooji", ["semolina"], ["wheat"]],
+    ["gram flour", ["chickpea"], []],
+    ["Black Gram", ["black-gram"], ["lentil"]],
+    ["green peas", ["pea"], []],
+    ["Potatoes", ["potato"], []],
+    ["आलू", ["potato"], []],
+    ["बटाटा", ["potato"], []],
+    ["प्याज़", ["onion"], []],
+    ["प्याज", ["onion"], []],
+    ["कांदा", ["onion"], []],
+    ["शिमला मिर्च", ["pepper"], []],
+    ["शेंगदाणे", ["peanut"], ["nuts"]],
+    ["pyaaz", ["onion"], []],
+    ["kanda", ["onion"], []],
+    ["butter and garlic", ["butter", "garlic"], ["milk", "dairy"]],
+    ["secret masala", [], []],
+    ["eggplant", ["brinjal"], []]
+  ]
+}

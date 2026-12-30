@@ -66,6 +66,113 @@ function submission(request: Partial<CheckRequest> = {}): CheckRequest {
   };
 }
 
+describe("Excluded ingredients", () => {
+  const listed = (ingredients?: string, extra = {}): PublishedMenu => ({
+    ...published,
+    dishes: published.dishes.map((dish) =>
+      dish.id === "dal"
+        ? { ...dish, profile: { ...dish.profile, ingredients, ...extra } }
+        : { ...dish, profile: { ...dish.profile, ingredients: "Rice, salt" } },
+    ),
+  });
+  const party = { staffHandoff: false, groups: [{ id: "table", size: 1 }] };
+  const offered = (menu: PublishedMenu, ...excludedIngredients: string[]) =>
+    rankCandidates(prepareMenu(menu), {
+      ...party,
+      excludedIngredients,
+    }).groups[0].dishes.map(({ id }) => id);
+
+  it.each([
+    ["Lentils, Tomatoes; ghee", "tomato"],
+    ["Lentils, tomato", "tomatoes"],
+    ["lentils, gram flour", "gram flour"],
+    ["lentils, milk solids", "MILK"],
+    ["दाल, प्याज", "प्याज"],
+  ])("rejects a dish listing %s for %s", (ingredients, term) => {
+    const menu = listed(ingredients);
+    expect(offered(menu, term)).not.toContain("dal");
+    const prepared = prepareMenu(menu);
+    const input = submission({
+      intent: { ...party, excludedIngredients: [term] },
+      selection: [{ dishId: "dal", groupId: "table", quantity: 1 }],
+    });
+    expect(recheckSelection(prepared, input).status).toBe("ineligible");
+  });
+
+  it("matches whole words within one ingredient", () => {
+    expect(offered(listed("chickpeas, wheat, gram flour"), "peas")).toContain(
+      "dal",
+    );
+    expect(offered(listed("rice, wheat, gram flour"), "wheat gram")).toContain(
+      "dal",
+    );
+  });
+
+  it("uses the dish name and allergen notes as evidence", () => {
+    expect(
+      offered(listed("lentils", { allergens: "Contains milk" }), "milk"),
+    ).toEqual(expect.not.arrayContaining(["dal"]));
+    expect(offered(listed("lentils"), "paneer")).not.toContain("paneer");
+  });
+
+  it.each([
+    ["rice, ghee", "dairy"],
+    ["paneer, tomato", "milk"],
+    ["wheat flour, sugar", "maida"],
+    ["potato, peas", "आलू"],
+    ["बटाटा, जिरे", "potato"],
+    ["onion, rice", "pyaz"],
+    ["paneer", "cottage cheese"],
+  ])("knows that a dish listing %s has %s", (ingredients, term) => {
+    expect(offered(listed(ingredients), term)).not.toContain("dal");
+  });
+
+  it("does not confuse an ingredient with a longer name that contains it", () => {
+    expect(offered(listed("rice, coconut milk"), "dairy")).toContain("dal");
+    expect(offered(listed("sweet potato"), "potato")).toContain("dal");
+  });
+
+  it("uses a manager's link for an ingredient it does not know", () => {
+    const linked = (ingredients: string) =>
+      listed(ingredients, {
+        recommendation: {
+          ingredientLinks: [{ listed: "house base", ingredientId: "cream" }],
+        },
+      });
+    expect(offered(listed("house base"), "dairy")).toContain("dal");
+    expect(offered(linked("house base"), "dairy")).not.toContain("dal");
+    // A link cannot hide what the menu itself says.
+    expect(offered(linked("house base, onion"), "onion")).not.toContain("dal");
+  });
+
+  it("reads approved translations of the dish name", () => {
+    const menu = listed("lentils");
+    menu.dishes = menu.dishes.map((dish) =>
+      dish.id === "dal" ? { ...dish, names: { hi: "पनीर दाल" } } : dish,
+    );
+    expect(offered(menu, "paneer")).not.toContain("dal");
+  });
+
+  it("does not treat missing ingredients as an absence unless confirmed", () => {
+    expect(offered(listed(undefined), "onion")).not.toContain("dal");
+    expect(
+      offered(
+        listed(undefined, {
+          recommendation: { excludedIngredients: ["Onion"] },
+        }),
+        "onion",
+      ),
+    ).toContain("dal");
+  });
+
+  it("applies every exclusion and leaves ordinary requests unchanged", () => {
+    expect(offered(listed("lentils, garlic"), "onion", "garlic")).not.toContain(
+      "dal",
+    );
+    expect(offered(listed(undefined))).toContain("dal");
+  });
+});
+
 describe("Published recommendation policy", () => {
   it("requires verified crisp texture and ignores component-only or conditional descriptions", () => {
     const fixtures: PublishedMenu = {
@@ -171,6 +278,33 @@ describe("Published recommendation policy", () => {
       subtotalPaise: null,
       lines: [],
     });
+  });
+
+  it("keeps the lowest price when ranking and rechecking", () => {
+    const floor = (minPricePaise: number): RecommendationIntent => ({
+      ...intent,
+      budgetPaise: undefined,
+      requireFullPortions: false,
+      minPricePaise,
+    });
+    const menu = prepareMenu(published);
+    const offered = (request: RecommendationIntent) =>
+      rankCandidates(menu, request).groups.flatMap((group) =>
+        group.dishes.map((dish) => dish.pricePaise),
+      );
+    const prices = offered(floor(0));
+    const highest = Math.max(...prices);
+    expect(offered(floor(highest)).every((price) => price >= highest)).toBe(
+      true,
+    );
+    expect(offered(floor(highest))).not.toHaveLength(0);
+    expect(offered(floor(highest + 1))).toHaveLength(0);
+    expect(
+      recheckSelection(
+        menu,
+        submission({ intent: floor(highest + 1_000_000) }),
+      ),
+    ).toMatchObject({ status: "ineligible", lines: [] });
   });
 
   it("enforces the exact component, gravy, and known taste", () => {

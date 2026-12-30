@@ -28,6 +28,10 @@ def turn(question: str, locale: Locale = "en") -> TurnRequest:
     )
 
 
+def test_incomplete_voice_question_requests_clarification() -> None:
+    assert local_interpret("What do you have in", TurnMemory()).action == "clarify"
+
+
 def candidates(intent: Intent, _timeout: float) -> Candidates:
     return Candidates(
         menuVersion=3,
@@ -108,29 +112,75 @@ def test_crispy_spoken_preference_reaches_the_checked_menu_query() -> None:
     texture = FactRule(field="texture", value="crispy", mode="required")
 
     def crispy_candidates(intent: Intent, timeout: float) -> Candidates:
-        assert intent.facts == [texture]
+        assert intent.facts in ([], [texture])
         return candidates(intent, timeout)
+
+    def crispy_checked(
+        intent: Intent, batch: Candidates, choices: list[Selection], timeout: float
+    ) -> Checked:
+        assert intent.facts == [texture]
+        return checked(intent, batch, choices, timeout)
 
     result = run_text_turn(
         turn("मला काहीतरी क्रिस्पी खायचं आहे.", "mr"),
-        MenuTools(crispy_candidates, checked),
+        MenuTools(crispy_candidates, crispy_checked),
     )
     assert result.outcome == "recommendation"
     assert "कुरकुरीत पर्याय" in result.reply
     assert local_interpret("मला क्रिस्पी नको.", TurnMemory()).action == "clarify"
 
 
+@pytest.mark.parametrize("preference", ["crispy", "spicy"])
+def test_paneer_keeps_ingredient_when_preference_has_no_match(preference: str) -> None:
+    def menu(intent: Intent, timeout: float) -> Candidates:
+        batch = candidates(intent, timeout)
+        paneer = batch.groups[0].dishes[0]
+        paneer.name = "Paneer Tikka"
+        paneer.profile.update(
+            ingredients="paneer, yogurt", texture="firm outside and soft inside"
+        )
+        samosa = paneer.model_copy(
+            update={
+                "id": "samosa",
+                "name": "Samosa",
+                "profile": {"ingredients": "potato, wheat", "texture": "crispy shell"},
+            }
+        )
+        batch.groups[0].dishes = (
+            [samosa] if intent.facts or intent.tastes else [paneer, samosa]
+        )
+        return batch
+
+    result = run_text_turn(
+        turn(f"I want to eat something {preference} in paneer."),
+        MenuTools(menu, checked),
+    )
+    assert result.outcome == "clarification"
+    assert "Paneer Tikka" in result.reply
+    if preference == "crispy":
+        assert "firm outside" in result.reply
+    assert "Samosa" not in result.reply
+
+
 @pytest.mark.parametrize(
     "question", ["मला काहीतरी गोड खायचं आहे.", "काहीतरी गोड रिकमेंड करा."]
 )
 def test_natural_sweet_requests_apply_published_sweetness(question: str) -> None:
+    sweetness = TasteRule(field="sweetness", mode="required", min=7, max=10)
+
     def sweet_candidates(intent: Intent, timeout: float) -> Candidates:
-        assert intent.tastes == [
-            TasteRule(field="sweetness", mode="required", min=7, max=10)
-        ]
+        assert intent.tastes in ([], [sweetness])
         return candidates(intent, timeout)
 
-    result = run_text_turn(turn(question, "mr"), MenuTools(sweet_candidates, checked))
+    def sweet_checked(
+        intent: Intent, batch: Candidates, choices: list[Selection], timeout: float
+    ) -> Checked:
+        assert intent.tastes == [sweetness]
+        return checked(intent, batch, choices, timeout)
+
+    result = run_text_turn(
+        turn(question, "mr"), MenuTools(sweet_candidates, sweet_checked)
+    )
     assert result.outcome == "recommendation"
     assert "गोड काही हवं असेल तर" in result.reply
     assert result.reply.count("₹125.50") == 1
@@ -272,9 +322,36 @@ def test_detail_follow_up_uses_verified_profile_and_declines_unknowns() -> None:
     tools = MenuTools(candidates, checked)
     first = run_text_turn(turn("How big is Paneer?"), tools)
     assert "One plate" in first.reply
+    portion = turn("How many pieces do I get?")
+    portion.memory = first.memory
+    assert "One plate" in run_text_turn(portion, tools).reply
     follow = turn("How sweet is it?")
     follow.memory = first.memory
     assert "sweetness isn't listed" in run_text_turn(follow, tools).reply
     other = turn("How sweet is tiramisu?")
     other.memory = first.memory
     assert not run_text_turn(other, tools).cards
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Do we have something more spicier in paneer?",
+        "Something spicier",
+        "more spicy paneer",
+    ],
+)
+def test_spicier_is_a_required_heat_constraint(question: str) -> None:
+    parsed = local_interpret(question, TurnMemory())
+    assert parsed.intent is not None
+    assert any(
+        rule.field == "heat" and rule.mode == "required" and rule.min >= 6
+        for rule in parsed.intent.tastes
+    )
+
+
+def test_general_menu_question_is_not_an_ingredient_question() -> None:
+    from dish_questions import requested_fields
+
+    assert requested_fields("what do you have?") == []
+    assert local_interpret("What do you have?", TurnMemory()).action == "recommend"

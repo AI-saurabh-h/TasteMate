@@ -185,3 +185,39 @@ def test_taste_filters_on_menu_without_demo_metadata(question: str, field: str) 
 
     result = run_text_turn(turn(question, "hi"), MenuTools(menu, verify))
     assert [c.dishId for c in result.cards] == ["item-119"]
+
+
+@pytest.mark.parametrize(
+    "phrase", ["doesn't have", "does not contain", "doesn\u2019t include"]
+)
+@pytest.mark.parametrize(
+    "template",
+    [
+        "What do you have in main course which {phrase} paneer?",
+        "What do you have something which {phrase} paneer?",
+        "I want something which {phrase} paneer.",
+    ],
+)
+def test_main_course_excludes_paneer(phrase: str, template: str) -> None:
+    def menu(intent: Intent, timeout: float) -> Candidates:
+        batch = catalog(intent.model_copy(update={"excludeDishIds": []}), timeout)
+        batch.groups[0].dishes = batch.groups[0].dishes[:3]
+        for dish, name, ingredients in zip(
+            batch.groups[0].dishes,
+            ["Palak Paneer", "Vegetable Curry", "Dal Tadka"],
+            ["paneer, spinach", "peas, carrots, paneer", "lentils, tomato"],
+        ):
+            dish.name = name
+            dish.profile.update(ingredients=ingredients, course="main")
+        batch.groups[0].dishes = [
+            dish
+            for dish in batch.groups[0].dishes
+            if dish.id not in intent.excludeDishIds
+        ]
+        return batch
+
+    result = run_text_turn(
+        turn(template.format(phrase=phrase)),
+        MenuTools(menu, verify),
+    )
+    assert [card.dishId for card in result.cards] == ["item-2"]

@@ -150,6 +150,18 @@ export class RecommendationIntent extends Requirements {
   @Max(Number.MAX_SAFE_INTEGER)
   budgetPaise?: number;
 
+  @ApiPropertyOptional({
+    type: "integer",
+    minimum: 0,
+    maximum: Number.MAX_SAFE_INTEGER,
+    description: "Reject dishes that cost less than this for one portion.",
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
+  minPricePaise?: number;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()
@@ -174,6 +186,18 @@ export class RecommendationIntent extends Requirements {
   @ArrayMaxSize(40)
   @Matches(dishIdPattern, { each: true })
   excludeDishIds?: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: 12,
+    description:
+      "Reject dishes that list any of these, or that have no ingredients listed. This is a preference and never confirms allergy safety.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @Matches(factTextPattern, { each: true })
+  excludedIngredients?: string[];
 
   @ApiProperty({
     description: "True for an allergy or other food safety handoff.",

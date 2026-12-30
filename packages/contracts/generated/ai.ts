@@ -313,6 +313,8 @@ export interface components {
             course?: ("main" | "snack") | null;
             /** Menufocus */
             menuFocus?: string[];
+            /** Excludedkeys */
+            excludedKeys?: string[];
             /** Preference */
             preference?: ("quick" | "light" | "filling" | "comfort" | "mild" | "spicy" | "sweet" | "savoury" | "rich" | "protein" | "popular" | "paneer" | "snack" | "dessert" | "low oil") | null;
             /** Texture */
@@ -323,6 +325,10 @@ export interface components {
             partySize?: number | null;
             /** Budgetpaise */
             budgetPaise?: number | null;
+            /** Minpricepaise */
+            minPricePaise?: number | null;
+            /** Relaxeddishids */
+            relaxedDishIds?: string[];
             /** Preferlight */
             preferLight?: boolean | null;
             /** Preferfilling */

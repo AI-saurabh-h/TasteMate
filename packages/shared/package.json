@@ -5,6 +5,10 @@
     "./feature-flags": {
       "types": "./feature-flags.d.ts",
       "default": "./feature-flags.js"
+    },
+    "./ingredients": {
+      "types": "./ingredients.d.ts",
+      "default": "./ingredients.js"
     }
   }
 }

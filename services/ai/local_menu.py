@@ -1,9 +1,11 @@
 """Hindi and Marathi menu vocabulary and rendering using only checked menu values."""
 
 import re
+from collections.abc import Iterable
 from text_turn_models import (
     Candidates,
     Checked,
+    Dish,
     FactRule,
     Interpretation,
     MenuCard,
@@ -195,15 +197,30 @@ def active_preferences(question: str) -> str:
 
 
 DETAILS = {
-    "price": "कीमत|दाम|कितने का|कितने की|कितने रुपए|कितने रुपये|किंमत|कितीला|केवढ्याला|price|kiti la",
-    "portion": "कितने पीस|कितना मिलेगा|किती नग|किती मिळ|प्रमाण|प्लेट|portion",
+    "price": "कीमत|दाम|कितने का|कितने की|कितने रुपए|कितने रुपये|किंमत|कितीला|केवढ्याला|price|kiti la|how much",
+    "portion": "कितने पीस|कितना मिलेगा|किती नग|किती मिळ|किती तुकडे|प्रमाण|प्लेट|portion",
     "minutes": "कितनी देर|कितना समय|किती वेळ|मिनिट",
     "colour": "रंग|दिख|दिसत",
     "sweetness": SWEET,
     "heat": "तीख|मिर्च|teekha|तिखट|tikhat|spicy",
     "texture": CRISP + "|पोत|मऊ",
-    "ingredients": "क्या होता|क्या डाल|सामग्री|काय असत|काय घाल|घटक",
+    "ingredients": "क्या होता|क्या डाल|सामग्री|काय असत|काय घाल|घटक|इंग्रेडिएंट|इन्ग्रेडिएंट|इंग्रीडियंट|ingredients?|kay aste|kay asta",
+    "aroma": "स्वाद कैसा|चव कशी|सुगंध|खुशबू",
 }
+
+
+def detail_follow_up(question: str) -> list[str]:
+    """Recognize short attribute questions with an implicit or explicit referent."""
+    if not re.search(
+        r"^(?:किती|कितना|कितने|इसका|इसकी|इसमें|उसका|उसकी|उसमें|त्याचा|त्याची|त्यात|यात|tyat|kitna|kitni|kiti|how much)(?:\s|$)",
+        question,
+    ):
+        return []
+    if re.search(
+        r"सुचव|सुझा|चाहिए|पाहिजे|हवं|recommend|suggest|want|something|under", question
+    ):
+        return []
+    return [key for key, pattern in DETAILS.items() if re.search(pattern, question)]
 
 
 # Translate only matching, verified menu notes. A changed recipe falls back to
@@ -227,14 +244,25 @@ def compact_name(text: str) -> str:
     )
 
 
-def named_dishes(question: str, names: set[str]) -> set[str]:
+def dish_name(dish: Dish, lang: str) -> str:
+    """The restaurant's approved name, or the demo menu's own translation."""
+    titles = HI_NAME if lang == "hi" else NAME if lang == "mr" else {}
+    return dish.names.get(lang) or titles.get(dish.name, dish.name)
+
+
+def named_dishes(question: str, dishes: Iterable[Dish]) -> set[str]:
     compact = compact_name(question)
     return {
-        name
-        for name in names
+        dish.id
+        for dish in dishes
         if any(
             compact_name(label) in compact
-            for label in (name, NAME.get(name, name), HI_NAME.get(name, name))
+            for label in (
+                dish.name,
+                *dish.names.values(),
+                dish_name(dish, "mr"),
+                dish_name(dish, "hi"),
+            )
         )
     }
 
@@ -268,8 +296,8 @@ def resolve(
     intent = parsed.intent
     assert intent
     dishes = {d.id: d.name for group in batch.groups for d in group.dishes}
-    named = named_dishes(question, set(dishes.values()))
-    subjects = [key for key, name in dishes.items() if name in named]
+    named = named_dishes(question, (d for group in batch.groups for d in group.dishes))
+    subjects = [key for key in dishes if key in named]
     details = [key for key, pattern in DETAILS.items() if re.search(pattern, question)]
     if not details and plan and plan.detail:
         details = [plan.detail]
@@ -287,10 +315,14 @@ def resolve(
             subjects = previous[:1]
         elif re.search("दुसर|दूसर", question):
             subjects = previous[1:2]
-        elif re.search(
-            "इसका|उसका|इनमें|दोनों|ये |वो |सच में|होता है|यात|त्यात|दोन्ही|हे |तो |ती |ते |त्याच|याच|खरंच|असतो का|आहे का",
-            question,
-        ) or details[0] in ("price", "portion", "minutes", "colour"):
+        elif (
+            re.search(
+                "इसका|उसका|इसमें|उसमें|इनमें|दोनों|ये |वो |सच में|होता है|यात|त्यात|दोन्ही|हे |तो |ती |ते |त्याच|याच|खरंच|असतो का|आहे का",
+                question,
+            )
+            or details[0] in ("price", "portion", "minutes", "colour")
+            or (len(previous) == 1 and detail_follow_up(question))
+        ):
             subjects = previous[:2]
         elif plan and plan.subject and set(plan.subject) <= set(previous):
             subjects = plan.subject
@@ -299,7 +331,7 @@ def resolve(
         parsed.secondDish = dishes[subjects[1]] if len(subjects) > 1 else None
         if parsed.action != "pairing":
             parsed.action = "compare" if parsed.secondDish else "describe"
-            fields.extend(details)
+            fields.extend(key for key in details if key not in fields)
         return True
     if re.search("नहीं|नको|नाही|nako|not ", question) and (sweet or crisp):
         return False
@@ -339,7 +371,7 @@ def render(
     for card in cards:
         dish = dishes[card.dishId]
         profile = dish.profile
-        card.name = (HI_NAME if hi else NAME).get(dish.name, dish.name)
+        card.name = dish_name(dish, "hi" if hi else "mr")
         card.portion = (HI_PORTION if hi else PORTION).get(
             card.portion or "", card.portion
         )
@@ -397,6 +429,11 @@ def render(
                 facts.append(f"{amount}. {label} दहापैकी {value} आहे")
             elif field == "ingredients" and value:
                 facts.append(("सामग्री " if hi else "घटक ") + str(value))
+            elif field == "aroma" and isinstance(value, str):
+                facts.append(
+                    ("मेन्यू के अनुसार स्वाद और सुगंध: " if hi else "मेनूनुसार चव आणि सुगंध: ")
+                    + value
+                )
             elif field in (
                 "crunch",
                 "oiliness",

@@ -81,9 +81,7 @@ def courses(cards: list[MenuCard], dishes: dict[str, Dish], style: str) -> str:
     answers = []
     for card in cards:
         dish = dishes[card.dishId]
-        card.name = (
-            local_menu.HI_NAME if lang == 1 else local_menu.NAME if lang == 2 else {}
-        ).get(dish.name, dish.name)
+        card.name = local_menu.dish_name(dish, ("en", "hi", "mr")[lang])
         raw = str(dish.profile.get("occasion", "")).strip().casefold()
         facts = dish.profile.get("recommendation")
         demo = isinstance(facts, dict) and facts.get("demo")

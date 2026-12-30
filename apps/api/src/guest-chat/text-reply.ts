@@ -70,6 +70,7 @@ export interface TurnMemory {
   heat?: "spicy" | "mild";
   course?: "main" | "snack";
   menuFocus?: string[];
+  excludedKeys?: string[];
   preference?: (typeof preferences)[number];
   texture?: (typeof textures)[number];
   replyStyle?: (typeof styles)[number];
@@ -79,6 +80,8 @@ export interface TurnMemory {
   preferFilling?: boolean;
   diet?: (typeof diets)[number];
   budgetPaise?: number;
+  minPricePaise?: number;
+  relaxedDishIds?: string[];
   partySize?: number;
   preferLight?: boolean;
   awaiting?: "party_size" | "snack_course";
@@ -89,7 +92,8 @@ export type TurnOutcome = (typeof turnOutcomes)[number];
 
 export function boundedMemory(input?: TurnMemory | null): TurnMemory {
   if (!input) return {};
-  const { diet, budgetPaise, partySize, preferLight, awaiting } = input;
+  const { diet, budgetPaise, minPricePaise, partySize, preferLight, awaiting } =
+    input;
   const ids = (values: string[], limit: number) =>
     values
       .filter((id) => typeof id === "string" && dishIdPattern.test(id))
@@ -114,6 +118,12 @@ export function boundedMemory(input?: TurnMemory | null): TurnMemory {
       input.menuFocus.every(
         (key) => typeof key === "string" && /^[a-f0-9]{32}$/u.test(key),
       ) && { menuFocus: input.menuFocus }),
+    ...(Array.isArray(input.excludedKeys) &&
+      input.excludedKeys.length > 0 &&
+      input.excludedKeys.length <= 12 &&
+      input.excludedKeys.every(
+        (key) => typeof key === "string" && /^[a-f0-9]{32}$/u.test(key),
+      ) && { excludedKeys: input.excludedKeys }),
     ...(input.preference &&
       preferences.includes(input.preference) && {
         preference: input.preference,
@@ -145,6 +155,13 @@ export function boundedMemory(input?: TurnMemory | null): TurnMemory {
     ...(budgetPaise != null &&
       Number.isSafeInteger(budgetPaise) &&
       budgetPaise >= 0 && { budgetPaise }),
+    ...(minPricePaise != null &&
+      Number.isSafeInteger(minPricePaise) &&
+      minPricePaise >= 0 && { minPricePaise }),
+    ...(Array.isArray(input.relaxedDishIds) &&
+      input.relaxedDishIds.length > 0 && {
+        relaxedDishIds: ids(input.relaxedDishIds, 2),
+      }),
     ...(partySize != null &&
       Number.isInteger(partySize) &&
       partySize >= 1 &&

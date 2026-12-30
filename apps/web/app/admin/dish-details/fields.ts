@@ -15,6 +15,18 @@ export const details = {
   source: "Source of declaration",
 } as const;
 
+/** The ingredients as the kitchen wrote them, one entry each. */
+export function listedIngredients(ingredients?: string) {
+  return [
+    ...new Set(
+      (ingredients ?? "")
+        .split(/[,;\n]/)
+        .map((listed) => listed.trim())
+        .filter((listed) => listed && listed.length <= 80),
+    ),
+  ].slice(0, 40);
+}
+
 export const tastes = {
   sweetness: "Sweetness",
   sourness: "Sourness",

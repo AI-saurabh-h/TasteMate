@@ -42,6 +42,20 @@ it("retains only bounded menu vocabulary keys", () => {
   expect(boundedMemory({ menuFocus: Array(9).fill(menuFocus[0]) })).toEqual({});
 });
 
+it("retains exclusions only as bounded menu vocabulary keys", () => {
+  const excludedKeys = Array.from({ length: 12 }, () => "b".repeat(32));
+  expect(boundedMemory({ excludedKeys })).toEqual({ excludedKeys });
+  expect(boundedMemory({ excludedKeys: ["paneer"] })).toEqual({});
+});
+
+it("retains a price floor and the dishes offered beyond a limit", () => {
+  const memory = { minPricePaise: 20000, relaxedDishIds: ["a", "b"] };
+  expect(boundedMemory(memory)).toEqual(memory);
+  expect(
+    boundedMemory({ minPricePaise: -1, relaxedDishIds: ["a", "b", "c"] }),
+  ).toEqual({ relaxedDishIds: ["b", "c"] });
+});
+
 it("retains the offered pair and the last verified question topic", () => {
   expect(
     boundedMemory({

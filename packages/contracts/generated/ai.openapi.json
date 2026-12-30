@@ -919,6 +919,15 @@
             "maxItems": 8,
             "title": "Menufocus"
           },
+          "excludedKeys": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Excludedkeys"
+          },
           "preference": {
             "anyOf": [
               {
@@ -1017,6 +1026,28 @@
               }
             ],
             "title": "Budgetpaise"
+          },
+          "minPricePaise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minpricepaise"
+          },
+          "relaxedDishIds": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Relaxeddishids"
           },
           "preferLight": {
             "anyOf": [

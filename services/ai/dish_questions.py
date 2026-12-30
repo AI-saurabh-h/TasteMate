@@ -88,6 +88,8 @@ FIELDS = {
 
 
 def requested_fields(text: str) -> list[str]:
+    if re.fullmatch(r"what do you have[?!. ]*", text):
+        return []
     fields = [
         key for key, pattern in FIELDS.items() if re.search(rf"\b(?:{pattern})\b", text)
     ]
@@ -193,7 +195,7 @@ def is_follow_up(question: str) -> bool:
         r"\b(?:" + "|".join(FIELDS.values()) + r"|tastes?|flavou?rs?)\b", " ", question
     )
     fillers = set(
-        "it its that this one is the of a does do how what about and much many like please any tell me can you there people come in with are s per dish person".split()
+        "it its that this one is the of a does do how what about and much many like please any tell me can you there people come in with are s per dish person i get".split()
     )
     return set(re.findall(r"\w+", remaining)) <= fillers
 

@@ -1,0 +1,1512 @@
+{
+ "notice": "Snapshot of the fictional published 20-dish vegetarian demo. Test data only.",
+ "dishes": [
+  {
+   "id": "paneer-tikka",
+   "name": "Paneer Tikka",
+   "pricePaise": 22000,
+   "profile": {
+    "heat": 6,
+    "aroma": "smoky and tangy",
+    "gravy": "no gravy",
+    "umami": 7,
+    "colour": "golden cubes with charred edges",
+    "portion": "6 cubes",
+    "texture": "firm outside and soft inside",
+    "calories": 326,
+    "menuMark": "veg",
+    "occasion": "snack",
+    "sourness": 5,
+    "allergens": "Demo only · possible milk. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "grilled",
+    "saltiness": 5,
+    "sweetness": 2,
+    "bitterness": 2,
+    "ingredients": "paneer, yogurt, peppers, chilli",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "snack",
+       "savoury",
+       "popular",
+       "rich",
+       "protein",
+       "spicy",
+       "paneer"
+      ],
+      "crunch": 2,
+      "finish": "smoke and lemony yogurt",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "The cubes firm up as they cool.",
+      "minutes": 14,
+      "special": "The charred edges give the paneer a smoky bite.",
+      "fatGrams": 22,
+      "moisture": 5,
+      "oiliness": 4,
+      "richness": 7,
+      "carbGrams": 10,
+      "adjustment": "less chilli in the marinade",
+      "imageIndex": 1,
+      "proteinGrams": 22,
+      "ratingTenths": 48
+     },
+     "serves": 1,
+     "aliases": [
+      "grilled paneer"
+     ],
+     "textures": [
+      {
+       "texture": "firm"
+      },
+      {
+       "texture": "soft"
+      },
+      {
+       "texture": "tender",
+       "component": "paneer"
+      },
+      {
+       "texture": "firm",
+       "component": "peppers"
+      }
+     ],
+     "pairingDishIds": [
+      "naan"
+     ]
+    }
+   }
+  },
+  {
+   "id": "dhokla",
+   "name": "Dhokla",
+   "pricePaise": 9500,
+   "profile": {
+    "heat": 2,
+    "aroma": "lightly sour",
+    "gravy": "no gravy",
+    "umami": 3,
+    "colour": "pale yellow squares with mustard seeds",
+    "portion": "4 squares",
+    "texture": "airy and springy",
+    "calories": 176,
+    "menuMark": "veg",
+    "occasion": "light snack",
+    "sourness": 5,
+    "allergens": "Demo only · possible mustard. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "steamed",
+    "saltiness": 4,
+    "sweetness": 4,
+    "bitterness": 1,
+    "ingredients": "rice, chickpeas, mustard, lemon",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "room temperature",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "light snack",
+       "savoury",
+       "quick",
+       "low oil",
+       "mild",
+       "light"
+      ],
+      "crunch": 1,
+      "finish": "gentle lemon tang",
+      "dietary": "Vegan status unconfirmed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "Keep covered to retain moisture.",
+      "minutes": 5,
+      "special": "Steaming keeps the little squares light and springy.",
+      "fatGrams": 4,
+      "moisture": 7,
+      "oiliness": 2,
+      "richness": 3,
+      "carbGrams": 29,
+      "adjustment": "tempering on the side",
+      "imageIndex": 2,
+      "proteinGrams": 6,
+      "ratingTenths": 44
+     },
+     "serves": 1,
+     "aliases": [
+      "dokla"
+     ],
+     "textures": [
+      {
+       "texture": "airy"
+      },
+      {
+       "texture": "springy"
+      },
+      {
+       "texture": "airy",
+       "component": "cake"
+      },
+      {
+       "texture": "crunchy",
+       "component": "mustard seeds"
+      }
+     ],
+     "pairingDishIds": [
+      "samosa"
+     ]
+    }
+   }
+  },
+  {
+   "id": "samosa",
+   "name": "Samosa",
+   "pricePaise": 8000,
+   "profile": {
+    "heat": 4,
+    "aroma": "earthy and savoury",
+    "gravy": "no gravy",
+    "umami": 4,
+    "colour": "golden triangles",
+    "portion": "2 pieces",
+    "texture": "a crisp, flaky shell with a soft potato and pea filling",
+    "calories": 387,
+    "menuMark": "veg",
+    "occasion": "snack",
+    "sourness": 2,
+    "allergens": "Demo only · possible wheat. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "deep fried",
+    "saltiness": 5,
+    "sweetness": 1,
+    "bitterness": 1,
+    "ingredients": "wheat, potato, peas, cumin",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "snack",
+       "savoury",
+       "popular"
+      ],
+      "crunch": 9,
+      "finish": "toasted cumin",
+      "dietary": "Vegan status unconfirmed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "Best eaten straight away. Steam softens the shell in a closed box.",
+      "minutes": 9,
+      "special": "The shell shatters before you reach the soft potato centre.",
+      "fatGrams": 19,
+      "moisture": 4,
+      "oiliness": 7,
+      "richness": 6,
+      "carbGrams": 46,
+      "adjustment": "chutney separately",
+      "imageIndex": 3,
+      "proteinGrams": 8,
+      "ratingTenths": 48
+     },
+     "serves": 1,
+     "aliases": [
+      "aloo samosa"
+     ],
+     "textures": [
+      {
+       "texture": "crispy"
+      },
+      {
+       "texture": "flaky"
+      },
+      {
+       "texture": "crispy",
+       "component": "pastry shell"
+      },
+      {
+       "texture": "soft",
+       "component": "potato and pea filling"
+      }
+     ],
+     "pairingDishIds": [
+      "chana-masala"
+     ]
+    }
+   }
+  },
+  {
+   "id": "vada-pav",
+   "name": "Vada Pav",
+   "pricePaise": 6500,
+   "profile": {
+    "heat": 8,
+    "aroma": "garlicky and fiery",
+    "gravy": "no gravy",
+    "umami": 5,
+    "colour": "golden fritter in a split bun",
+    "portion": "1 bun",
+    "texture": "a crunchy coating on the potato fritter inside a soft bun",
+    "calories": 354,
+    "menuMark": "veg",
+    "occasion": "snack",
+    "sourness": 3,
+    "allergens": "Demo only · possible wheat. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "fried and assembled",
+    "saltiness": 6,
+    "sweetness": 2,
+    "bitterness": 1,
+    "ingredients": "wheat bun, potato, gram flour, garlic, chilli",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "snack",
+       "savoury",
+       "quick",
+       "popular",
+       "spicy"
+      ],
+      "crunch": 7,
+      "finish": "lingering garlic and chilli",
+      "dietary": "Vegan status unconfirmed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "The bun absorbs steam, so eat it while hot.",
+      "minutes": 7,
+      "special": "The spicy potato fritter gives a crunch inside a soft bun.",
+      "fatGrams": 14,
+      "moisture": 5,
+      "oiliness": 7,
+      "richness": 6,
+      "carbGrams": 48,
+      "adjustment": "less garlic chutney",
+      "imageIndex": 4,
+      "proteinGrams": 9,
+      "ratingTenths": 47
+     },
+     "serves": 1,
+     "aliases": [
+      "wada pav",
+      "vada pao",
+      "vada paav"
+     ],
+     "textures": [
+      {
+       "texture": "crispy"
+      },
+      {
+       "texture": "crispy",
+       "component": "potato fritter coating"
+      },
+      {
+       "texture": "soft",
+       "component": "bun"
+      }
+     ],
+     "pairingDishIds": [
+      "dhokla"
+     ]
+    }
+   }
+  },
+  {
+   "id": "pav-bhaji",
+   "name": "Pav Bhaji",
+   "pricePaise": 16000,
+   "profile": {
+    "heat": 7,
+    "aroma": "tangy and buttery",
+    "gravy": "no gravy",
+    "umami": 6,
+    "colour": "orange red mash beside toasted buns",
+    "portion": "250 g mash and 2 buns",
+    "texture": "thick and buttery",
+    "calories": 495,
+    "menuMark": "veg",
+    "occasion": "filling",
+    "sourness": 5,
+    "allergens": "Demo only · possible milk and wheat. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "griddle mashed",
+    "saltiness": 6,
+    "sweetness": 3,
+    "bitterness": 2,
+    "ingredients": "potato, tomato, peas, butter, wheat buns",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "filling",
+       "savoury",
+       "popular",
+       "rich",
+       "spicy"
+      ],
+      "crunch": 3,
+      "finish": "buttery tomato tang",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "Pack the buns separately so they stay toasted.",
+      "minutes": 12,
+      "special": "Scoop the spiced mash up with the toasted buns.",
+      "fatGrams": 19,
+      "moisture": 8,
+      "oiliness": 6,
+      "richness": 8,
+      "carbGrams": 69,
+      "adjustment": "less finishing butter",
+      "imageIndex": 5,
+      "proteinGrams": 12,
+      "ratingTenths": 48
+     },
+     "serves": 1,
+     "aliases": [
+      "pao bhaji"
+     ],
+     "textures": [
+      {
+       "texture": "buttery"
+      },
+      {
+       "texture": "thick",
+       "component": "mash"
+      },
+      {
+       "texture": "toasted",
+       "component": "buns"
+      }
+     ],
+     "pairingDishIds": [
+      "jalebi"
+     ]
+    }
+   }
+  },
+  {
+   "id": "idli",
+   "name": "Idli",
+   "pricePaise": 9000,
+   "profile": {
+    "heat": 1,
+    "aroma": "mildly tangy",
+    "gravy": "no gravy",
+    "umami": 2,
+    "colour": "white round domes",
+    "portion": "3 cakes",
+    "texture": "soft and porous",
+    "calories": 173,
+    "menuMark": "veg",
+    "occasion": "light meal",
+    "sourness": 3,
+    "allergens": "Demo only · allergens unconfirmed. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "steamed",
+    "saltiness": 3,
+    "sweetness": 1,
+    "bitterness": 1,
+    "ingredients": "rice, black gram, salt",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "light meal",
+       "savoury",
+       "quick",
+       "low oil",
+       "mild",
+       "light"
+      ],
+      "crunch": 1,
+      "finish": "a gentle fermented tang",
+      "dietary": "Vegan status unconfirmed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "Keep covered as the cakes dry out when cool.",
+      "minutes": 5,
+      "special": "Three soft steamed cakes make a mild breakfast.",
+      "fatGrams": 1,
+      "moisture": 7,
+      "oiliness": 1,
+      "richness": 1,
+      "carbGrams": 35,
+      "adjustment": "chutney separately",
+      "imageIndex": 6,
+      "proteinGrams": 6,
+      "ratingTenths": 45
+     },
+     "serves": 1,
+     "aliases": [
+      "idly"
+     ],
+     "textures": [
+      {
+       "texture": "soft"
+      },
+      {
+       "texture": "airy"
+      },
+      {
+       "texture": "smooth",
+       "component": "surface"
+      },
+      {
+       "texture": "porous",
+       "component": "centre"
+      }
+     ],
+     "pairingDishIds": [
+      "uttapam"
+     ]
+    }
+   }
+  },
+  {
+   "id": "uttapam",
+   "name": "Uttapam",
+   "pricePaise": 12500,
+   "profile": {
+    "heat": 4,
+    "aroma": "tangy and onion rich",
+    "gravy": "no gravy",
+    "umami": 4,
+    "colour": "white pancake dotted with red and green",
+    "portion": "1 large pancake",
+    "texture": "spongy with crisp edges",
+    "calories": 280,
+    "menuMark": "veg",
+    "occasion": "light meal",
+    "sourness": 4,
+    "allergens": "Demo only · allergens unconfirmed. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "griddle cooked",
+    "saltiness": 4,
+    "sweetness": 2,
+    "bitterness": 1,
+    "ingredients": "rice, black gram, tomato, onion, chilli",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "light meal",
+       "savoury",
+       "light"
+      ],
+      "crunch": 4,
+      "finish": "toasted onion",
+      "dietary": "Vegan status unconfirmed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "The rim softens after stacking.",
+      "minutes": 12,
+      "special": "The rim crisps on the griddle while the centre stays fluffy.",
+      "fatGrams": 8,
+      "moisture": 6,
+      "oiliness": 4,
+      "richness": 4,
+      "carbGrams": 44,
+      "adjustment": "skip the onion topping",
+      "imageIndex": 7,
+      "proteinGrams": 8,
+      "ratingTenths": 44
+     },
+     "serves": 1,
+     "aliases": [
+      "uthappam",
+      "uttappa"
+     ],
+     "textures": [
+      {
+       "texture": "spongy"
+      },
+      {
+       "texture": "crispy"
+      },
+      {
+       "texture": "crispy",
+       "component": "outer edge"
+      },
+      {
+       "texture": "spongy",
+       "component": "centre"
+      }
+     ],
+     "pairingDishIds": [
+      "idli"
+     ]
+    }
+   }
+  },
+  {
+   "id": "palak-paneer",
+   "name": "Palak Paneer",
+   "pricePaise": 25000,
+   "profile": {
+    "heat": 4,
+    "aroma": "earthy and garlicky",
+    "gravy": "thick",
+    "umami": 6,
+    "colour": "ivory cubes in deep green sauce",
+    "portion": "250 g bowl",
+    "texture": "silky spinach with tender cubes",
+    "calories": 278,
+    "menuMark": "veg",
+    "occasion": "filling",
+    "sourness": 2,
+    "allergens": "Demo only · possible milk. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "simmered",
+    "saltiness": 5,
+    "sweetness": 2,
+    "bitterness": 4,
+    "ingredients": "spinach, paneer, garlic, cumin",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "filling",
+       "savoury",
+       "popular",
+       "protein",
+       "paneer"
+      ],
+      "crunch": 1,
+      "finish": "earthy spinach and garlic",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "The gravy thickens as it cools.",
+      "minutes": 15,
+      "special": "The spinach is blended smooth around tender cubes of paneer.",
+      "fatGrams": 18,
+      "moisture": 8,
+      "oiliness": 4,
+      "richness": 6,
+      "carbGrams": 12,
+      "adjustment": "less garlic",
+      "imageIndex": 8,
+      "proteinGrams": 17,
+      "ratingTenths": 47
+     },
+     "serves": 1,
+     "aliases": [
+      "spinach paneer"
+     ],
+     "textures": [
+      {
+       "texture": "silky"
+      },
+      {
+       "texture": "soft"
+      },
+      {
+       "texture": "silky",
+       "component": "spinach sauce"
+      },
+      {
+       "texture": "soft",
+       "component": "paneer"
+      }
+     ],
+     "pairingDishIds": [
+      "naan"
+     ]
+    }
+   }
+  },
+  {
+   "id": "shahi-paneer",
+   "name": "Shahi Paneer",
+   "pricePaise": 28500,
+   "profile": {
+    "heat": 2,
+    "aroma": "rich and nutty",
+    "gravy": "thick",
+    "umami": 5,
+    "colour": "pale orange sauce with cream swirls",
+    "portion": "250 g bowl",
+    "texture": "velvety with soft cubes",
+    "calories": 379,
+    "menuMark": "veg",
+    "occasion": "filling",
+    "sourness": 3,
+    "allergens": "Demo only · possible milk and cashews. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "simmered",
+    "saltiness": 4,
+    "sweetness": 5,
+    "bitterness": 1,
+    "ingredients": "paneer, tomato, cream, cashews, cardamom",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "filling",
+       "savoury",
+       "rich",
+       "protein",
+       "mild",
+       "paneer"
+      ],
+      "crunch": 1,
+      "finish": "cardamom and cashew",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "The creamy sauce thickens on cooling.",
+      "minutes": 16,
+      "special": "Cashews and cream give the gravy a mild, almost sweet finish.",
+      "fatGrams": 27,
+      "moisture": 7,
+      "oiliness": 5,
+      "richness": 9,
+      "carbGrams": 18,
+      "adjustment": "less cream on top",
+      "imageIndex": 9,
+      "proteinGrams": 16,
+      "ratingTenths": 46
+     },
+     "serves": 1,
+     "aliases": [
+      "shahi panir",
+      "royal paneer"
+     ],
+     "textures": [
+      {
+       "texture": "soft"
+      },
+      {
+       "texture": "smooth"
+      },
+      {
+       "texture": "velvety",
+       "component": "sauce"
+      },
+      {
+       "texture": "soft",
+       "component": "paneer"
+      }
+     ],
+     "pairingDishIds": [
+      "naan"
+     ]
+    }
+   }
+  },
+  {
+   "id": "paneer-butter-masala",
+   "name": "Paneer Butter Masala",
+   "pricePaise": 27000,
+   "profile": {
+    "heat": 4,
+    "aroma": "buttery and tangy",
+    "gravy": "thick",
+    "umami": 7,
+    "colour": "bright orange gravy with ivory cubes",
+    "portion": "250 g bowl",
+    "texture": "smooth with soft paneer",
+    "calories": 374,
+    "menuMark": "veg",
+    "occasion": "filling",
+    "sourness": 5,
+    "allergens": "Demo only · possible milk and cashews. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "simmered",
+    "saltiness": 5,
+    "sweetness": 4,
+    "bitterness": 2,
+    "ingredients": "paneer, butter, tomato, cashews, fenugreek",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "filling",
+       "savoury",
+       "popular",
+       "rich",
+       "protein",
+       "paneer"
+      ],
+      "crunch": 1,
+      "finish": "butter and fenugreek",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "The butter firms as the curry cools.",
+      "minutes": 15,
+      "special": "A little tomato tang balances the buttery sauce.",
+      "fatGrams": 26,
+      "moisture": 8,
+      "oiliness": 6,
+      "richness": 9,
+      "carbGrams": 17,
+      "adjustment": "less finishing butter",
+      "imageIndex": 10,
+      "proteinGrams": 18,
+      "ratingTenths": 49
+     },
+     "serves": 1,
+     "aliases": [
+      "butter paneer"
+     ],
+     "textures": [
+      {
+       "texture": "smooth"
+      },
+      {
+       "texture": "soft"
+      },
+      {
+       "texture": "smooth",
+       "component": "gravy"
+      },
+      {
+       "texture": "soft",
+       "component": "paneer"
+      }
+     ],
+     "pairingDishIds": [
+      "naan"
+     ]
+    }
+   }
+  },
+  {
+   "id": "aloo-gobi",
+   "name": "Aloo Gobi",
+   "pricePaise": 18000,
+   "profile": {
+    "heat": 4,
+    "aroma": "warm and earthy",
+    "gravy": "no gravy",
+    "umami": 4,
+    "colour": "turmeric yellow florets and potato chunks",
+    "portion": "220 g plate",
+    "texture": "tender with browned edges",
+    "calories": 234,
+    "menuMark": "veg",
+    "occasion": "main",
+    "sourness": 2,
+    "allergens": "Demo only · allergens unconfirmed. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "pan roasted",
+    "saltiness": 5,
+    "sweetness": 2,
+    "bitterness": 2,
+    "ingredients": "potato, cauliflower, turmeric, cumin",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "main",
+       "savoury"
+      ],
+      "crunch": 3,
+      "finish": "toasted cumin",
+      "dietary": "Vegan status unconfirmed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "Browning softens in a covered container.",
+      "minutes": 13,
+      "special": "Browning the cauliflower brings out a nutty flavour.",
+      "fatGrams": 10,
+      "moisture": 4,
+      "oiliness": 5,
+      "richness": 4,
+      "carbGrams": 30,
+      "adjustment": "lighter oil",
+      "imageIndex": 11,
+      "proteinGrams": 6,
+      "ratingTenths": 43
+     },
+     "serves": 1,
+     "aliases": [
+      "alu gobhi"
+     ],
+     "textures": [
+      {
+       "texture": "tender"
+      },
+      {
+       "texture": "soft",
+       "component": "potato"
+      },
+      {
+       "texture": "tender",
+       "component": "cauliflower"
+      }
+     ],
+     "pairingDishIds": [
+      "naan"
+     ]
+    }
+   }
+  },
+  {
+   "id": "chana-masala",
+   "name": "Chana Masala",
+   "pricePaise": 19000,
+   "profile": {
+    "heat": 7,
+    "aroma": "tangy and bold",
+    "gravy": "thick",
+    "umami": 6,
+    "colour": "brown chickpeas in red sauce",
+    "portion": "250 g bowl",
+    "texture": "firm chickpeas with creamy centres",
+    "calories": 318,
+    "menuMark": "veg",
+    "occasion": "filling",
+    "sourness": 6,
+    "allergens": "Demo only · allergens unconfirmed. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "simmered",
+    "saltiness": 5,
+    "sweetness": 2,
+    "bitterness": 2,
+    "ingredients": "chickpeas, tomato, onion, ginger, chilli",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "filling",
+       "savoury",
+       "protein",
+       "spicy"
+      ],
+      "crunch": 2,
+      "finish": "ginger and tomato",
+      "dietary": "Vegan status unconfirmed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "The sauce thickens as the chickpeas rest.",
+      "minutes": 11,
+      "special": "Whole chickpeas hold their bite in a tangy sauce.",
+      "fatGrams": 10,
+      "moisture": 7,
+      "oiliness": 4,
+      "richness": 5,
+      "carbGrams": 43,
+      "adjustment": "less chilli",
+      "imageIndex": 12,
+      "proteinGrams": 14,
+      "ratingTenths": 46
+     },
+     "serves": 1,
+     "aliases": [
+      "chole",
+      "chhole"
+     ],
+     "textures": [
+      {
+       "texture": "firm"
+      },
+      {
+       "texture": "firm",
+       "component": "chickpea skin"
+      },
+      {
+       "texture": "creamy",
+       "component": "centre"
+      }
+     ],
+     "pairingDishIds": [
+      "naan"
+     ]
+    }
+   }
+  },
+  {
+   "id": "dal-makhani",
+   "name": "Dal Makhani",
+   "pricePaise": 22500,
+   "profile": {
+    "heat": 3,
+    "aroma": "buttery and earthy",
+    "gravy": "thick",
+    "umami": 8,
+    "colour": "dark brown lentils streaked with cream",
+    "portion": "250 ml bowl",
+    "texture": "thick and creamy",
+    "calories": 342,
+    "menuMark": "veg",
+    "occasion": "filling",
+    "sourness": 3,
+    "allergens": "Demo only · possible milk. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "slow cooked",
+    "saltiness": 5,
+    "sweetness": 3,
+    "bitterness": 2,
+    "ingredients": "black gram, kidney beans, butter, cream, tomato",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "filling",
+       "savoury",
+       "popular",
+       "rich",
+       "mild",
+       "comfort"
+      ],
+      "crunch": 1,
+      "finish": "slow cooked buttery lentils",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "It grows thicker as it rests.",
+      "minutes": 10,
+      "special": "Slow cooking gives this dal its velvety body.",
+      "fatGrams": 18,
+      "moisture": 8,
+      "oiliness": 5,
+      "richness": 9,
+      "carbGrams": 32,
+      "adjustment": "skip the cream garnish",
+      "imageIndex": 13,
+      "proteinGrams": 13,
+      "ratingTenths": 49
+     },
+     "serves": 1,
+     "aliases": [
+      "daal makhani",
+      "dal makhni",
+      "black dal"
+     ],
+     "textures": [
+      {
+       "texture": "creamy"
+      },
+      {
+       "texture": "creamy",
+       "component": "lentils"
+      },
+      {
+       "texture": "tender",
+       "component": "beans"
+      }
+     ],
+     "pairingDishIds": [
+      "naan"
+     ]
+    }
+   }
+  },
+  {
+   "id": "rajma",
+   "name": "Rajma",
+   "pricePaise": 18500,
+   "profile": {
+    "heat": 4,
+    "aroma": "earthy and tangy",
+    "gravy": "thick",
+    "umami": 6,
+    "colour": "red beans in rust coloured gravy",
+    "portion": "250 ml bowl",
+    "texture": "soft beans in thick gravy",
+    "calories": 292,
+    "menuMark": "veg",
+    "occasion": "filling",
+    "sourness": 4,
+    "allergens": "Demo only · allergens unconfirmed. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "slow cooked",
+    "saltiness": 5,
+    "sweetness": 2,
+    "bitterness": 1,
+    "ingredients": "kidney beans, tomato, cumin, onion",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "filling",
+       "savoury",
+       "low oil",
+       "protein",
+       "comfort"
+      ],
+      "crunch": 1,
+      "finish": "roasted cumin",
+      "dietary": "Vegan status unconfirmed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "The beans absorb sauce over time.",
+      "minutes": 11,
+      "special": "The beans are soft enough to mash into the gravy.",
+      "fatGrams": 8,
+      "moisture": 8,
+      "oiliness": 3,
+      "richness": 5,
+      "carbGrams": 41,
+      "adjustment": "less chilli",
+      "imageIndex": 14,
+      "proteinGrams": 14,
+      "ratingTenths": 44
+     },
+     "serves": 1,
+     "aliases": [
+      "kidney bean curry"
+     ],
+     "textures": [
+      {
+       "texture": "soft"
+      },
+      {
+       "texture": "soft",
+       "component": "beans"
+      },
+      {
+       "texture": "thick",
+       "component": "gravy"
+      }
+     ],
+     "pairingDishIds": [
+      "naan"
+     ]
+    }
+   }
+  },
+  {
+   "id": "khichdi",
+   "name": "Khichdi",
+   "pricePaise": 15500,
+   "profile": {
+    "heat": 2,
+    "aroma": "mild and nutty",
+    "gravy": "no gravy",
+    "umami": 3,
+    "colour": "yellow rice with visible lentils",
+    "portion": "300 g bowl",
+    "texture": "soft and spoonable",
+    "calories": 311,
+    "menuMark": "veg",
+    "occasion": "light meal",
+    "sourness": 1,
+    "allergens": "Demo only · possible milk. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "pressure cooked",
+    "saltiness": 3,
+    "sweetness": 1,
+    "bitterness": 1,
+    "ingredients": "rice, mung dal, ghee, cumin",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "light meal",
+       "savoury",
+       "low oil",
+       "mild",
+       "light",
+       "comfort"
+      ],
+      "crunch": 1,
+      "finish": "a gentle ghee aroma",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "Eat warm as the rice absorbs moisture.",
+      "minutes": 13,
+      "special": "Rice and mung dal cook together into a soft, comforting bowl.",
+      "fatGrams": 7,
+      "moisture": 8,
+      "oiliness": 2,
+      "richness": 3,
+      "carbGrams": 51,
+      "adjustment": "skip the finishing ghee",
+      "imageIndex": 15,
+      "proteinGrams": 11,
+      "ratingTenths": 45
+     },
+     "serves": 1,
+     "aliases": [
+      "khichri"
+     ],
+     "textures": [
+      {
+       "texture": "soft"
+      },
+      {
+       "texture": "soft",
+       "component": "rice"
+      },
+      {
+       "texture": "creamy",
+       "component": "lentils"
+      }
+     ],
+     "pairingDishIds": [
+      "aloo-gobi"
+     ]
+    }
+   }
+  },
+  {
+   "id": "naan",
+   "name": "Naan",
+   "pricePaise": 5500,
+   "profile": {
+    "heat": 1,
+    "aroma": "buttery and lightly tangy",
+    "gravy": "no gravy",
+    "umami": 3,
+    "colour": "cream oval with toasted brown spots",
+    "portion": "1 flatbread",
+    "texture": "chewy with puffy edges",
+    "calories": 254,
+    "menuMark": "veg",
+    "occasion": "bread",
+    "sourness": 2,
+    "allergens": "Demo only · possible milk and wheat. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "skillet baked",
+    "saltiness": 4,
+    "sweetness": 2,
+    "bitterness": 1,
+    "ingredients": "wheat, yogurt, baking powder, butter",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "bread",
+       "savoury",
+       "quick",
+       "low oil",
+       "mild"
+      ],
+      "crunch": 2,
+      "finish": "toasted wheat",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "It gets firmer as it cools.",
+      "minutes": 7,
+      "special": "The chewy middle is good for scooping up thick dal.",
+      "fatGrams": 6,
+      "moisture": 4,
+      "oiliness": 3,
+      "richness": 4,
+      "carbGrams": 43,
+      "adjustment": "skip the butter brush",
+      "imageIndex": 16,
+      "proteinGrams": 7,
+      "ratingTenths": 45
+     },
+     "serves": 1,
+     "aliases": [
+      "nan"
+     ],
+     "textures": [
+      {
+       "texture": "chewy"
+      },
+      {
+       "texture": "toasted",
+       "component": "surface"
+      },
+      {
+       "texture": "chewy",
+       "component": "centre"
+      }
+     ],
+     "pairingDishIds": [
+      "dal-makhani"
+     ]
+    }
+   }
+  },
+  {
+   "id": "gulab-jamun",
+   "name": "Gulab Jamun",
+   "pricePaise": 11000,
+   "profile": {
+    "heat": 1,
+    "aroma": "floral and milky",
+    "gravy": "no gravy",
+    "umami": 2,
+    "colour": "dark brown balls in amber syrup",
+    "portion": "2 pieces",
+    "texture": "soft and syrup soaked",
+    "calories": 302,
+    "menuMark": "veg",
+    "occasion": "dessert",
+    "sourness": 1,
+    "allergens": "Demo only · possible milk and wheat. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "fried and soaked",
+    "saltiness": 1,
+    "sweetness": 10,
+    "bitterness": 1,
+    "ingredients": "milk solids, wheat flour, sugar, rose water",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "dessert",
+       "sweet",
+       "quick",
+       "popular",
+       "rich",
+       "mild"
+      ],
+      "crunch": 1,
+      "finish": "rose water",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "The dumplings continue to soak up syrup.",
+      "minutes": 5,
+      "special": "Warm milk dumplings release rose syrup as you bite.",
+      "fatGrams": 10,
+      "moisture": 9,
+      "oiliness": 5,
+      "richness": 8,
+      "carbGrams": 48,
+      "adjustment": "less syrup on the plate",
+      "imageIndex": 17,
+      "proteinGrams": 5,
+      "ratingTenths": 48
+     },
+     "serves": 1,
+     "aliases": [
+      "gulab jamoon"
+     ],
+     "textures": [
+      {
+       "texture": "soft"
+      },
+      {
+       "texture": "juicy"
+      },
+      {
+       "texture": "browned",
+       "component": "outside"
+      },
+      {
+       "texture": "syrupy",
+       "component": "centre"
+      }
+     ],
+     "pairingDishIds": [
+      "samosa"
+     ]
+    }
+   }
+  },
+  {
+   "id": "jalebi",
+   "name": "Jalebi",
+   "pricePaise": 9000,
+   "profile": {
+    "heat": 1,
+    "aroma": "syrupy with a slight tang",
+    "gravy": "no gravy",
+    "umami": 1,
+    "colour": "glossy orange coils",
+    "portion": "3 spirals",
+    "texture": "crisp with a juicy centre",
+    "calories": 297,
+    "menuMark": "veg",
+    "occasion": "dessert",
+    "sourness": 3,
+    "allergens": "Demo only · possible milk and wheat. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "fried and soaked",
+    "saltiness": 1,
+    "sweetness": 10,
+    "bitterness": 1,
+    "ingredients": "wheat flour, sugar, saffron, yogurt",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "warm",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "dessert",
+       "sweet",
+       "quick",
+       "mild"
+      ],
+      "crunch": 8,
+      "finish": "saffron and a little tang",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "Serve immediately as the syrup softens the crust.",
+      "minutes": 8,
+      "special": "The crisp coils break open to release warm syrup.",
+      "fatGrams": 9,
+      "moisture": 5,
+      "oiliness": 6,
+      "richness": 6,
+      "carbGrams": 51,
+      "adjustment": "extra syrup separately",
+      "imageIndex": 18,
+      "proteinGrams": 3,
+      "ratingTenths": 46
+     },
+     "serves": 1,
+     "aliases": [
+      "jilebi"
+     ],
+     "textures": [
+      {
+       "texture": "crispy"
+      },
+      {
+       "texture": "juicy"
+      },
+      {
+       "texture": "crispy",
+       "component": "outside"
+      },
+      {
+       "texture": "juicy",
+       "component": "centre"
+      }
+     ],
+     "pairingDishIds": [
+      "rice-kheer"
+     ]
+    }
+   }
+  },
+  {
+   "id": "rice-kheer",
+   "name": "Rice Kheer",
+   "pricePaise": 12000,
+   "profile": {
+    "heat": 1,
+    "aroma": "milky and fragrant",
+    "gravy": "no gravy",
+    "umami": 2,
+    "colour": "ivory pudding with green pistachios",
+    "portion": "150 ml bowl",
+    "texture": "creamy with soft rice grains",
+    "calories": 190,
+    "menuMark": "veg",
+    "occasion": "dessert",
+    "sourness": 1,
+    "allergens": "Demo only · possible milk and pistachios. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "slow simmered",
+    "saltiness": 1,
+    "sweetness": 7,
+    "bitterness": 1,
+    "ingredients": "rice, milk, sugar, pistachios, cardamom",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "chilled",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "dessert",
+       "sweet",
+       "quick",
+       "rich",
+       "low oil",
+       "mild",
+       "comfort"
+      ],
+      "crunch": 2,
+      "finish": "cardamom and milk",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "Keep chilled until serving.",
+      "minutes": 4,
+      "special": "Chilled slow-cooked milk contrasts with little pieces of pistachio.",
+      "fatGrams": 6,
+      "moisture": 8,
+      "oiliness": 2,
+      "richness": 7,
+      "carbGrams": 29,
+      "adjustment": "no garnish",
+      "imageIndex": 19,
+      "proteinGrams": 5,
+      "ratingTenths": 45
+     },
+     "serves": 1,
+     "aliases": [
+      "kheer",
+      "chawal ki kheer"
+     ],
+     "textures": [
+      {
+       "texture": "creamy"
+      },
+      {
+       "texture": "soft"
+      },
+      {
+       "texture": "creamy",
+       "component": "pudding"
+      },
+      {
+       "texture": "soft",
+       "component": "rice"
+      }
+     ],
+     "pairingDishIds": [
+      "jalebi"
+     ]
+    }
+   }
+  },
+  {
+   "id": "rasgulla",
+   "name": "Rasgulla",
+   "pricePaise": 10500,
+   "profile": {
+    "heat": 1,
+    "aroma": "clean and milky",
+    "gravy": "no gravy",
+    "umami": 1,
+    "colour": "white balls in clear syrup",
+    "portion": "2 pieces",
+    "texture": "spongy and juicy",
+    "calories": 203,
+    "menuMark": "veg",
+    "occasion": "dessert",
+    "sourness": 2,
+    "allergens": "Demo only · possible milk. Ask staff about ingredients and cross-contact.",
+    "prepStyle": "boiled in syrup",
+    "saltiness": 1,
+    "sweetness": 9,
+    "bitterness": 1,
+    "ingredients": "milk curds, sugar, lemon juice",
+    "servingSize": "1",
+    "servingUnit": "regular portion (demo estimate)",
+    "temperature": "chilled",
+    "recommendation": {
+     "demo": {
+      "tags": [
+       "dessert",
+       "sweet",
+       "quick",
+       "low oil",
+       "mild"
+      ],
+      "crunch": 1,
+      "finish": "a clean milky sweetness",
+      "dietary": "Milk ingredients listed. Jain suitability and substitutions require kitchen confirmation.",
+      "holding": "Keep in syrup until serving so they stay juicy.",
+      "minutes": 4,
+      "special": "These chilled curd balls spring back when you press them.",
+      "fatGrams": 3,
+      "moisture": 10,
+      "oiliness": 1,
+      "richness": 4,
+      "carbGrams": 38,
+      "adjustment": "less syrup on the plate",
+      "imageIndex": 20,
+      "proteinGrams": 6,
+      "ratingTenths": 44
+     },
+     "serves": 1,
+     "aliases": [
+      "rosogolla",
+      "rasgola"
+     ],
+     "textures": [
+      {
+       "texture": "spongy"
+      },
+      {
+       "texture": "juicy"
+      },
+      {
+       "texture": "spongy",
+       "component": "curd balls"
+      },
+      {
+       "texture": "juicy",
+       "component": "centre"
+      }
+     ],
+     "pairingDishIds": [
+      "dhokla"
+     ]
+    }
+   }
+  }
+ ]
+}

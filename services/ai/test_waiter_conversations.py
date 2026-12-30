@@ -1,10 +1,47 @@
 """Short guest conversations, with a new session per example and no network."""
 
 import pytest
+from typing import NoReturn
 from test_text_turn import turn
 from test_waiter import TOOLS, fetch, verify
-from text_turn import MenuTools, run_text_turn
+from text_turn import MenuTools, is_praise, run_text_turn
 from text_turn_models import Intent, Candidates, Locale
+
+
+@pytest.mark.parametrize(
+    ("locale", "praise", "expected"),
+    [
+        ("mr", "हा, गुड गुड गुड आन्सर.", "धन्यवाद"),
+        ("mr", "I said good answer", "धन्यवाद"),
+        ("mr", "हो, छान उत्तर", "धन्यवाद"),
+        ("hi", "हाँ, बहुत अच्छा जवाब", "शुक्रिया"),
+        ("en", "Great answer, thanks!", "Thank you"),
+        ("en", "Nice!", "Thank you"),
+    ],
+)
+def test_praise_preserves_dish_context(
+    locale: Locale, praise: str, expected: str
+) -> None:
+    first = run_text_turn(turn("How much is Masala Dosa?"), TOOLS)
+    follow = turn(praise, locale)
+    follow.memory = first.memory
+
+    def unexpected_menu_call(*args: object) -> NoReturn:
+        pytest.fail("Praise must not trigger a menu query")
+
+    answer = run_text_turn(
+        follow, MenuTools(unexpected_menu_call, unexpected_menu_call)
+    )
+    assert expected in answer.reply and not answer.cards
+    assert answer.memory.lastShownDishIds == first.memory.lastShownDishIds
+    assert answer.memory.lastOfferIds == first.memory.lastOfferIds
+    next_turn = turn("How much is it?")
+    next_turn.memory = answer.memory
+    assert [card.dishId for card in run_text_turn(next_turn, TOOLS).cards] == ["dosa"]
+
+
+def test_praise_with_food_request_is_not_swallowed() -> None:
+    assert not is_praise("Good answer, what about Masala Dosa?")
 
 
 @pytest.mark.parametrize(
@@ -81,3 +118,20 @@ def test_generated_words_cannot_add_menu_claims() -> None:
         "Try DISH DISH",
     ):
         assert not spoken_offer(claim, "Samosa", "en")
+
+
+def test_budget_question_reads_single_portion_prices_once() -> None:
+    answer = run_text_turn(turn("Something light under ₹500"), TOOLS)
+    assert answer.memory.awaiting == "party_size" and answer.cards
+    for card in answer.cards:
+        assert answer.reply.count(card.name) == 1
+        assert f"{card.name} (₹{card.unitPricePaise // 100})" in answer.reply
+    assert "or Another option" not in answer.reply and ".." not in answer.reply
+
+
+def test_pairing_follow_up_uses_previous_dish() -> None:
+    first = run_text_turn(turn("How much is Masala Dosa?"), TOOLS)
+    follow = turn("What would go with that?")
+    follow.memory = first.memory
+    answer = run_text_turn(follow, TOOLS)
+    assert [card.dishId for card in answer.cards] == ["soup"]

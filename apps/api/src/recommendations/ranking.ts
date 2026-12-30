@@ -2,6 +2,12 @@ import {
   BadRequestException,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import {
+  identifyIngredients,
+  ingredientId,
+  ingredientWords,
+  withFamilies,
+} from "@tastemate/shared/ingredients";
 import { createHash } from "node:crypto";
 import type { GuestDish } from "../catalogue/catalogue.dto";
 import type { PublishedMenu } from "../publication/publication.dto";
@@ -87,6 +93,42 @@ function matchesFact(profile: GuestDishProfile, rule: FactPreference): boolean {
     default:
       return normalize(profile[rule.field]) === expected;
   }
+}
+
+/** True only when the menu gives ingredients and none of the terms, or foods in their families, appear. */
+function leavesOut(dish: GuestDish, terms: readonly string[] | undefined) {
+  if (!terms?.length) return true;
+  const { ingredients, allergens, recommendation } = dish.profile;
+  // Keep phrases inside one field so "wheat, gram flour" is not "wheat gram".
+  const fields = [
+    dish.name,
+    ...Object.values(dish.names ?? {}),
+    ...(recommendation?.aliases ?? []),
+    ...(ingredients?.split(/[,;\n]/) ?? []),
+    allergens,
+  ];
+  const listed = fields.map((text) => ` ${ingredientWords(text).join(" ")} `);
+  // An approved link adds a meaning. It never hides what the text says.
+  const contained = withFamilies([
+    ...fields.flatMap((text) => identifyIngredients(text)),
+    ...(recommendation?.ingredientLinks?.map((link) => link.ingredientId) ??
+      []),
+  ]);
+  return terms.every((term) => {
+    const wanted = ingredientWords(term).join(" ");
+    const known = ingredientId(term);
+    if (
+      !wanted ||
+      (known
+        ? contained.has(known)
+        : listed.some((text) => text.includes(` ${wanted} `)))
+    )
+      return false;
+    return (
+      Boolean(normalize(ingredients)) ||
+      matchesList(recommendation?.excludedIngredients, normalize(term))
+    );
+  });
 }
 
 function matchesDiet(
@@ -263,12 +305,17 @@ export function rankCandidates(
   ): CandidateGroup {
     const ranked = [];
     for (const dish of menu.available.values()) {
-      if (intent.excludeDishIds?.includes(dish.id)) continue;
+      if (
+        intent.excludeDishIds?.includes(dish.id) ||
+        !leavesOut(dish, intent.excludedIngredients)
+      )
+        continue;
       const score = fit(dish.profile, requirements);
       const serves = servingCount(dish);
       if (
         score === null ||
         dish.pricePaise > ceiling ||
+        dish.pricePaise < (intent.minPricePaise ?? 0) ||
         (intent.requireFullPortions && !serves)
       )
         continue;
@@ -386,6 +433,11 @@ export function recheckSelection(
     if (input.intent.excludeDishIds?.includes(line.dishId))
       return reject("ineligible");
     if (!dish || (!group && line.groupId !== null) || seen.has(key))
+      return reject("ineligible");
+    if (
+      !leavesOut(dish, input.intent.excludedIngredients) ||
+      dish.pricePaise < (input.intent.minPricePaise ?? 0)
+    )
       return reject("ineligible");
     const applicable = group ? [group] : input.intent.groups;
     if (fit(dish.profile, [input.intent, ...applicable]) === null)

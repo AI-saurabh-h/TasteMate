@@ -9,10 +9,18 @@ import styles from "../catalogue/catalogue.module.css";
 export function DishDetailsForm({
   dish,
   revision,
+  ingredientOptions,
+  ingredientMatches,
   pairingNames,
 }: {
   dish: Dish;
   revision: number;
+  ingredientOptions: { id: string; name: string }[];
+  ingredientMatches: {
+    listed: string;
+    approved: boolean;
+    ingredientId: string;
+  }[];
   pairingNames: string[];
 }) {
   const [message, save, pending] = useActionState(
@@ -82,6 +90,33 @@ export function DishDetailsForm({
               name="aliases"
               defaultValue={recommendation?.aliases?.join("\n")}
             />
+          </label>
+          {ingredientMatches.length > 0 && (
+            <p>
+              Check what each ingredient is, so guests asking for “no dairy” get
+              the right dishes. Saving approves these matches.
+            </p>
+          )}
+          {ingredientMatches.map(({ listed, approved, ingredientId }) => (
+            <label key={listed}>
+              “{listed}” is {!approved && ingredientId && "(suggested)"}
+              <select name={`ingredient:${listed}`} defaultValue={ingredientId}>
+                <option value="">Not in the list</option>
+                {ingredientOptions.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <label>
+            <input
+              type="checkbox"
+              name="ingredientsComplete"
+              defaultChecked={recommendation?.ingredientsComplete}
+            />
+            Kitchen confirms the ingredient list is complete
           </label>
           <label>
             People served by one listed portion

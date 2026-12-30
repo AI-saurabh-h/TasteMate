@@ -27,7 +27,8 @@ from sarvamai.core.api_error import ApiError
 
 from phase02_pair import FixtureStages, TurnResult, run_turn
 from sarvam_voice_smoke import Language, synthesize, transcribe_audio
-from text_turn import SAFETY, local_interpret, normalize, rupees, spoken_reply
+from price_limits import rupees
+from text_turn import SAFETY, local_interpret, normalize, spoken_reply
 from text_turn_models import MenuCard, TurnMemory
 
 router = APIRouter()

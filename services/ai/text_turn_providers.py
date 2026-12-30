@@ -38,20 +38,23 @@ def gemini_adapter(meter: TokenMeter) -> StructuredAdapter | None:
 
     def invoke(_task: str, prompt: dict[str, object], timeout: float) -> str:
         prompt = prompt.copy()
+        config: dict[str, object] = {"responseMimeType": "application/json"}
+        if _task == "Understanding":
+            config["responseJsonSchema"] = prompt.pop("response_schema")
         instructions = prompt.pop("instructions", "Respond using the provided schema.")
         content = json.dumps(prompt, ensure_ascii=False)
         input_text = str(instructions) + content
+        if "responseJsonSchema" in config:
+            input_text += json.dumps(config["responseJsonSchema"])
         output_limit = 1024
+        config["maxOutputTokens"] = output_limit
         request = Request(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             data=json.dumps(
                 {
                     "systemInstruction": {"parts": [{"text": instructions}]},
                     "contents": [{"parts": [{"text": content}]}],
-                    "generationConfig": {
-                        "responseMimeType": "application/json",
-                        "maxOutputTokens": output_limit,
-                    },
+                    "generationConfig": config,
                 }
             ).encode(),
             headers={"Content-Type": "application/json", "x-goog-api-key": key},

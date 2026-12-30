@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import local_menu
+import negation
+import safety
 import follow_up as context_reply
-from menu_retrieval import MenuIndex, labels
+import no_match
+import price_limits
+import similar
+from menu_retrieval import MenuIndex, covered, key as menu_term_key, labels
 import json
 import os
 import re
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from difflib import SequenceMatcher
 from time import monotonic, perf_counter
@@ -35,11 +40,14 @@ from waiter_preferences import enrich_request, recommendation_reason
 from text_waiter import COPY, detail, style_for, spoken_offer
 from text_telemetry import text_tracer
 from text_turn_models import (
+    Candidate,
     Candidates,
+    CandidatesGroup,
     DetailTopic,
     Checked,
     Dish,
     Phrase,
+    TasteField,
     TasteRule,
     Composition,
     Diet,
@@ -56,6 +64,9 @@ from text_turn_models import (
     PreferenceTag,
     TurnRequest,
 )
+from price_limits import rupees
+import understanding
+import ingredient_vocabulary as vocabulary
 from text_turn_providers import (
     StructuredAdapter,
     decode,
@@ -63,7 +74,8 @@ from text_turn_providers import (
     openai_adapter,
 )
 
-from token_meter import TokenMeter
+from token_meter import AiAllowanceExceeded, TokenMeter
+from understanding import Understanding
 
 SAFETY = re.compile(
     r"\bsafe\b|unsafe|alerg|surakshit|food poisoning|foodborne|cross[- ]?contact|spoiled|expired|stale food|alergy|एलरजी|अ‍ॅलर्जी|खाद्य सुरक्षा|अन्नसुरक्षा|allerg|anaphyl|gluten|celiac|coeliac|intoleran|cross[- ]?contamin|"
@@ -85,10 +97,13 @@ MARATHI_DISH_REQUEST = re.compile(
 CRISP_REQUEST = r"(?:\bcrisp(?:y)?\b|क्रिस्प[ीि]?|कुरकुरीत)"
 MENU_PREFERENCE = re.compile(
     r"\b(?:something|anything|want|recommend|suggest|looking for)\b|"
+    r"\b(?:kahi|khayla|khaycha|mala|kuch|chahiye|khana)\b|"
     r"काही|मला|खायच|हव[ंेाी]|पाहिजे|सुचव|रेकमेंड|रिकमेंड|चाहिए|सुझा"
 )
 SPICY_REQUEST = re.compile(r"तिखट|स्पायसी|स्पाइसी|\bspicy\b")
-SWEET_REQUEST = re.compile(r"(?<!\w)गोड(?!\w)|मीठ[ाेी]|\bsweet(?:er)?\b")
+SWEET_REQUEST = re.compile(
+    r"(?<!\w)गोड(?!\w)|मीठ[ाेी]|\b(?:sweet(?:er)?|god|goad|meetha|mitha)\b"
+)
 MILD_SWEET_REQUEST = re.compile(
     r"थोड[ंेा] गोड|कमी गोड|जास्त गोड नको|\b(?:slightly|mildly|not too) sweet\b"
 )
@@ -110,19 +125,26 @@ def normalize(text: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
-def rupees(paise: int) -> str:
-    whole, fraction = divmod(paise, 100)
-    digits = str(whole)
-    if len(digits) > 3:
-        digits, last = digits[:-3], digits[-3:]
-        pairs = [
-            digits[max(0, index - 2) : index] for index in range(len(digits), 0, -2)
-        ]
-        digits = ",".join([*reversed(pairs), last])
-    return f"₹{digits}.{fraction:02d}" if fraction else f"₹{digits}"
+def is_praise(question: str) -> bool:
+    """Recognize complete social acknowledgments, never food requests."""
+    words = " ".join(re.sub(r"[,!?।.]+", " ", question).split())
+    return bool(
+        re.fullmatch(
+            r"(?:(?:i said|yes|yeah|okay|ok|हा|हां|हाँ|हो|अच्छा|ठीक आहे)\s+)*"
+            r"(?:good|great|nice|excellent|perfect|awesome|गुड|गुड्ड|छान|मस्त|उत्तम|बढिया|बढ़िया|बहुत अच्छा|शानदार)"
+            r"(?:\s+(?:good|great|nice|excellent|perfect|awesome|गुड|गुड्ड|छान|मस्त|उत्तम|बढिया|बढ़िया|शानदार))*"
+            r"(?:\s+(?:answer|response|job|आन्सर|आंसर|अॅन्सर|अन्सर|उत्तर|जवाब))?"
+            r"(?:\s+(?:thanks|thank you|धन्यवाद|शुक्रिया))?",
+            words,
+        )
+    )
 
 
-SPICY = r"\b(?:spicy|spice|teekha|tikhat|mild)\b|तीख|तिखट|स्पायसी|स्पाइसी|स्पाईसी"
+YES = re.compile(
+    r"(?:(?:yes|yeah|yep|sure|okay|ok|please|show me|go ahead|haan?|ha|ji|ho|hoy|chalel|theek hai|dikhao|dakhva|"
+    r"हाँ|हां|हा|जी|हो|होय|चालेल|ठीक है|ठीक आहे|दिखाओ|दिखाइए|दाखवा)[\s,.!।]*)+"
+)
+SPICY = r"\b(?:spicy|spicier|spice|teekha|tikhat|mild)\b|तीख|तिखट|स्पायसी|स्पाइसी|स्पाईसी"
 MILD = r"mild|(?:less|not) spicy|कम तीख|कमी तिखट|तिखट नको|तीखा नहीं"
 MAIN_COURSE = r"\bmain(?: course| dish|s)\b|मेन\s*कोर्स|मुख्य (?:पदार्थ|व्यंजन)"
 SNACK_COURSE = r"\b(?:snacks?|starters?)\b|स्नॅक(?:्स)?|स्नैक(?:्स)?|नाश्ता|स्टार्टर"
@@ -209,8 +231,21 @@ def wants_sweet(intent: Intent) -> bool:
     return any(rule.field == "sweetness" and rule.min >= 2 for rule in intent.tastes)
 
 
+def wants_spicier(question: str) -> bool:
+    """A request for more heat, not a question comparing named dishes."""
+    if not re.search(r"\b(?:spicier|more spicy)\b", question):
+        return False
+    return not re.search(
+        r"\bwhich\b(?!.*\bthan (?:this|that|these|those|it)\b)|^(?:is|are)\b|"
+        r"\b(?:spicier|more spicy)\b.*\b(?:or|vs|versus)\b",
+        question,
+    )
+
+
 def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
     text = normalize(question).strip(" .?!।")
+    if re.fullmatch(r"what do you have (?:in|with|for)", text):
+        return Interpretation(action="clarify")
     for spelling, count in {
         "one": "1",
         "two": "2",
@@ -270,7 +305,7 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         return Interpretation(action="thanks")
     more = bool(
         re.search(
-            r"\b(?:else|another|other options?|anything different|more options?|more(?! filling| spicy)|different dish|not (?:this|that|these)|no thanks|aur kuch|aur kya|kuch aur|yeh? nahi[n]?|dusra|doosra|ajun kahi|a+n[ak]+hi kahi|anakhi kahi|he nako)\b|आणखी|अजून|नको|और कुछ|और क्या|कुछ और|ये नहीं|यह नहीं|दूसरा",
+            r"\b(?:else|another|other options?|anything different|more options?|more(?! filling| spicy| spicier)|different dish|not (?:this|that|these)|no thanks|aur kuch|aur kya|kuch aur|yeh? nahi[n]?|dusra|doosra|ajun kahi|a+n[ak]+hi kahi|anakhi kahi|he nako)\b|आणखी|अजून|नको|और कुछ|और क्या|कुछ और|ये नहीं|यह नहीं|दूसरा",
             text,
         )
     )
@@ -316,6 +351,8 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         else:
             low, high = 7, 10
         tastes.append(TasteRule(field="heat", mode="required", min=low, max=high))
+    elif wants_spicier(text):
+        tastes.append(TasteRule(field="heat", mode="required", min=6, max=10))
     elif spicy:
         tastes.append(
             TasteRule(
@@ -345,6 +382,8 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         tastes=tastes,
     )
     texture = texture_word(text)
+    if text == "what do you have":
+        return Interpretation(action="recommend", intent=intent)
     if not texture and more:
         texture = memory.texture
     if texture and (more or texture_search(text)) and not facts:
@@ -378,7 +417,9 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
         )
         return Interpretation(action="recommend", intent=intent)
     comparison = re.fullmatch(
-        r"(.{1,120}?)\s+(?:vs\.?|versus|या|or)\s+(.{1,120})", text
+        r"(?:which(?: one| dish)? is (?:more |less )?\w+\s*[,:]?\s+)?"
+        r"(.{1,120}?)\s+(?:vs\.?|versus|या|or)\s+(.{1,120})",
+        text,
     )
     if comparison and not more and not (light or filling):
         return Interpretation(
@@ -390,7 +431,7 @@ def local_interpret(question: str, memory: TurnMemory) -> Interpretation:
     patterns: list[tuple[Literal["pairing", "lookup", "describe"], str]] = [
         (
             "pairing",
-            r"what goes with (.+)|(.+?)\s*(?:ke saath kya|ke sath kya|sobat kay|के साथ क्या|सोबत काय)",
+            r"what (?:goes|would go|pairs|would pair)(?: well)? with (.+)|(.+?)\s*(?:ke saath kya|ke sath kya|sobat kay|के साथ क्या|सोबत काय)",
         ),
         (
             "lookup",
@@ -535,7 +576,19 @@ def demo_tags(dish: Dish) -> list[str]:
 
 def matching_ids(candidates: Candidates, name: str, memory: TurnMemory) -> set[str]:
     expected = normalize(name)
-    if expected in {"ye", "yeh", "this", "this one", "it", "यह", "ये", "हे", "या"}:
+    if expected in {
+        "ye",
+        "yeh",
+        "this",
+        "this one",
+        "that",
+        "that one",
+        "it",
+        "यह",
+        "ये",
+        "हे",
+        "या",
+    }:
         return set(memory.lastShownDishIds)
     exact = set()
     near = set()
@@ -626,6 +679,16 @@ def history(previous: list[str], latest: list[str]) -> list[str]:
     return list(dict.fromkeys([*latest[::-1], *previous[::-1]]))[:20][::-1]
 
 
+def complete_list(dish: Dish) -> bool:
+    """Whether the kitchen confirmed that the listed ingredients are all of them."""
+    facts = dish.profile.get("recommendation")
+    return (
+        isinstance(facts, dict)
+        and facts.get("ingredientsComplete") is True
+        and bool(str(dish.profile.get("ingredients") or "").strip())
+    )
+
+
 def options(intent: Intent, batch: Candidates, estimate: bool) -> list[Selection]:
     result = []
     for group in batch.groups:
@@ -644,16 +707,120 @@ def options(intent: Intent, batch: Candidates, estimate: bool) -> list[Selection
     return result
 
 
-# Build a graph per invocation so its context owns the input and credentials.
+@dataclass
+class Pass:
+    """What one pass over the question found, besides the reply."""
+
+    menu: MenuIndex | None = None
+    ruled_out: list[str] = field(default_factory=list)
+    outcome: Outcome | None = None
+    social: bool = False
+    # The rules resolved the negation in this question.
+    negation_read: bool = False
+    # Preferences the rules read. A model may add to them, not drop them.
+    memory: TurnMemory | None = None
+
+    def load(self, tools: MenuTools, deadline: float) -> MenuIndex:
+        if self.menu is None:
+            intent = Intent(groups=[DinerGroup(id="party", size=1)])
+            limit = max(0.5, min(2.5, deadline - monotonic() - 3))
+            self.menu = MenuIndex(tools.candidates(intent, limit))
+        return self.menu
+
+
 def run_text_turn(
     turn: TurnRequest,
     tools: MenuTools,
     primary: StructuredAdapter | None = None,
     secondary: StructuredAdapter | None = None,
     *,
+    understand: StructuredAdapter | None = None,
     ensure_active: Callable[[], None] | None = None,
 ) -> TextReply:
+    """Answer with the rules. If they are unsure, ask a model what was meant."""
     deadline = monotonic() + 9
+    first = Pass()
+    reply = answer(turn, tools, primary, secondary, ensure_active, deadline, first)
+    asked = normalize(turn.question)
+    if missed_negation(asked, reply, first, tools, deadline):
+        # Nothing was offered, so the dishes from the turn before still stand.
+        reply = TextReply(
+            outcome="clarification",
+            reply=COPY[style_for(turn)]["exclude"],
+            memory=turn.memory.model_copy(update={"greeted": reply.memory.greeted}),
+        )
+        first.outcome = reply.outcome
+    try:
+        if (
+            not understand
+            or not first.outcome
+            or first.social
+            or reply.outcome == "staff_handoff"  # A handoff is never undone.
+        ):
+            return reply
+        menu = first.load(tools, deadline)
+        if reply.outcome != "clarification" and not understanding.unexplained(
+            asked, menu, first.negation_read
+        ):
+            return reply  # The rules read every word.
+        limit = min(4.0, deadline - monotonic() - 2.5)
+        if limit < 0.5:
+            return reply
+        meaning = understanding.understand(
+            understand,
+            turn.question,
+            menu,
+            turn.memory.lastShownDishIds,
+            first.ruled_out,
+            limit,
+        )
+        if meaning.kind == "other" and not meaning.health:
+            return reply
+        second = Pass(menu=menu, memory=reply.memory)
+        return answer(turn, tools, None, None, ensure_active, deadline, second, meaning)
+    except (
+        AiAllowanceExceeded,
+        KeyError,
+        IndexError,
+        OSError,
+        TypeError,
+        ValueError,
+    ):
+        return reply  # The rules still work without a model.
+
+
+def missed_negation(
+    question: str, reply: TextReply, found: Pass, tools: MenuTools, deadline: float
+) -> bool:
+    """Whether a food on offer may be one the guest ruled out in unread words."""
+    if (
+        reply.outcome != "recommendation"
+        or found.negation_read
+        or not understanding.has_cue(question)
+    ):
+        return False
+    try:
+        menu = found.load(tools, deadline)
+    except (OSError, ValueError):
+        return True  # It cannot be ruled out, so ask.
+    offered = {card.dishId for card in reply.cards}
+    return any(
+        menu.may_contain(food) & offered
+        for food in understanding.near_negation(question, menu)
+    )
+
+
+# Build a graph per invocation so its context owns the input and credentials.
+def answer(
+    turn: TurnRequest,
+    tools: MenuTools,
+    primary: StructuredAdapter | None,
+    secondary: StructuredAdapter | None,
+    ensure_active: Callable[[], None] | None,
+    deadline: float,
+    record: Pass,
+    meaning: Understanding | None = None,
+) -> TextReply:
     elapsed: dict[str, float] = {}
 
     def timeout() -> float:
@@ -701,7 +868,13 @@ def run_text_turn(
         memory.kitchenCheck = True
     # Social turns do not require a catalogue fetch or a provider round trip.
     social = None
-    if re.search(
+    if is_praise(question):
+        social = (
+            "Thank you! Let me know if you’d like to know anything else.",
+            "शुक्रिया! और कुछ जानना हो तो बताइए।",
+            "धन्यवाद! आणखी काही जाणून घ्यायचं असेल तर नक्की सांगा.",
+        )
+    elif re.search(
         r"\bare you (?:an? )?(?:ai|bot|human|real person|robot)\b|who are you|(?:तू|तुम|आप|तुम्ही).*?(?:बॉट|इंसान|माणूस|ai|एआय|एआई|कोण|कौन)",
         question,
     ):
@@ -750,6 +923,9 @@ def run_text_turn(
             memory=memory,
         )
     memory.awaitingSnack = False
+    # "Yes" accepts dishes offered beyond a limit. Anything else drops the offer.
+    accepted = list(turn.memory.relaxedDishIds) if YES.fullmatch(question) else []
+    memory.relaxedDishIds = []
     use_plan = bool(
         primary
         and style in ("en", "mr", "hi")
@@ -759,7 +935,18 @@ def run_text_turn(
     provider_ok = bool(primary) and not use_plan
     cached: tuple[Intent, Candidates] | None = None
     menu_index: MenuIndex | None = None
+    whole_menu: MenuIndex | None = record.menu
+    ruled_out: list[str] = []
+    newly_ruled_out: list[str] = []
     search_keys: list[str] = []
+    # Dishes that have the food the guest asked for, whatever the other limits.
+    wanted_ids: set[str] | None = None
+    similar_to: Dish | None = None
+    relative_price = False
+    price_stated = False
+    # Set when the model's reading is used. Text rules then stand aside.
+    understood = False
+    asked_foods: list[str] = []
     refine = bool(
         memory.menuFocus
         and not re.search(local_menu.SWEET + r"|\bdesserts?\b", question)
@@ -784,6 +971,462 @@ def run_text_turn(
             )
         }
 
+    def everything() -> MenuIndex:
+        """The whole available menu. Limits must not hide what a word means."""
+        nonlocal whole_menu
+        if whole_menu is None:
+            party = [DinerGroup(id="party", size=1)]
+            whole_menu = MenuIndex(tools.candidates(Intent(groups=party), timeout()))
+            record.menu = whole_menu
+        return whole_menu
+
+    def find_dishes(intent: Intent, limit: float) -> Candidates:
+        batch = tools.candidates(intent, limit)
+        if intent.excludedIngredients:
+            # NestJS enforces this. Repeat it in case an older version ignores it.
+            menu = everything()
+            banned = {
+                i for t in intent.excludedIngredients for i in menu.may_contain(t)
+            }
+            for group in batch.groups:
+                group.dishes = [d for d in group.dishes if d.id not in banned]
+        return batch
+
+    def menu_term_ruled_out(term: str) -> bool:
+        return bool(ruled_out) and any(
+            covered(food, ruled_out) for food in everything().foods(term)
+        )
+
+    def ruled_out_names() -> str:
+        menu = everything()
+        names = [menu.local_name(term, style) for term in ruled_out]
+        both = {"en": " or ", "hi": " या ", "mr": " किंवा ", "hi-Latn": " ya "}
+        last = both.get(style, " kinva ")
+        return last.join([", ".join(names[:-1]), names[-1]] if names[1:] else names)
+
+    def unclear_exclusion(mention: str | None = None) -> TextReply:
+        # `mention` comes from the published menu, never from guest text.
+        reply = copy["exclude"]
+        if style == "en" and mention:
+            reply = f"I want to get this right. To leave out {mention}, ask for “dishes that don’t contain {mention}”."
+        return TextReply(outcome="clarification", reply=reply, memory=memory)
+
+    def reword(rest: str, generic: bool) -> None:
+        """Continue with what is left of the question."""
+        nonlocal question, preference_question, texture
+        question = "what do you have" if generic else normalize(rest)
+        preference_question = local_menu.active_preferences(question)
+        if style == "en":
+            fields[:] = requested_fields(question)
+            texture = texture_word(question)
+
+    def is_generic(text: str) -> bool:
+        return all(word in negation.GENERIC for word in negation.words(text))
+
+    def settle_prices() -> TextReply | None:
+        nonlocal relative_price, price_stated
+        prices = price_limits.read(question)
+        price_stated = prices.found or prices.lower or prices.higher
+        if prices.lower or prices.higher:
+            menu = everything()
+            shown = [
+                menu.dishes[key].pricePaise
+                for key in memory.lastShownDishIds
+                if key in menu.dishes
+            ]
+            if not shown:
+                return TextReply(
+                    outcome="clarification", reply=copy["price"], memory=memory
+                )
+            relative_price = True
+            if prices.lower:
+                prices.most = max(0, min(shown) - 1)
+            else:
+                prices.least = max(shown) + 1
+        elif not prices.found:
+            return None
+        memory.budgetPaise, memory.minPricePaise = prices.most, prices.least
+        rest = prices.rest
+        generic = is_generic(rest)
+        if not generic and not re.search(
+            r"\b(?:suggest|recommend)\b", rest
+        ):  # "[A dessert] under ₹50" is a request, not the name of a dish.
+            rest = "suggest " + re.sub(r"^(?:only|just)\s+", "", rest)
+        reword(rest, generic)
+        return None
+
+    def settle_similar() -> TextReply | None:
+        nonlocal similar_to
+        if not similar.asks_similar(question):
+            return None
+        menu = everything()
+        named = menu.find(question, TurnMemory(), False).named
+        if not named:
+            named = {key for key in memory.lastShownDishIds[:1] if key in menu.dishes}
+        if len(named) != 1:
+            return TextReply(
+                outcome="clarification", reply=copy["which"], memory=memory
+            )
+        similar_to = menu.dishes[named.pop()]
+        rest = similar.cut_reference(question, similar_to, menu)
+        # The comparison replaces an earlier search.
+        memory.heat = memory.course = memory.texture = None
+        memory.menuFocus = []
+        reword(rest, is_generic(rest))
+        return None
+
+    def matching(intent: Intent) -> list[Candidate]:
+        """Dishes for these limits that also have the food the guest wants."""
+        return [
+            dish
+            for group in find_dishes(intent, timeout()).groups
+            for dish in group.dishes
+            if wanted_ids is None or dish.id in wanted_ids
+        ]
+
+    def explain_limits(intent: Intent, foods: list[str]) -> TextReply | None:
+        found = no_match.limits(intent, style)
+        if intent.excludedIngredients and all(limit.relaxed is None for limit in found):
+            return None  # The exclusion itself is the reason.
+        extra = [
+            no_match.say(no_match.WORDS["with"], style).format(food) for food in foods
+        ]
+        if intent.excludedIngredients:
+            without = no_match.say(no_match.WORDS["without"], style)
+            extra.append(without.format(ruled_out_names()))
+        if not found:
+            return None
+        try:
+            reply, limit = no_match.explain(
+                found,
+                extra,
+                style,
+                lambda relaxed: [dish.pricePaise for dish in matching(relaxed)],
+            )
+            if limit and limit.relaxed:
+                dishes = matching(limit.relaxed)
+                if limit.key == "price_most":
+                    dishes.sort(key=lambda dish: dish.pricePaise)
+                elif limit.key == "price_least":
+                    dishes.sort(key=lambda dish: -dish.pricePaise)
+                memory.relaxedDishIds = [dish.id for dish in dishes[:2]]
+        except (OSError, ValueError):
+            return None
+        return TextReply(outcome="menu_fallback", reply=reply, memory=memory)
+
+    def nothing_with(asked: str, intent: Intent) -> TextReply:
+        menu = everything()
+        foods = [menu.local_name(food, style) for food in menu.foods(asked)]
+        if explained := explain_limits(intent, foods):
+            return explained
+        reply = copy["gap"]
+        if style == "en" and foods:
+            reply = f"I couldn’t find a dish with {' and '.join(foods)} that fits everything you asked for. Would you like to change the budget or another preference?"
+        elif style == "hi" and foods:
+            reply = f"{' और '.join(foods)} में आपकी सारी पसंद से मेल खाता कुछ नहीं मिला। बजट या कोई पसंद बदलें?"
+        elif style == "mr" and foods:
+            reply = f"{' आणि '.join(foods)} असलेला आणि तुमच्या सगळ्या आवडींत बसणारा पदार्थ सापडला नाही. बजेट किंवा आवड बदलूया का?"
+        return TextReply(outcome="menu_fallback", reply=reply, memory=memory)
+
+    def settle_exclusions() -> TextReply | None:
+        """Take exclusions out of the question before anything interprets it."""
+        nonlocal newly_ruled_out
+        negated = negation.is_negated(preference_question)
+        if not negated and not memory.excludedKeys:
+            return None
+        menu = everything()
+        reading = negation.read(preference_question, menu)
+        if reading.taste:
+            return TextReply(
+                outcome="clarification", reply=copy["clarify"], memory=memory
+            )
+        if reading.unclear:
+            return unclear_exclusion(reading.mention)
+        changed = reading.found or reading.reworded
+        record.negation_read = changed
+        rest = reading.rest if changed else preference_question
+        named = menu.find(rest, TurnMemory(), False).named
+        if reading.terms and named:
+            # "Paneer Tikka without onion" changes a recipe. Staff decide that.
+            return TextReply(
+                outcome="staff_handoff",
+                reply=copy["substitution"],
+                memory=memory,
+            )
+        known = {menu_term_key(term): term for term in menu.known_terms()}
+        keys = [key for key in memory.excludedKeys if key not in known]
+        ruled_out[:] = [known[key] for key in memory.excludedKeys if key in known]
+        if not named:
+            # Asking for a food again withdraws the earlier exclusion.
+            wanted = menu.foods(rest)
+            ruled_out[:] = [term for term in ruled_out if term not in wanted]
+        newly_ruled_out = [term for term in reading.terms if term not in ruled_out]
+        ruled_out.extend(newly_ruled_out)
+        keys += [menu_term_key(term) for term in ruled_out]
+        if len(keys) > 12:
+            return unclear_exclusion()
+        memory.excludedKeys = keys
+        memory.rejectedDishIds = history(memory.rejectedDishIds, sorted(reading.dishes))
+        # An earlier search for the same food must not steer this one.
+        memory.menuFocus = [
+            key
+            for key in memory.menuFocus
+            if not any(
+                menu_term_key(term) == key
+                and (food := menu.ingredient(term))
+                and covered(food, ruled_out)
+                for term in menu.terms
+            )
+        ]
+        if changed:
+            generic = reading.only and not re.search(
+                r"\b(?:else|another|other|more|aur)\b|और|आणखी|अजून|दुसर|दूसर", rest
+            )
+            reword(rest, generic)
+        return None
+
+    def resolve_food(name: str) -> str | None:
+        """A food the menu or the shared vocabulary knows, never free text."""
+        menu = everything()
+        words = " ".join(negation.words(name))
+        return menu.ingredient(words) or (words if words in menu.terms else None)
+
+    def resolve_dish(name: str) -> str | None:
+        ids = everything().dish_named(" ".join(negation.words(name)))
+        return next(iter(ids)) if len(ids) == 1 else None
+
+    def use_meaning(meaning: Understanding) -> GraphState:
+        """Merge the model's reading with the rules. The stricter one wins.
+
+        A ValueError drops the reading and keeps the rules' own reply.
+        """
+        nonlocal understood, similar_to, wanted_ids, relative_price
+        doubt: GraphState = {"interpretation": Interpretation(action="clarify")}
+        diet = meaning.diet
+        if diet and not understanding.states_diet(normalize(turn.question), diet):
+            meaning = meaning.model_copy(update={"diet": None})
+        if meaning.health or meaning.diet in {"vegan", "jain"}:
+            memory.kitchenCheck |= meaning.health
+            return {"interpretation": Interpretation(action="handoff")}
+        # The rules keep every limit they could read themselves.
+        try:
+            for settle in (settle_prices, settle_exclusions):
+                settle()
+            menu = everything()
+        except (OSError, ValueError):
+            raise ValueError("The reading does not fit the menu or the question")
+        original = normalize(turn.question)
+        shown = [key for key in memory.lastShownDishIds if key in menu.dishes]
+        similar_id = resolve_dish(meaning.similarTo) if meaning.similarTo else None
+        named = [resolve_dish(name) for name in meaning.dishes]
+        excluded: list[str] = []
+        for name in meaning.excluded:
+            if food := resolve_food(name):
+                excluded.append(food)
+            elif dish := resolve_dish(name):
+                memory.rejectedDishIds = history(memory.rejectedDishIds, [dish])
+            else:
+                return {"reply": unclear_exclusion()}
+        wanted = [resolve_food(name) for name in meaning.wanted]
+        for food in excluded:
+            if not covered(food, ruled_out):
+                ruled_out.append(food)
+                newly_ruled_out.append(food)
+        if len(ruled_out) > 12:
+            return {"reply": unclear_exclusion()}
+        mentioned = original
+        for key in [similar_id, *named]:
+            if key:  # "Paneer" in a dish name is not a separate wish.
+                mentioned = similar.cut_reference(mentioned, menu.dishes[key], menu)
+
+        def ids(foods: list[str]) -> set[str]:
+            return {vocabulary.ingredient_id(food) or food for food in foods}
+
+        avoided = ids(ruled_out)
+        if "mild" in meaning.tastes:
+            avoided |= ids(["chilli"])  # "I can't handle chilli" is about heat.
+        if understanding.contradicts(
+            mentioned,
+            menu,
+            avoided,
+            ids([food for food in wanted if food])
+            if meaning.kind == "find_food"
+            else None,
+        ):
+            return {"reply": unclear_exclusion()}
+        memory.excludedKeys = list(
+            dict.fromkeys(
+                memory.excludedKeys + [menu_term_key(term) for term in ruled_out]
+            )
+        )[:12]
+        understood = True
+        fields.clear()
+        if meaning.kind in {"about_dishes", "compare", "pairing"}:
+            keys = [key for key in named if key] or shown[:2]
+            if None in named or not keys:
+                raise ValueError("The reading does not fit the menu or the question")
+            avoiding = {key for food in ruled_out for key in menu.may_contain(food)}
+            if any(
+                key not in shown
+                and not understanding.mentions(original, menu, key, style)
+                for key in keys
+            ):
+                raise ValueError("The reading does not fit the menu or the question")
+            if avoiding & set(keys):
+                raise ValueError(
+                    "The reading does not fit the menu or the question"
+                )  # The rules handle a guest who names such a dish.
+            if meaning.detail:
+                fields.append(meaning.detail)
+            pair = meaning.kind == "compare" and len(keys) == 2
+            action: Literal["compare", "pairing", "describe"] = (
+                "compare"
+                if pair
+                else "pairing"
+                if meaning.kind == "pairing"
+                else "describe"
+            )
+            wanted_ids = set(keys if pair else keys[:1])
+            return {
+                "interpretation": Interpretation(
+                    action=action,
+                    requestedDish=menu.dishes[keys[0]].name,
+                    secondDish=menu.dishes[keys[1]].name if pair else None,
+                    intent=Intent(groups=[DinerGroup(id="party", size=1)]),
+                )
+            }
+        if meaning.similarTo:
+            if not similar_id or not (
+                similar_id in shown
+                or understanding.mentions(original, menu, similar_id, style)
+            ):
+                raise ValueError("The reading does not fit the menu or the question")
+            similar_to = menu.dishes[similar_id]
+        if None in wanted:
+            return fixed("menu_fallback", "gap")
+        for food in wanted:
+            if food and not covered(food, ruled_out):
+                asked_foods.append(food)
+                having = menu.containing(food) | menu.terms.get(food, set())
+                wanted_ids = having if wanted_ids is None else wanted_ids & having
+        if price_stated:
+            most, least = memory.budgetPaise, memory.minPricePaise
+            if (meaning.maxRupees is not None and most is None) or (
+                meaning.minRupees is not None and least is None
+            ):
+                return doubt  # One reading says "at least", the other "at most".
+        else:
+            for amount in (meaning.maxRupees, meaning.minRupees):
+                if amount is not None and not understanding.states_price(
+                    original, amount
+                ):
+                    raise ValueError(
+                        "The reading does not fit the menu or the question"
+                    )
+            if meaning.maxRupees is not None or meaning.minRupees is not None:
+                memory.budgetPaise = (
+                    meaning.maxRupees * 100 if meaning.maxRupees is not None else None
+                )
+                memory.minPricePaise = (
+                    meaning.minRupees * 100 if meaning.minRupees is not None else None
+                )
+            elif meaning.cheaperThanShown:
+                if not shown:
+                    return fixed("clarification", "price")
+                relative_price = True
+                memory.budgetPaise = max(
+                    0, min(menu.dishes[key].pricePaise for key in shown) - 1
+                )
+        if not (meaning.refines or meaning.more):
+            memory.heat = memory.course = memory.texture = None
+            memory.preferLight = memory.preferFilling = None
+        if read := record.memory:
+            heat = next((t for t in ("spicy", "mild") if t in meaning.tastes), None)
+            if read.heat and heat and read.heat != heat:
+                return doubt
+            memory.heat = read.heat or memory.heat
+            memory.course = read.course or memory.course
+            memory.texture = read.texture or memory.texture
+        intent = understood_intent(meaning)
+        intent.excludeDishIds = list(
+            dict.fromkeys(
+                memory.rejectedDishIds
+                + (memory.shownDishIds if meaning.more else [])
+                + ([similar_to.id] if similar_to else [])
+            )
+        )
+        return {
+            "interpretation": Interpretation(
+                action="more" if meaning.more else "recommend", intent=intent
+            )
+        }
+
+    def understood_intent(meaning: Understanding) -> Intent:
+        if "spicy" in meaning.tastes or "mild" in meaning.tastes:
+            memory.heat = "spicy" if "spicy" in meaning.tastes else "mild"
+        if meaning.course in {"main", "snack"} and not memory.course:
+            memory.course = "main" if meaning.course == "main" else "snack"
+        memory.texture = memory.texture or meaning.texture
+        ranges: dict[str, tuple[TasteField, int, int]] = {
+            "sweet": ("sweetness", 7, 10),
+            "not sweet": ("sweetness", 1, 3),
+            "tangy": ("sourness", 5, 10),
+            "salty": ("saltiness", 5, 10),
+        }
+        tastes = [ranges[taste] for taste in meaning.tastes if taste in ranges]
+        if meaning.course == "dessert" and ranges["sweet"] not in tastes:
+            tastes.append(ranges["sweet"])
+        if memory.heat:
+            spicy = memory.heat == "spicy"
+            tastes.append(("heat", 6, 10) if spicy else ("heat", 1, 4))
+        facts = [
+            # Only a tag this menu uses can be a requirement.
+            FactRule(
+                field="preference",
+                mode="required"
+                if any(mood in demo_tags(d) for d in everything().dishes.values())
+                else "preferred",
+                value=mood,
+            )
+            for mood in meaning.moods
+            if mood not in {"light", "filling"}
+        ]
+        if memory.texture:
+            facts.append(
+                FactRule(field="texture", mode="required", value=memory.texture)
+            )
+        if memory.course:
+            facts.append(
+                FactRule(
+                    field="occasion", mode="required", value=f"{memory.course} course"
+                )
+            )
+        size = meaning.people or memory.partySize or 1
+        return Intent(
+            groups=[DinerGroup(id="party", size=size)],
+            diet=memory.diet or meaning.diet,
+            budgetPaise=memory.budgetPaise,
+            minPricePaise=memory.minPricePaise,
+            preferLight="light" in meaning.moods or bool(memory.preferLight),
+            preferFilling="filling" in meaning.moods or bool(memory.preferFilling),
+            tastes=[
+                TasteRule(field=name, mode="required", min=low, max=high)
+                for name, low, high in tastes
+            ],
+            facts=facts,
+            excludedIngredients=list(ruled_out) or None,
+        )
+
+    def restricts(intent: Intent) -> bool:
+        return bool(
+            intent.budgetPaise is not None
+            or intent.minPricePaise is not None
+            or intent.diet
+            or intent.facts
+            or intent.tastes
+            or intent.excludedIngredients
+        )
+
     def gate(_state: GraphState) -> GraphState:
         # Keep safety details out of provider requests and long-lived records.
         if memory.kitchenCheck and not re.search(
@@ -791,17 +1434,20 @@ def run_text_turn(
             question,
         ):
             return {"handoff": True}
+        if safety.is_medical(normalize(turn.question)):
+            memory.kitchenCheck = True  # Later suggestions need the kitchen too.
+            return {"handoff": True}
         return {
             "handoff": SAFETY.search(normalize(turn.question)) is not None
             or bool(
                 re.search(
-                    "अॅलर्जी|ॲलर्जी|अलर्जी|ऍलर्जी|मूंगफली|एलर्जी|मधुमेह|शेंगदाण|शिवाय|विरहित",
+                    "अॅलर्जी|ॲलर्जी|अलर्जी|ऍलर्जी|मूंगफली|एलर्जी|मधुमेह|शेंगदाण",
                     question,
                 )
             )
             or bool(
                 re.search(
-                    r"\b(?:vegan|jain|anaphylaxis|diabetic|dairy.free|nut.free|lactose|pregnant|celiac|nuts?|peanuts?|cashews?|pistachios?|almonds?|sesame|without|avoid|omit|no (?:onion|garlic|milk|dairy|wheat|egg|butter|ghee))\b",
+                    r"\b(?:vegan|jain|anaphylaxis|diabetic|dairy.free|nut.free|lactose|pregnant|celiac|nuts?|peanuts?|cashews?|pistachios?|almonds?|sesame)\b",
                     question,
                 )
             )
@@ -820,15 +1466,71 @@ def run_text_turn(
 
     def interpret(_state: GraphState) -> GraphState:
         nonlocal cached, provider_ok, plan, menu_index, refine
+        if meaning:
+            return use_meaning(meaning)
+        try:
+            if accepted:
+                dishes = [
+                    dish
+                    for key in accepted
+                    if (dish := everything().dishes.get(key)) is not None
+                ]
+                if any(d.pricePaise > (memory.budgetPaise or 0) for d in dishes):
+                    memory.budgetPaise = None
+                if any(d.pricePaise < (memory.minPricePaise or 0) for d in dishes):
+                    memory.minPricePaise = None
+                memory.heat = memory.course = memory.texture = None
+                memory.menuFocus = []
+                reword("", True)
+            for settle in (settle_prices, settle_similar, settle_exclusions):
+                if reply := settle():
+                    return {"reply": reply}
+        except (OSError, ValueError):
+            return {"interpretation": Interpretation(action="clarify")}
         local = local_interpret(
             preference_question,
             memory.model_copy(update={"texture": None})
             if style in ("mr", "hi")
             else memory,
         )
+        if style in ("mr", "hi") and len(memory.lastShownDishIds) == 1:
+            details = local_menu.detail_follow_up(question)
+            if details:
+                fields[:] = details
+                local = Interpretation(
+                    action="describe",
+                    requestedDish="it",
+                    intent=Intent(groups=[DinerGroup(id="party", size=1)]),
+                )
+            elif re.fullmatch(
+                r"(?:त्याच्यासोबत|याच्यासोबत|उसके साथ|इसके साथ)\s+(?:काय|क्या)\s*(?:घेऊ|लें|लेना चाहिए)?",
+                question,
+            ):
+                local = Interpretation(
+                    action="pairing",
+                    requestedDish="it",
+                    intent=Intent(groups=[DinerGroup(id="party", size=1)]),
+                )
+        if (
+            newly_ruled_out or turn.memory.rejectedDishIds != memory.rejectedDishIds
+        ) and local.action == "compare":
+            local.action = "recommend"
+            local.requestedDish = local.secondDish = None
         intent = local.intent
         if not intent or local.action == "clarify":
             return {"interpretation": local}
+        intent.minPricePaise = memory.minPricePaise
+        if similar_to or accepted:
+            local.action = "recommend"
+            local.requestedDish = local.secondDish = None
+        if relative_price or similar_to or accepted:
+            local.askParty = False
+        if (
+            ruled_out
+            and local.action in {"recommend", "more", "popular", "pairing"}
+            and not everything().find(question, TurnMemory(), False).named
+        ):
+            intent.excludedIngredients = list(ruled_out)
         if local.action == "more" and not re.search(
             local_menu.SWEET + r"|\bdesserts?\b", question
         ):
@@ -844,11 +1546,12 @@ def run_text_turn(
             dict.fromkeys(
                 memory.rejectedDishIds
                 + (memory.shownDishIds if local.action == "more" else [])
+                + ([similar_to.id] if similar_to else [])
             )
         )
         if primary:
             try:
-                batch = tools.candidates(intent, timeout())
+                batch = find_dishes(intent, timeout())
                 cached = (intent, batch)
                 if batch.status == "staff_handoff":
                     return {"interpretation": Interpretation(action="handoff")}
@@ -954,16 +1657,54 @@ def run_text_turn(
                 provider_ok = False
         return {"interpretation": local}
 
+    def understood_candidates(parsed: Interpretation, intent: Intent) -> GraphState:
+        asked = None
+        if parsed.requestedDish and len(wanted_ids or ()) == 1:
+            asked = next(iter(wanted_ids or ()))
+        if parsed.action == "pairing":
+            intent = intent.model_copy(update={"pairWithDishId": asked})
+        batch = find_dishes(intent, timeout())
+        for group in batch.groups:
+            group.dishes = [
+                dish
+                for dish in group.dishes
+                if dish.id not in intent.excludeDishIds
+                and (
+                    dish.approvedPairing
+                    if parsed.action == "pairing"
+                    else wanted_ids is None or dish.id in wanted_ids
+                )
+            ]
+            if similar_to:
+                nearest(group, similar_to)
+        return {
+            "candidates": batch,
+            "interpretation": parsed.model_copy(update={"intent": intent}),
+            "askedDishId": asked,
+        }
+
+    def nearest(group: CandidatesGroup, dish: Dish) -> None:
+        gaps = {d.id: similar.distance(dish, d) for d in group.dishes}
+        group.dishes = sorted(
+            (d for d in group.dishes if gaps[d.id] <= similar.FAR),
+            key=lambda d: gaps[d.id],
+        )
+
     def candidate_node(state: GraphState) -> GraphState:
-        nonlocal search_keys
+        nonlocal search_keys, wanted_ids
         interpreted = state["interpretation"]
         intent = interpreted.intent
         assert intent
+        if understood:
+            try:
+                return understood_candidates(interpreted, intent)
+            except (OSError, ValueError):
+                return {}
         try:
             batch = (
                 cached[1]
                 if cached and cached[0] == intent
-                else tools.candidates(intent, timeout())
+                else find_dishes(intent, timeout())
             )
             demo_menu = any(
                 isinstance(facts := d.profile.get("recommendation"), dict)
@@ -979,13 +1720,167 @@ def run_text_turn(
                 if menu_index and cached and cached[1] is batch
                 else MenuIndex(batch)
             )
+            # Taste and texture filtering can hide the menu evidence for an ingredient.
+            # Resolve names against the wider menu, then intersect with eligible IDs.
+            required_texture = next(
+                (
+                    r
+                    for r in intent.facts
+                    if r.field == "texture" and r.mode == "required"
+                ),
+                None,
+            )
+            required_tastes = [r for r in intent.tastes if r.mode == "required"]
+            broaden_preferences = (
+                bool(required_texture or required_tastes) and len(intent.groups) == 1
+            )
+            if broaden_preferences:
+                relaxed = intent.model_copy(
+                    update={
+                        "facts": [r for r in intent.facts if r != required_texture],
+                        "tastes": [
+                            r for r in intent.tastes if r not in required_tastes
+                        ],
+                    }
+                )
+                broader = find_dishes(relaxed, timeout())
+                if broader.status == "staff_handoff":
+                    return {"candidates": broader}
+                if broader.menuVersion != batch.menuVersion:
+                    return {}
+                catalog = MenuIndex(broader)
+            wanted_term = plan.menuTerm if plan and not plan.subject else None
+            if wanted_term and menu_term_ruled_out(wanted_term):
+                wanted_term = None  # A model cannot bring back a ruled-out food.
             match = catalog.find(
                 preference_question,
                 memory,
                 refine,
-                plan.menuTerm if plan and not plan.subject else None,
+                wanted_term,
             )
             starter = re.search(SNACK_COURSE, question)
+            if broaden_preferences and match.terms and not match.declined:
+                matching = match.named or match.ids
+                if matching and not any(
+                    d.id in matching for g in batch.groups for d in g.dishes
+                ):
+                    alternatives = [
+                        s
+                        for s in options(relaxed, broader, False)
+                        if s.dishId in matching
+                    ]
+                    sweet = any(
+                        rule.field == "sweetness" and rule.min >= 7
+                        for rule in required_tastes
+                    )
+                    if sweet:
+                        # Prefer the sweetest verified ingredient match, rather
+                        # than the first unrelated ranking result.
+                        def sweetness(selection: Selection) -> int:
+                            value = catalog.dishes[selection.dishId].profile.get(
+                                "sweetness"
+                            )
+                            return value if isinstance(value, int) else -1
+
+                        alternatives.sort(key=sweetness, reverse=True)
+                    if alternatives:
+                        checked = tools.check(
+                            relaxed, broader, alternatives[:1], timeout()
+                        )
+                        if checked.status == "verified" and len(checked.lines) == 1:
+                            line = checked.lines[0]
+                            alternative_texture = (
+                                line.dish.profile.get("texture")
+                                if required_texture
+                                else None
+                            )
+                            detail = (
+                                f" The menu describes it as {alternative_texture}."
+                                if alternative_texture
+                                else ""
+                            )
+                            name = line.dish.name
+                            price = rupees(line.dish.pricePaise)
+                            if sweet:
+                                paneer = any(
+                                    menu_term_key(term) in match.terms
+                                    for term in ("paneer", "पनीर")
+                                )
+                                name = local_menu.dish_name(line.dish, style)
+                                heat = line.dish.profile.get("heat")
+                                score = line.dish.profile.get("sweetness")
+                                if style == "mr":
+                                    subject = (
+                                        "पनीरमध्ये"
+                                        if paneer
+                                        else "तुम्ही विचारलेल्या प्रकारात"
+                                    )
+                                    reply = f"{subject} सध्या गोड पदार्थ नाही. पण {name} {price} ला मिळेल."
+                                    if isinstance(heat, int):
+                                        label = (
+                                            "सौम्य तिखट"
+                                            if heat <= 4
+                                            else "मध्यम तिखट"
+                                            if heat <= 6
+                                            else "चांगलं तिखट"
+                                        )
+                                        reply += f" हा पदार्थ {label} आहे."
+                                    if isinstance(score, int):
+                                        reply += f" गोडपणा दहापैकी {score} आहे."
+                                    reply += " चालेल का?"
+                                elif style == "hi":
+                                    subject = "पनीर में" if paneer else "आपके बताए प्रकार में"
+                                    reply = f"{subject} अभी कोई मीठा व्यंजन नहीं है। लेकिन {name} {price} में मिल जाएगा।"
+                                    if isinstance(heat, int):
+                                        label = (
+                                            "हल्का तीखा"
+                                            if heat <= 4
+                                            else "मध्यम तीखा"
+                                            if heat <= 6
+                                            else "काफ़ी तीखा"
+                                        )
+                                        reply += f" यह {label} है।"
+                                    if isinstance(score, int):
+                                        reply += f" मिठास दस में से {score} है।"
+                                    reply += " क्या यह चलेगा?"
+                                else:
+                                    subject = "paneer" if paneer else "that ingredient"
+                                    reply = f"There’s no sweet dish with {subject} on the menu right now. {name} is available for {price}."
+                                    if isinstance(heat, int):
+                                        label = (
+                                            "mild"
+                                            if heat <= 4
+                                            else "moderately spicy"
+                                            if heat <= 6
+                                            else "spicy"
+                                        )
+                                        reply += f" It’s {label}."
+                                    if isinstance(score, int):
+                                        reply += f" Its sweetness is {score} out of 10."
+                                    reply += " Would that work?"
+                            else:
+                                reply = (
+                                    (
+                                        f"I couldn’t find a {required_texture.value} match for that ingredient. "
+                                        if required_texture
+                                        else "I couldn’t find a dish with that ingredient and the requested taste. "
+                                    )
+                                    + f"The closest option is {name} for {price}."
+                                    + detail
+                                    + " Would you like to try it?"
+                                )
+                                if style != "en":
+                                    return fixed("menu_fallback", "gap")
+                            memory.menuFocus = match.terms
+                            memory.lastShownDishIds = [line.dish.id]
+                            return {
+                                "reply": TextReply(
+                                    outcome="clarification",
+                                    memory=memory,
+                                    reply=reply,
+                                )
+                            }
+                    return fixed("menu_fallback", "gap")
             main = re.search(MAIN_COURSE, question)
             references = context_reply.resolve(
                 question,
@@ -1014,6 +1909,17 @@ def run_text_turn(
                 return {"candidates": batch, "interpretation": interpreted}
             if match.declined or len(match.terms) > 8:
                 return {"ambiguous": True}
+            if (
+                interpreted.action in {"recommend", "describe"}
+                and not match.named
+                and restricts(intent)
+            ):
+                # The menu has this food, but not within the guest's limits.
+                known = everything().find(preference_question, memory, False)
+                eligible = {d.id for g in batch.groups for d in g.dishes}
+                if known.terms and not known.named and not known.ids & eligible:
+                    wanted_ids = known.ids
+                    return {"reply": nothing_with(preference_question, intent)}
             # A concrete request with no search evidence must not become a
             # generic recommendation when a model returns plausible-looking IDs.
             if (
@@ -1050,13 +1956,20 @@ def run_text_turn(
                 and interpreted.action in {"describe", "recommend", "popular", "more"}
             ):
                 search_keys = match.terms
+                wanted_ids = match.ids
                 local_menu.refine_search(preference_question, interpreted)
                 if style == "en" and demo_menu:
                     enrich_request(interpreted, question, memory, fields)
             elif (
                 match.named
                 and len(match.named) == 1
-                and interpreted.action not in {"pairing", "compare"}
+                and (
+                    interpreted.action not in {"pairing", "compare"}
+                    or (
+                        interpreted.action == "compare"
+                        and bool(set(fields) & {"gravy", "temperature"})
+                    )
+                )
             ):
                 interpreted.requestedDish = catalog.dishes[next(iter(match.named))].name
                 interpreted.action = (
@@ -1212,11 +2125,13 @@ def run_text_turn(
                 "popular",
             }:
                 carry_menu_preferences(question, intent, memory)
+                if not match.named:
+                    intent.excludedIngredients = ruled_out or None
                 intent.facts = list(
                     {rule.model_dump_json(): rule for rule in intent.facts}.values()
                 )
                 if intent != prior_intent:
-                    batch = tools.candidates(intent, timeout())
+                    batch = find_dishes(intent, timeout())
             estimate = False
             if (
                 interpreted.allowPortionEstimate
@@ -1226,7 +2141,7 @@ def run_text_turn(
                 and not any(d.coversGroup for g in batch.groups for d in g.dishes)
             ):
                 intent = intent.model_copy(update={"requireFullPortions": False})
-                batch = tools.candidates(intent, timeout())
+                batch = find_dishes(intent, timeout())
                 estimate = True
             if batch.status == "staff_handoff" or not any(
                 group.dishes for group in batch.groups
@@ -1330,19 +2245,37 @@ def run_text_turn(
                     intent = intent.model_copy(
                         update={"pairWithDishId": next(iter(ids))}
                     )
-                    batch = tools.candidates(intent, timeout())
+                    batch = find_dishes(intent, timeout())
                     for group in batch.groups:
                         group.dishes = [d for d in group.dishes if d.approvedPairing]
                 else:
                     for group in batch.groups:
                         group.dishes = [d for d in group.dishes if d.id in ids]
+            if wants_spicier(question):
+                previous_heat = [
+                    heat
+                    for dish_id, dish in catalog.dishes.items()
+                    if dish_id in memory.lastShownDishIds
+                    and isinstance(heat := dish.profile.get("heat"), int)
+                ]
+                minimum_heat = max(previous_heat, default=5)
+                for group in batch.groups:
+                    group.dishes = [
+                        dish
+                        for dish in group.dishes
+                        if isinstance(heat := dish.profile.get("heat"), int)
+                        and heat > minimum_heat
+                    ]
             for group in batch.groups:
                 group.dishes = [
                     d
                     for d in group.dishes
                     if d.id not in intent.excludeDishIds
                     and (not search_keys or d.id in match.ids)
+                    and (not accepted or d.id in accepted)
                 ]
+                if similar_to:
+                    nearest(group, similar_to)
             return {
                 "candidates": batch,
                 "interpretation": interpreted.model_copy(update={"intent": intent}),
@@ -1444,6 +2377,9 @@ def run_text_turn(
         choices = state.get("selections", [])
         if not intent or not valid_choices(choices, batch):
             return {}
+        if ruled_out and state["interpretation"].action in {"recommend", "more"}:
+            # Every offer is verified against all active exclusions.
+            intent = intent.model_copy(update={"excludedIngredients": list(ruled_out)})
         combo = len(intent.groups) > 1
         results = []
         for lines in [choices] if combo else [[choice] for choice in choices]:
@@ -1513,6 +2449,8 @@ def run_text_turn(
             memory.preferFilling = parsed.intent.preferFilling
             memory.awaiting = "party_size"
             return fixed("clarification", "party")
+        if negation.is_negated(question):
+            return {"reply": unclear_exclusion()}
         if RECOMMENDATION_REQUEST.search(normalize(turn.question)) and style == "mr":
             return fixed("clarification", "recommendation_preference")
         return fixed("clarification", "clarify")
@@ -1618,7 +2556,7 @@ def run_text_turn(
                 cards.append(
                     MenuCard(
                         dishId=line.dishId,
-                        name=line.dish.name,
+                        name=local_menu.dish_name(line.dish, style),
                         quantity=line.quantity,
                         unitPricePaise=line.dish.pricePaise,
                         subtotalPaise=line.subtotalPaise,
@@ -1626,7 +2564,7 @@ def run_text_turn(
                         approvedDetail=fact,
                     )
                 )
-                name = line.dish.name
+                name = cards[-1].name
                 if line.quantity > 1:
                     name = f"{line.quantity} × {name}"
                 if labelled_light and not personal:
@@ -1699,6 +2637,7 @@ def run_text_turn(
         memory.shownDishIds = history(memory.shownDishIds, ids)
         memory.diet = intent.diet
         memory.budgetPaise = intent.budgetPaise
+        memory.minPricePaise = intent.minPricePaise
         memory.partySize = (
             None if parsed.askParty else sum(g.size for g in intent.groups)
         )
@@ -1863,15 +2802,25 @@ def run_text_turn(
                 style,
             )
         if parsed.askParty:
-            summary = (
-                copy["party"] + " " + copy["interim"].format(items=join.join(items))
+            prices = join.join(
+                f"{card.name} ({rupees(card.unitPricePaise)})" for card in cards
             )
+            summary = copy["party"] + " " + copy["interim"].format(items=prices)
         if combo:
             total = results[0].subtotalPaise
             assert total is not None
             summary += " " + copy["total"].format(price=rupees(total))
         if state.get("portionEstimate"):
             summary += " " + copy["estimate"]
+        if similar_to:
+            summary += " " + copy["similar"].format(
+                name=local_menu.dish_name(similar_to, style)
+            )
+        if newly_ruled_out and parsed.action in {"recommend", "more", "popular"}:
+            # "Not listed" is all the menu can show. It is not a guarantee.
+            offered = [line.dish for result in results for line in result.lines]
+            wording = "confirmed" if all(map(complete_list, offered)) else "unlisted"
+            summary += " " + copy[wording].format(items=ruled_out_names())
         return {
             "reply": TextReply(
                 outcome="recommendation", reply=summary, cards=cards, memory=memory
@@ -1880,6 +2829,41 @@ def run_text_turn(
 
     def gap(state: GraphState) -> GraphState:
         parsed = state["interpretation"]
+        if (
+            parsed.intent
+            and parsed.action in {"recommend", "popular", "describe"}
+            and not similar_to
+            and not parsed.requestedDish
+            and state.get("candidates")
+            and not any(group.dishes for group in state["candidates"].groups)
+            and not (
+                memory.course == "main"
+                and memory.heat == "spicy"
+                and memory.texture == "crispy"
+            )
+        ):
+            if search_keys:
+                asked_foods.extend(everything().foods(preference_question))
+            foods = [everything().local_name(food, style) for food in asked_foods]
+            if explained := explain_limits(parsed.intent, foods):
+                memory.menuFocus = search_keys
+                return {"reply": explained}
+        if (
+            ruled_out
+            and parsed.intent
+            and parsed.intent.excludedIngredients
+            and state.get("candidates")
+            and not any(group.dishes for group in state["candidates"].groups)
+        ):
+            return {
+                "reply": TextReply(
+                    outcome="menu_fallback",
+                    reply=copy["none_without"].format(
+                        items=ruled_out_names(), first=ruled_out[0]
+                    ),
+                    memory=memory,
+                )
+            }
         if parsed.askParty:
             return clarify(state)
         if (
@@ -1972,7 +2956,9 @@ def run_text_turn(
 
     def after_intent(
         state: GraphState,
-    ) -> Literal["handoff", "clarify", "fetch_candidates"]:
+    ) -> Literal["handoff", "clarify", "fetch_candidates", "__end__"]:
+        if state.get("reply"):
+            return "__end__"
         interpreted = state["interpretation"]
         if (
             (
@@ -1989,7 +2975,9 @@ def run_text_turn(
 
     def after_candidates(
         state: GraphState,
-    ) -> Literal["handoff", "compose", "explain_gap"]:
+    ) -> Literal["handoff", "compose", "explain_gap", "__end__"]:
+        if state.get("reply"):
+            return "__end__"
         batch = state.get("candidates")
         if batch and batch.status == "staff_handoff":
             return "handoff"
@@ -2049,6 +3037,11 @@ def run_text_turn(
     with tracing_context(enabled=False):
         result = builder.compile().invoke({"handoff": False})
     reply: TextReply = result["reply"]
+    record.ruled_out = list(ruled_out)
+    record.outcome = reply.outcome
+    record.memory = memory
+    parsed = result.get("interpretation")
+    record.social = bool(parsed and parsed.action in {"hello", "thanks"})
     return reply.model_copy(
         update={
             "stageMs": elapsed,
@@ -2057,6 +3050,12 @@ def run_text_turn(
             else None,
         }
     )
+
+
+def understanding_adapter(meter: TokenMeter) -> StructuredAdapter | None:
+    if os.environ.get("TEXT_UNDERSTANDING_MODE") == "gemini":
+        return gemini_adapter(meter)
+    return None
 
 
 def configured_adapters(

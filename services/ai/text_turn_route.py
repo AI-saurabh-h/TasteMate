@@ -5,7 +5,12 @@ from typing import Annotated
 from fastapi import APIRouter, Header, HTTPException, Response
 
 from feature_flags import is_feature_enabled
-from text_turn import configured_adapters, menu_tools, run_text_turn
+from text_turn import (
+    configured_adapters,
+    menu_tools,
+    run_text_turn,
+    understanding_adapter,
+)
 from text_turn_models import TextReply, TurnRequest
 from token_meter import AiAllowanceExceeded, TokenMeter
 
@@ -30,12 +35,15 @@ def text_turn(
     ):
         raise HTTPException(status_code=404, detail="Text conversation is unavailable.")
     response.headers["Cache-Control"] = "no-store"
-    primary, secondary = configured_adapters(
-        TokenMeter(turn.qrCode, turn.turnId, session, workload)
-    )
+    meter = TokenMeter(turn.qrCode, turn.turnId, session, workload)
+    primary, secondary = configured_adapters(meter)
     try:
         return run_text_turn(
-            turn, menu_tools(turn, workload, session), primary, secondary
+            turn,
+            menu_tools(turn, workload, session),
+            primary,
+            secondary,
+            understand=understanding_adapter(meter),
         )
     except AiAllowanceExceeded:
         raise HTTPException(

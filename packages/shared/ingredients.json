@@ -1,0 +1,780 @@
+{
+  "status": "draft",
+  "reviewedBy": [],
+  "ingredients": {
+    "dairy": {
+      "en": ["dairy", "dairy product", "milk product"],
+      "hi": ["डेयरी", "दूध से बनी चीज़ें"],
+      "mr": ["दुग्धजन्य पदार्थ", "डेअरी"],
+      "hi-Latn": ["dairy"],
+      "mr-Latn": ["dairy"]
+    },
+    "milk": {
+      "in": ["dairy"],
+      "en": [
+        "milk",
+        "milk solid",
+        "milk powder",
+        "condensed milk",
+        "evaporated milk"
+      ],
+      "hi": ["दूध"],
+      "mr": ["दूध", "दुधा", "दुध"],
+      "hi-Latn": ["doodh", "dudh"],
+      "mr-Latn": ["dudh", "doodh"]
+    },
+    "paneer": {
+      "in": ["milk"],
+      "en": ["paneer", "cottage cheese", "indian cottage cheese", "panir"],
+      "hi": ["पनीर"],
+      "mr": ["पनीर"],
+      "hi-Latn": ["paneer", "panir"],
+      "mr-Latn": ["paneer", "panir"]
+    },
+    "chhena": {
+      "in": ["milk"],
+      "en": ["milk curds", "milk curd", "chhena", "chenna"],
+      "hi": ["छेना"],
+      "mr": ["छेना"],
+      "hi-Latn": ["chhena"],
+      "mr-Latn": ["chhena"]
+    },
+    "yogurt": {
+      "in": ["milk"],
+      "en": ["yogurt", "yoghurt", "curd", "hung curd", "raita", "lassi"],
+      "hi": ["दही", "रायता", "लस्सी"],
+      "mr": ["दही", "दह्या", "लस्सी"],
+      "hi-Latn": ["dahi", "raita"],
+      "mr-Latn": ["dahi", "raita"]
+    },
+    "buttermilk": {
+      "in": ["milk"],
+      "en": ["buttermilk", "butter milk"],
+      "hi": ["छाछ", "मट्ठा"],
+      "mr": ["ताक"],
+      "hi-Latn": ["chaas", "chhaas", "chach"],
+      "mr-Latn": ["taak"]
+    },
+    "butter": {
+      "in": ["milk"],
+      "en": ["butter"],
+      "hi": ["मक्खन", "बटर"],
+      "mr": ["लोणी", "बटर", "लोण्या"],
+      "hi-Latn": ["makhan", "makkhan"],
+      "mr-Latn": ["loni"]
+    },
+    "ghee": {
+      "in": ["milk"],
+      "en": ["ghee", "clarified butter"],
+      "hi": ["घी"],
+      "mr": ["तूप", "तुपा"],
+      "hi-Latn": ["ghee"],
+      "mr-Latn": ["toop", "tup"]
+    },
+    "cream": {
+      "in": ["milk"],
+      "en": ["cream", "fresh cream", "whipped cream", "malai"],
+      "hi": ["मलाई", "क्रीम"],
+      "mr": ["मलई", "साय", "क्रीम"],
+      "hi-Latn": ["malai"],
+      "mr-Latn": ["malai"]
+    },
+    "cheese": {
+      "in": ["milk"],
+      "en": ["cheese", "mozzarella", "cheddar", "parmesan"],
+      "hi": ["चीज़"],
+      "mr": ["चीज"],
+      "hi-Latn": ["cheese"],
+      "mr-Latn": ["cheese"]
+    },
+    "khoya": {
+      "in": ["milk"],
+      "en": ["khoya", "mawa", "khoa"],
+      "hi": ["खोया", "मावा"],
+      "mr": ["खवा", "मावा"],
+      "hi-Latn": ["khoya", "mawa"],
+      "mr-Latn": ["khava", "mawa"]
+    },
+    "ice-cream": {
+      "in": ["milk"],
+      "en": ["ice cream", "icecream", "kulfi"],
+      "hi": ["आइसक्रीम", "कुल्फी"],
+      "mr": ["आईस्क्रीम", "कुल्फी"],
+      "hi-Latn": ["ice cream", "kulfi"],
+      "mr-Latn": ["ice cream", "kulfi"]
+    },
+    "wheat": {
+      "en": [
+        "wheat",
+        "wheat flour",
+        "whole wheat flour",
+        "refined flour",
+        "all purpose flour",
+        "maida",
+        "atta"
+      ],
+      "hi": ["गेहूं", "गेहूँ का आटा", "मैदा", "आटा"],
+      "mr": ["गहू", "गव्हा", "मैदा", "मैद्या", "कणीक"],
+      "hi-Latn": ["gehu", "gehun", "maida", "atta"],
+      "mr-Latn": ["gahu", "maida", "kanik"]
+    },
+    "semolina": {
+      "in": ["wheat"],
+      "en": ["semolina", "sooji", "suji", "rava"],
+      "hi": ["सूजी", "रवा"],
+      "mr": ["रवा", "रव्या"],
+      "hi-Latn": ["sooji", "suji", "rava"],
+      "mr-Latn": ["rava"]
+    },
+    "bread": {
+      "in": ["wheat"],
+      "en": ["bread", "bun", "pav", "pao"],
+      "hi": ["ब्रेड", "पाव"],
+      "mr": ["पाव", "ब्रेड"],
+      "hi-Latn": ["bread", "pav"],
+      "mr-Latn": ["pav", "bread"]
+    },
+    "flatbread": {
+      "in": ["wheat"],
+      "en": ["flatbread", "naan", "roti", "chapati", "paratha", "kulcha"],
+      "hi": ["रोटी", "नान", "पराठा", "कुलचा"],
+      "mr": ["पोळी", "नान", "रोटी", "चपाती", "पराठा"],
+      "hi-Latn": ["roti", "naan", "paratha"],
+      "mr-Latn": ["poli", "naan", "roti", "chapati"]
+    },
+    "noodle": {
+      "in": ["wheat"],
+      "en": ["noodles", "noodle", "pasta", "macaroni", "vermicelli"],
+      "hi": ["नूडल्स", "पास्ता", "सेवई"],
+      "mr": ["नूडल्स", "पास्ता", "शेवया"],
+      "hi-Latn": ["noodles", "sevai"],
+      "mr-Latn": ["noodles", "shevaya"]
+    },
+    "rice": {
+      "en": ["rice", "rice flour", "rice noodles", "poha"],
+      "hi": ["चावल", "पोहा"],
+      "mr": ["तांदूळ", "तांदळा", "भात", "पोहे"],
+      "hi-Latn": ["chawal", "chaval"],
+      "mr-Latn": ["tandul", "tandool", "bhaat"]
+    },
+    "corn": {
+      "en": [
+        "corn",
+        "sweet corn",
+        "maize",
+        "corn flour",
+        "cornflour",
+        "cornstarch",
+        "baby corn"
+      ],
+      "hi": ["मक्का", "भुट्टा", "कॉर्न"],
+      "mr": ["मका", "मक्या", "कॉर्न"],
+      "hi-Latn": ["makka", "bhutta"],
+      "mr-Latn": ["maka"]
+    },
+    "millet": {
+      "en": ["millet", "bajra", "jowar", "ragi"],
+      "hi": ["बाजरा", "ज्वार", "रागी"],
+      "mr": ["बाजरी", "ज्वारी", "नाचणी"],
+      "hi-Latn": ["bajra", "jowar", "ragi"],
+      "mr-Latn": ["bajri", "jwari", "nachni"]
+    },
+    "sago": {
+      "en": ["sago", "tapioca", "sabudana"],
+      "hi": ["साबूदाना"],
+      "mr": ["साबुदाणा"],
+      "hi-Latn": ["sabudana"],
+      "mr-Latn": ["sabudana"]
+    },
+    "potato": {
+      "en": ["potato", "potatoes"],
+      "hi": ["आलू"],
+      "mr": ["बटाटा", "बटाट्या", "बटाटे"],
+      "hi-Latn": ["aloo", "alu", "aaloo"],
+      "mr-Latn": ["batata", "batate"]
+    },
+    "sweet-potato": {
+      "en": ["sweet potato"],
+      "hi": ["शकरकंद"],
+      "mr": ["रताळे", "रताळ्या"],
+      "hi-Latn": ["shakarkand"],
+      "mr-Latn": ["ratale"]
+    },
+    "onion": {
+      "en": ["onion", "spring onion", "shallot"],
+      "hi": ["प्याज़"],
+      "mr": ["कांदा", "कांद्या", "कांदे"],
+      "hi-Latn": ["pyaz", "pyaaz", "piyaz", "pyaj"],
+      "mr-Latn": ["kanda", "kande"]
+    },
+    "garlic": {
+      "en": ["garlic"],
+      "hi": ["लहसुन"],
+      "mr": ["लसूण", "लसणा"],
+      "hi-Latn": ["lehsun", "lahsun", "lasun"],
+      "mr-Latn": ["lasun", "lasoon"]
+    },
+    "ginger": {
+      "en": ["ginger"],
+      "hi": ["अदरक"],
+      "mr": ["आले", "आलं", "आल्या"],
+      "hi-Latn": ["adrak"],
+      "mr-Latn": ["aale"]
+    },
+    "tomato": {
+      "en": ["tomatoes", "tomato"],
+      "hi": ["टमाटर"],
+      "mr": ["टोमॅटो", "टोमॅटोचा"],
+      "hi-Latn": ["tamatar"],
+      "mr-Latn": ["tomato"]
+    },
+    "pea": {
+      "en": ["peas", "green peas"],
+      "hi": ["मटर"],
+      "mr": ["मटार", "वाटाणा", "वाटाणे"],
+      "hi-Latn": ["matar", "mutter"],
+      "mr-Latn": ["matar", "vatana"]
+    },
+    "spinach": {
+      "en": ["spinach"],
+      "hi": ["पालक"],
+      "mr": ["पालक"],
+      "hi-Latn": ["palak"],
+      "mr-Latn": ["palak"]
+    },
+    "cauliflower": {
+      "en": ["cauliflower"],
+      "hi": ["गोभी", "फूलगोभी"],
+      "mr": ["फ्लॉवर", "फुलकोबी"],
+      "hi-Latn": ["gobi", "gobhi", "phool gobhi"],
+      "mr-Latn": ["phulkobi"]
+    },
+    "cabbage": {
+      "en": ["cabbage"],
+      "hi": ["पत्तागोभी", "बंदगोभी", "पत्ता गोभी"],
+      "mr": ["कोबी", "पत्ताकोबी"],
+      "hi-Latn": ["patta gobhi", "patta gobi", "band gobhi"],
+      "mr-Latn": ["kobi"]
+    },
+    "carrot": {
+      "en": ["carrot"],
+      "hi": ["गाजर"],
+      "mr": ["गाजर"],
+      "hi-Latn": ["gajar"],
+      "mr-Latn": ["gajar"]
+    },
+    "brinjal": {
+      "en": ["brinjal", "eggplant", "aubergine"],
+      "hi": ["बैंगन"],
+      "mr": ["वांगी", "वांगं", "वांग्या"],
+      "hi-Latn": ["baingan", "baigan"],
+      "mr-Latn": ["vangi", "vange"]
+    },
+    "okra": {
+      "en": ["okra", "ladies finger", "lady finger"],
+      "hi": ["भिंडी"],
+      "mr": ["भेंडी"],
+      "hi-Latn": ["bhindi"],
+      "mr-Latn": ["bhendi"]
+    },
+    "mushroom": {
+      "en": ["mushroom"],
+      "hi": ["मशरूम"],
+      "mr": ["मशरूम", "अळंबी"],
+      "hi-Latn": ["mushroom", "khumb"],
+      "mr-Latn": ["mushroom"]
+    },
+    "pepper": {
+      "en": ["peppers", "bell pepper", "capsicum"],
+      "hi": ["शिमला मिर्च"],
+      "mr": ["ढोबळी मिरची", "सिमला मिरची"],
+      "hi-Latn": ["shimla mirch", "shimla mirchi"],
+      "mr-Latn": ["dhobali mirchi", "shimla mirchi"]
+    },
+    "chilli": {
+      "en": [
+        "chilli",
+        "chili",
+        "chilies",
+        "chillies",
+        "green chilli",
+        "red chilli",
+        "chilli powder"
+      ],
+      "hi": ["मिर्च", "हरी मिर्च", "लाल मिर्च", "मिर्ची"],
+      "mr": ["मिरची", "हिरवी मिरची"],
+      "hi-Latn": ["mirch", "hari mirch", "lal mirch", "mirchi"],
+      "mr-Latn": ["mirchi", "mirachi"]
+    },
+    "cucumber": {
+      "en": ["cucumber"],
+      "hi": ["खीरा", "ककड़ी"],
+      "mr": ["काकडी"],
+      "hi-Latn": ["kheera", "kakdi"],
+      "mr-Latn": ["kakdi"]
+    },
+    "radish": {
+      "en": ["radish", "radishes"],
+      "hi": ["मूली"],
+      "mr": ["मुळा", "मुळ्या"],
+      "hi-Latn": ["mooli", "muli"],
+      "mr-Latn": ["mula"]
+    },
+    "beetroot": {
+      "en": ["beetroot"],
+      "hi": ["चुकंदर"],
+      "mr": ["बीट"],
+      "hi-Latn": ["chukandar"],
+      "mr-Latn": ["beet"]
+    },
+    "pumpkin": {
+      "en": ["pumpkin"],
+      "hi": ["कद्दू"],
+      "mr": ["भोपळा", "भोपळ्या"],
+      "hi-Latn": ["kaddu"],
+      "mr-Latn": ["bhopla"]
+    },
+    "bottle-gourd": {
+      "en": ["bottle gourd"],
+      "hi": ["लौकी"],
+      "mr": ["दुधी भोपळा", "दुधी"],
+      "hi-Latn": ["lauki", "ghiya"],
+      "mr-Latn": ["dudhi"]
+    },
+    "bitter-gourd": {
+      "en": ["bitter gourd"],
+      "hi": ["करेला"],
+      "mr": ["कारले", "कारल्या"],
+      "hi-Latn": ["karela"],
+      "mr-Latn": ["karle"]
+    },
+    "drumstick": {
+      "en": ["drumstick", "moringa"],
+      "hi": ["सहजन"],
+      "mr": ["शेवगा", "शेवग्या"],
+      "hi-Latn": ["sahjan"],
+      "mr-Latn": ["shevga"]
+    },
+    "coconut": {
+      "en": ["coconut", "coconut milk", "coconut cream", "coconut oil"],
+      "hi": ["नारियल"],
+      "mr": ["नारळ", "खोबरे", "नारळा"],
+      "hi-Latn": ["nariyal"],
+      "mr-Latn": ["naral", "khobra"]
+    },
+    "chickpea": {
+      "en": [
+        "chickpeas",
+        "chickpea",
+        "chick pea",
+        "gram flour",
+        "chickpea flour",
+        "garbanzo"
+      ],
+      "hi": ["चना", "छोले", "चने", "बेसन", "काबुली चना"],
+      "mr": ["चणे", "चणा", "छोले", "बेसन", "हरभरा"],
+      "hi-Latn": ["chana", "chole", "chhole", "besan"],
+      "mr-Latn": ["chana", "chane", "chole", "besan"]
+    },
+    "lentil": {
+      "en": ["lentils", "dal", "daal"],
+      "hi": ["दाल"],
+      "mr": ["डाळ", "डाळी"],
+      "hi-Latn": ["dal", "daal"],
+      "mr-Latn": ["dal"]
+    },
+    "black-gram": {
+      "in": ["lentil"],
+      "en": ["black gram", "urad", "urad dal"],
+      "hi": ["उड़द", "उड़द दाल"],
+      "mr": ["उडीद", "उडदा", "उडीद डाळ"],
+      "hi-Latn": ["urad", "urad dal"],
+      "mr-Latn": ["udid", "udid dal"]
+    },
+    "mung-dal": {
+      "in": ["lentil"],
+      "en": ["mung dal", "moong dal", "mung bean", "moong"],
+      "hi": ["मूंग", "मूंग दाल"],
+      "mr": ["मूग", "मूग डाळ", "मुगा"],
+      "hi-Latn": ["moong", "moong dal"],
+      "mr-Latn": ["moog", "moog dal"]
+    },
+    "pigeon-pea": {
+      "in": ["lentil"],
+      "en": ["pigeon pea", "toor dal", "tur dal", "arhar dal"],
+      "hi": ["तुअर दाल", "अरहर दाल"],
+      "mr": ["तूर डाळ", "तुरीची डाळ"],
+      "hi-Latn": ["toor dal", "tuvar dal", "arhar"],
+      "mr-Latn": ["tur dal"]
+    },
+    "red-lentil": {
+      "in": ["lentil"],
+      "en": ["red lentil", "masoor dal"],
+      "hi": ["मसूर", "मसूर दाल"],
+      "mr": ["मसूर", "मसूर डाळ"],
+      "hi-Latn": ["masoor", "masoor dal"],
+      "mr-Latn": ["masoor", "masoor dal"]
+    },
+    "bengal-gram": {
+      "in": ["lentil"],
+      "en": ["bengal gram", "chana dal"],
+      "hi": ["चना दाल"],
+      "mr": ["चणा डाळ", "हरभरा डाळ"],
+      "hi-Latn": ["chana dal"],
+      "mr-Latn": ["chana dal"]
+    },
+    "bean": {
+      "en": ["beans"],
+      "hi": ["बीन्स"],
+      "mr": ["बीन्स"],
+      "hi-Latn": ["beans"],
+      "mr-Latn": ["beans"]
+    },
+    "kidney-bean": {
+      "in": ["bean"],
+      "en": ["kidney beans", "kidney bean", "red kidney bean"],
+      "hi": ["राजमा"],
+      "mr": ["राजमा"],
+      "hi-Latn": ["rajma"],
+      "mr-Latn": ["rajma"]
+    },
+    "green-bean": {
+      "in": ["bean"],
+      "en": ["green beans", "french bean", "string bean"],
+      "hi": ["फ्रेंच बीन्स", "फलियां"],
+      "mr": ["फरसबी"],
+      "hi-Latn": ["french beans"],
+      "mr-Latn": ["farasbi"]
+    },
+    "soy": {
+      "en": [
+        "soy",
+        "soya",
+        "soybean",
+        "soya bean",
+        "soy sauce",
+        "soya sauce",
+        "soy milk",
+        "soya chunk"
+      ],
+      "hi": ["सोया", "सोयाबीन"],
+      "mr": ["सोया", "सोयाबीन"],
+      "hi-Latn": ["soya", "soyabean"],
+      "mr-Latn": ["soya", "soyabean"]
+    },
+    "tofu": {
+      "in": ["soy"],
+      "en": ["tofu", "bean curd", "soya paneer"],
+      "hi": ["टोफू", "सोया पनीर"],
+      "mr": ["टोफू"],
+      "hi-Latn": ["tofu"],
+      "mr-Latn": ["tofu"]
+    },
+    "nuts": {
+      "en": ["nuts", "nut", "dry fruit"],
+      "hi": ["मेवा", "मेवे", "सूखे मेवे"],
+      "mr": ["सुका मेवा", "सुकामेवा"],
+      "hi-Latn": ["mewa", "meva"],
+      "mr-Latn": ["suka meva"]
+    },
+    "cashew": {
+      "in": ["nuts"],
+      "en": ["cashews", "cashew", "cashew nut"],
+      "hi": ["काजू"],
+      "mr": ["काजू"],
+      "hi-Latn": ["kaju"],
+      "mr-Latn": ["kaju"]
+    },
+    "almond": {
+      "in": ["nuts"],
+      "en": ["almonds", "almond", "almond milk"],
+      "hi": ["बादाम"],
+      "mr": ["बदाम"],
+      "hi-Latn": ["badam"],
+      "mr-Latn": ["badam"]
+    },
+    "pistachio": {
+      "in": ["nuts"],
+      "en": ["pistachios", "pistachio"],
+      "hi": ["पिस्ता", "पिस्ते"],
+      "mr": ["पिस्ता", "पिस्ते"],
+      "hi-Latn": ["pista"],
+      "mr-Latn": ["pista"]
+    },
+    "walnut": {
+      "in": ["nuts"],
+      "en": ["walnuts", "walnut"],
+      "hi": ["अखरोट"],
+      "mr": ["अक्रोड"],
+      "hi-Latn": ["akhrot"],
+      "mr-Latn": ["akrod"]
+    },
+    "peanut": {
+      "in": ["nuts"],
+      "en": [
+        "peanuts",
+        "peanut",
+        "groundnut",
+        "peanut butter",
+        "peanut oil",
+        "groundnut oil"
+      ],
+      "hi": ["मूंगफली"],
+      "mr": ["शेंगदाणे", "शेंगदाणा", "भुईमूग"],
+      "hi-Latn": ["moongfali", "mungfali"],
+      "mr-Latn": ["shengdane", "shengdana"]
+    },
+    "sesame": {
+      "en": ["sesame", "sesame oil", "sesame seed", "tahini"],
+      "hi": ["तिल"],
+      "mr": ["तीळ"],
+      "hi-Latn": ["til"],
+      "mr-Latn": ["teel"]
+    },
+    "mustard": {
+      "en": ["mustard", "mustard seed", "mustard oil"],
+      "hi": ["सरसों", "राई"],
+      "mr": ["मोहरी"],
+      "hi-Latn": ["sarson", "sarso"],
+      "mr-Latn": ["mohri"]
+    },
+    "cumin": {
+      "en": ["cumin", "cumin seed"],
+      "hi": ["जीरा", "जीरे"],
+      "mr": ["जिरे", "जिरं", "जिऱ्या"],
+      "hi-Latn": ["jeera", "zeera"],
+      "mr-Latn": ["jire", "jeera"]
+    },
+    "turmeric": {
+      "en": ["turmeric"],
+      "hi": ["हल्दी"],
+      "mr": ["हळद", "हळदी"],
+      "hi-Latn": ["haldi"],
+      "mr-Latn": ["halad"]
+    },
+    "coriander": {
+      "en": ["coriander", "cilantro", "coriander leaf", "coriander leaves"],
+      "hi": ["धनिया"],
+      "mr": ["कोथिंबीर", "धने"],
+      "hi-Latn": ["dhania", "dhaniya"],
+      "mr-Latn": ["kothimbir", "dhane"]
+    },
+    "mint": {
+      "en": ["mint"],
+      "hi": ["पुदीना"],
+      "mr": ["पुदिना"],
+      "hi-Latn": ["pudina"],
+      "mr-Latn": ["pudina"]
+    },
+    "fenugreek": {
+      "en": ["fenugreek", "fenugreek leaf", "fenugreek leaves"],
+      "hi": ["मेथी", "कसूरी मेथी"],
+      "mr": ["मेथी", "कसुरी मेथी"],
+      "hi-Latn": ["methi", "kasuri methi"],
+      "mr-Latn": ["methi"]
+    },
+    "cardamom": {
+      "en": ["cardamom"],
+      "hi": ["इलायची"],
+      "mr": ["वेलची", "वेलदोडा"],
+      "hi-Latn": ["elaichi"],
+      "mr-Latn": ["velchi"]
+    },
+    "clove": {
+      "en": ["cloves", "clove"],
+      "hi": ["लौंग"],
+      "mr": ["लवंग"],
+      "hi-Latn": ["laung"],
+      "mr-Latn": ["lavang"]
+    },
+    "cinnamon": {
+      "en": ["cinnamon"],
+      "hi": ["दालचीनी"],
+      "mr": ["दालचिनी"],
+      "hi-Latn": ["dalchini"],
+      "mr-Latn": ["dalchini"]
+    },
+    "saffron": {
+      "en": ["saffron"],
+      "hi": ["केसर"],
+      "mr": ["केशर"],
+      "hi-Latn": ["kesar"],
+      "mr-Latn": ["keshar"]
+    },
+    "black-pepper": {
+      "en": ["black pepper", "peppercorn"],
+      "hi": ["काली मिर्च"],
+      "mr": ["काळी मिरी", "मिरी"],
+      "hi-Latn": ["kali mirch"],
+      "mr-Latn": ["kali miri"]
+    },
+    "asafoetida": {
+      "en": ["asafoetida", "hing"],
+      "hi": ["हींग"],
+      "mr": ["हिंग"],
+      "hi-Latn": ["hing"],
+      "mr-Latn": ["hing"]
+    },
+    "curry-leaf": {
+      "en": ["curry leaves", "curry leaf"],
+      "hi": ["करी पत्ता", "कढ़ी पत्ता"],
+      "mr": ["कढीपत्ता"],
+      "hi-Latn": ["kadi patta", "curry patta"],
+      "mr-Latn": ["kadhipatta"]
+    },
+    "tamarind": {
+      "en": ["tamarind"],
+      "hi": ["इमली"],
+      "mr": ["चिंच", "चिंचे"],
+      "hi-Latn": ["imli"],
+      "mr-Latn": ["chinch"]
+    },
+    "lemon": {
+      "en": ["lemon", "lime", "lemon juice", "lime juice"],
+      "hi": ["नींबू"],
+      "mr": ["लिंबू", "लिंबा"],
+      "hi-Latn": ["nimbu", "neembu"],
+      "mr-Latn": ["limbu"]
+    },
+    "sugar": {
+      "en": ["sugar", "brown sugar", "sugar syrup"],
+      "hi": ["चीनी", "शक्कर"],
+      "mr": ["साखर", "साखरे"],
+      "hi-Latn": ["cheeni", "chini", "shakkar"],
+      "mr-Latn": ["sakhar"]
+    },
+    "jaggery": {
+      "en": ["jaggery"],
+      "hi": ["गुड़"],
+      "mr": ["गूळ", "गुळा"],
+      "hi-Latn": ["gud", "gur"],
+      "mr-Latn": ["gul"]
+    },
+    "honey": {
+      "en": ["honey"],
+      "hi": ["शहद"],
+      "mr": ["मध"],
+      "hi-Latn": ["shahad"],
+      "mr-Latn": ["madh"]
+    },
+    "chocolate": {
+      "en": ["chocolate", "cocoa"],
+      "hi": ["चॉकलेट"],
+      "mr": ["चॉकलेट"],
+      "hi-Latn": ["chocolate"],
+      "mr-Latn": ["chocolate"]
+    },
+    "mango": {
+      "en": ["mango", "mangoes"],
+      "hi": ["आम", "कैरी"],
+      "mr": ["आंबा", "आंब्या", "कैरी"],
+      "hi-Latn": ["kairi"],
+      "mr-Latn": ["amba", "kairi"]
+    },
+    "banana": {
+      "en": ["banana"],
+      "hi": ["केला"],
+      "mr": ["केळे", "केळी", "केळ्या"],
+      "hi-Latn": ["kela"],
+      "mr-Latn": ["kele", "keli"]
+    },
+    "pineapple": {
+      "en": ["pineapple"],
+      "hi": ["अनानास"],
+      "mr": ["अननस"],
+      "hi-Latn": ["ananas"],
+      "mr-Latn": ["ananas"]
+    },
+    "apple": {
+      "en": ["apple"],
+      "hi": ["सेब"],
+      "mr": ["सफरचंद"],
+      "hi-Latn": ["seb"],
+      "mr-Latn": ["safarchand"]
+    },
+    "raisin": {
+      "en": ["raisins", "raisin"],
+      "hi": ["किशमिश"],
+      "mr": ["मनुका", "बेदाणे"],
+      "hi-Latn": ["kishmish"],
+      "mr-Latn": ["manuka", "bedane"]
+    },
+    "egg": {
+      "en": ["egg"],
+      "hi": ["अंडा", "अंडे"],
+      "mr": ["अंडे", "अंडी", "अंड्या"],
+      "hi-Latn": ["anda", "ande"],
+      "mr-Latn": ["anda", "andi"]
+    },
+    "meat": {
+      "en": ["meat"],
+      "hi": ["मांस", "गोश्त"],
+      "mr": ["मांस"],
+      "hi-Latn": ["gosht", "maans"],
+      "mr-Latn": ["maans"]
+    },
+    "chicken": {
+      "in": ["meat"],
+      "en": ["chicken"],
+      "hi": ["चिकन", "मुर्गा"],
+      "mr": ["चिकन", "कोंबडी"],
+      "hi-Latn": ["chicken", "murgh"],
+      "mr-Latn": ["chicken", "kombdi"]
+    },
+    "mutton": {
+      "in": ["meat"],
+      "en": ["mutton", "lamb", "goat meat"],
+      "hi": ["मटन"],
+      "mr": ["मटण"],
+      "hi-Latn": ["mutton"],
+      "mr-Latn": ["mutton"]
+    },
+    "beef": {
+      "in": ["meat"],
+      "en": ["beef"],
+      "hi": ["बीफ"],
+      "mr": ["बीफ"],
+      "hi-Latn": ["beef"],
+      "mr-Latn": ["beef"]
+    },
+    "pork": {
+      "in": ["meat"],
+      "en": ["pork", "bacon", "ham"],
+      "hi": ["पोर्क"],
+      "mr": ["पोर्क"],
+      "hi-Latn": ["pork"],
+      "mr-Latn": ["pork"]
+    },
+    "seafood": {
+      "en": ["seafood"],
+      "hi": ["समुद्री भोजन"],
+      "mr": ["सीफूड"],
+      "hi-Latn": ["seafood"],
+      "mr-Latn": ["seafood"]
+    },
+    "fish": {
+      "in": ["seafood"],
+      "en": ["fish", "tuna", "salmon", "surmai", "pomfret"],
+      "hi": ["मछली"],
+      "mr": ["मासे", "मासा", "माशां"],
+      "hi-Latn": ["machli", "machhli"],
+      "mr-Latn": ["mase", "masa"]
+    },
+    "prawn": {
+      "in": ["seafood"],
+      "en": ["prawns", "prawn", "shrimp"],
+      "hi": ["झींगा"],
+      "mr": ["कोळंबी"],
+      "hi-Latn": ["jhinga"],
+      "mr-Latn": ["kolambi"]
+    },
+    "crab": {
+      "in": ["seafood"],
+      "en": ["crab"],
+      "hi": ["केकड़ा"],
+      "mr": ["खेकडा"],
+      "hi-Latn": ["kekda"],
+      "mr-Latn": ["khekda"]
+    }
+  }
+}

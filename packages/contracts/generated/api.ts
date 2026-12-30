@@ -1006,6 +1006,12 @@ export interface components {
             holding: string;
             tags: string[];
         };
+        IngredientLink: {
+            /** @description An ingredient exactly as the dish lists it. */
+            listed: string;
+            /** @description Its id in the shared ingredient vocabulary. */
+            ingredientId: string;
+        };
         ComponentTexture: {
             component?: string;
             texture: string;
@@ -1016,6 +1022,10 @@ export interface components {
             serves?: number;
             diets?: ("vegan" | "jain")[];
             excludedIngredients?: string[];
+            /** @description Manager-approved matches to the shared vocabulary. */
+            ingredientLinks?: components["schemas"]["IngredientLink"][];
+            /** @description The kitchen confirms that no ingredient is missing. */
+            ingredientsComplete?: boolean;
             includedSides?: string[];
             textures?: components["schemas"]["ComponentTexture"][];
             pairingDishIds?: string[];
@@ -1084,6 +1094,11 @@ export interface components {
             categories: components["schemas"]["Label"][];
             dishes: components["schemas"]["EffectiveDish"][];
         };
+        DishNames: {
+            en?: string;
+            hi?: string;
+            mr?: string;
+        };
         GuestDishProfile: {
             paidExtras?: components["schemas"]["Option"][];
             recommendation?: components["schemas"]["RecommendationFacts"];
@@ -1114,6 +1129,8 @@ export interface components {
         GuestDish: {
             id: string;
             name: string;
+            /** @description The menu name and its approved translations. */
+            names?: components["schemas"]["DishNames"];
             pricePaise: number;
             profile: components["schemas"]["GuestDishProfile"];
         };
@@ -1435,11 +1452,15 @@ export interface components {
             facts?: components["schemas"]["FactPreference"][];
             groups: components["schemas"]["DinerGroup"][];
             budgetPaise?: number;
+            /** @description Reject dishes that cost less than this for one portion. */
+            minPricePaise?: number;
             requireFullPortions?: boolean;
             /** @description Prefer restaurant-labelled lighter dishes or lower listed calories per serving. */
             preferLight?: boolean;
             preferFilling?: boolean;
             excludeDishIds?: string[];
+            /** @description Reject dishes that list any of these, or that have no ingredients listed. This is a preference and never confirms allergy safety. */
+            excludedIngredients?: string[];
             /** @description True for an allergy or other food safety handoff. */
             staffHandoff: boolean;
             pairWithDishId?: string;
@@ -1453,6 +1474,8 @@ export interface components {
         CandidateDish: {
             id: string;
             name: string;
+            /** @description The menu name and its approved translations. */
+            names?: components["schemas"]["DishNames"];
             pricePaise: number;
             profile: components["schemas"]["GuestDishProfile"];
             suggestedQuantity: number;

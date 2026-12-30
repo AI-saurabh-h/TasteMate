@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { catalogueRequest } from "../catalogue/request";
 import { saveDraft } from "../catalogue/actions";
 import type { OutletDraft } from "../catalogue/types";
-import { details, tastes } from "./fields";
+import { details, listedIngredients, tastes } from "./fields";
 
 function lines(form: FormData, name: string) {
   const value = form.get(name);
@@ -102,11 +102,31 @@ export async function saveDetails(
   const excludedIngredients = lines(form, "excludedIngredients");
   const includedSides = lines(form, "includedSides");
   const aliases = lines(form, "aliases");
+  const ingredients = form.get("ingredients");
+  const listed = listedIngredients(
+    typeof ingredients === "string" ? ingredients : "",
+  );
+  const ingredientLinks = listed.flatMap((name) => {
+    const ingredientId = form.get(`ingredient:${name}`);
+    return typeof ingredientId === "string" && ingredientId
+      ? [{ listed: name, ingredientId }]
+      : [];
+  });
+  const confirmed = form.get("ingredientsComplete") === "on";
+  if (confirmed && !listed.length)
+    return "List the ingredients before confirming that the list is complete.";
+  // An earlier confirmation was about a different list.
+  const outdated =
+    confirmed &&
+    target.profile?.recommendation?.ingredientsComplete === true &&
+    listed.join() !== listedIngredients(target.profile.ingredients).join();
   const recommendation = {
     ...(typeof serves === "string" &&
       serves.trim() && { serves: Number(serves) }),
     ...(diets.length > 0 && { diets }),
     ...(excludedIngredients.length > 0 && { excludedIngredients }),
+    ...(ingredientLinks.length > 0 && { ingredientLinks }),
+    ...(confirmed && !outdated && { ingredientsComplete: true }),
     ...(includedSides.length > 0 && { includedSides }),
     ...(textures.length > 0 && { textures }),
     ...(pairingDishIds.length > 0 && { pairingDishIds }),
@@ -128,7 +148,9 @@ export async function saveDetails(
   if (result.revision === undefined)
     return result.message || "Could not save dish details.";
   revalidatePath("/admin/dish-details");
-  return "Dish details saved.";
+  return outdated
+    ? "Dish details saved. The ingredients changed, so ask the kitchen to confirm the full list again."
+    : "Dish details saved.";
 }
 
 export async function approveDetails(revision: number) {

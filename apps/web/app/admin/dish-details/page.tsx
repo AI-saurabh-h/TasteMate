@@ -2,6 +2,11 @@ import { catalogueRequest } from "../catalogue/request";
 import type { MenuReview, OutletDraft } from "../catalogue/types";
 import styles from "../catalogue/catalogue.module.css";
 import { type MediaAsset, mediaRequest } from "../dish-media/request";
+import {
+  identifyIngredients,
+  ingredientOptions,
+} from "../../../../../packages/shared/ingredients";
+import { listedIngredients } from "./fields";
 import { DishDetailsForm } from "./form";
 import { GuestMenuReview } from "./review";
 
@@ -42,6 +47,21 @@ export default async function DishDetailsPage() {
           <DishDetailsForm
             dish={dish}
             revision={snapshot.outletRevision}
+            ingredientOptions={ingredientOptions}
+            ingredientMatches={listedIngredients(dish.profile?.ingredients).map(
+              (listed) => {
+                const approved =
+                  dish.profile?.recommendation?.ingredientLinks?.find(
+                    (link) => link.listed === listed,
+                  )?.ingredientId;
+                return {
+                  listed,
+                  approved: approved !== undefined,
+                  ingredientId:
+                    approved ?? identifyIngredients(listed)[0] ?? "",
+                };
+              },
+            )}
             pairingNames={
               dish.profile?.recommendation?.pairingDishIds?.flatMap((id) => {
                 const name = names.get(id);

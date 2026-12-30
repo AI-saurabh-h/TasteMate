@@ -5,6 +5,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsInt,
   IsObject,
   IsOptional,
@@ -104,6 +105,16 @@ export class DemoDetails {
   @Matches(factTextPattern, { each: true })
   tags!: string[];
 }
+export class IngredientLink {
+  @ApiProperty({ description: "An ingredient exactly as the dish lists it." })
+  @Matches(factTextPattern)
+  listed!: string;
+
+  @ApiProperty({ description: "Its id in the shared ingredient vocabulary." })
+  @Matches(dishIdPattern)
+  ingredientId!: string;
+}
+
 export class RecommendationFacts {
   @ApiPropertyOptional({ type: DemoDetails })
   @IsOptional()
@@ -140,6 +151,27 @@ export class RecommendationFacts {
   @ArrayMaxSize(12)
   @Matches(factTextPattern, { each: true })
   excludedIngredients?: string[];
+
+  @ApiPropertyOptional({
+    type: [IngredientLink],
+    maxItems: 40,
+    description: "Manager-approved matches to the shared vocabulary.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ArrayUnique((link: IngredientLink) => link?.listed)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => IngredientLink)
+  ingredientLinks?: IngredientLink[];
+
+  @ApiPropertyOptional({
+    description: "The kitchen confirms that no ingredient is missing.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  ingredientsComplete?: boolean;
 
   @ApiPropertyOptional({ type: [String], maxItems: 12 })
   @IsOptional()
@@ -455,12 +487,29 @@ class GuestDishProfile extends OmitType(DishProfile, [
   containsEgg?: boolean;
 }
 
+export class DishNames {
+  @ApiPropertyOptional()
+  en?: string;
+
+  @ApiPropertyOptional()
+  hi?: string;
+
+  @ApiPropertyOptional()
+  mr?: string;
+}
+
 export class GuestDish {
   @ApiProperty()
   id!: string;
 
   @ApiProperty()
   name!: string;
+
+  @ApiPropertyOptional({
+    type: DishNames,
+    description: "The menu name and its approved translations.",
+  })
+  names?: DishNames;
 
   @ApiProperty({ type: "integer", minimum: 0 })
   pricePaise!: number;

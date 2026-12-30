@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Locale = Literal["en", "hi", "mr"]
 ReplyStyle = Literal["en", "hi", "hi-Latn", "mr", "mr-Latn"]
@@ -63,10 +63,13 @@ class DinerGroup(Requirements):
 class Intent(Requirements):
     groups: list[DinerGroup] = Field(min_length=1, max_length=24)
     budgetPaise: Paise | None = None
+    minPricePaise: Paise | None = None
     requireFullPortions: bool = False
     preferLight: bool = False
     preferFilling: bool = False
     excludeDishIds: list[EntryId] = Field(default_factory=list, max_length=40)
+    # Omitted when empty, so an older menu service still accepts the request.
+    excludedIngredients: list[SmallText] | None = Field(default=None, max_length=12)
     staffHandoff: bool = False
     pairWithDishId: EntryId | None = None
 
@@ -132,11 +135,18 @@ class TurnMemory(StrictModel):
     menuFocus: list[Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]] = Field(
         default_factory=list, max_length=8
     )
+    # Ingredients the guest ruled out, as keys of published menu words.
+    excludedKeys: list[Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]] = Field(
+        default_factory=list, max_length=12
+    )
     preference: PreferenceTag | None = None
     texture: Texture | None = None
     diet: Diet | None = None
     partySize: PartySize | None = None
     budgetPaise: Paise | None = None
+    minPricePaise: Paise | None = None
+    # Dishes offered beyond a limit. "Yes" on the next turn accepts them.
+    relaxedDishIds: list[EntryId] = Field(default_factory=list, max_length=2)
     preferLight: bool | None = None
     preferFilling: bool | None = None
     replyStyle: ReplyStyle | None = None
@@ -200,6 +210,15 @@ class Dish(BaseModel):
     name: Annotated[str, Field(min_length=1, max_length=120)]
     pricePaise: Paise
     profile: dict[str, object]
+    # The menu name ("en") and the translations the restaurant approved.
+    names: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def use_menu_name(self) -> "Dish":
+        # NestJS puts the name in the session language. Matching needs one stable
+        # name, and replies follow the language of the question.
+        self.name = self.names.get("en") or self.name
+        return self
 
 
 class Candidate(Dish):

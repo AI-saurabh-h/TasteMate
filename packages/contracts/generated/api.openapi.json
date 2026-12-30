@@ -2951,6 +2951,23 @@
           "tags"
         ]
       },
+      "IngredientLink": {
+        "type": "object",
+        "properties": {
+          "listed": {
+            "type": "string",
+            "description": "An ingredient exactly as the dish lists it."
+          },
+          "ingredientId": {
+            "type": "string",
+            "description": "Its id in the shared ingredient vocabulary."
+          }
+        },
+        "required": [
+          "listed",
+          "ingredientId"
+        ]
+      },
       "ComponentTexture": {
         "type": "object",
         "properties": {
@@ -3001,6 +3018,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "ingredientLinks": {
+            "maxItems": 40,
+            "description": "Manager-approved matches to the shared vocabulary.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngredientLink"
+            }
+          },
+          "ingredientsComplete": {
+            "type": "boolean",
+            "description": "The kitchen confirms that no ingredient is missing."
           },
           "includedSides": {
             "maxItems": 12,
@@ -3365,6 +3394,20 @@
           "dishes"
         ]
       },
+      "DishNames": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "hi": {
+            "type": "string"
+          },
+          "mr": {
+            "type": "string"
+          }
+        }
+      },
       "GuestDishProfile": {
         "type": "object",
         "properties": {
@@ -3545,6 +3588,14 @@
           },
           "name": {
             "type": "string"
+          },
+          "names": {
+            "description": "The menu name and its approved translations.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DishNames"
+              }
+            ]
           },
           "pricePaise": {
             "type": "integer",
@@ -4936,6 +4987,12 @@
             "minimum": 0,
             "maximum": 9007199254740991
           },
+          "minPricePaise": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Reject dishes that cost less than this for one portion."
+          },
           "requireFullPortions": {
             "type": "boolean"
           },
@@ -4948,6 +5005,14 @@
           },
           "excludeDishIds": {
             "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludedIngredients": {
+            "maxItems": 12,
+            "description": "Reject dishes that list any of these, or that have no ingredients listed. This is a preference and never confirms allergy safety.",
             "type": "array",
             "items": {
               "type": "string"
@@ -4996,6 +5061,14 @@
           },
           "name": {
             "type": "string"
+          },
+          "names": {
+            "description": "The menu name and its approved translations.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DishNames"
+              }
+            ]
           },
           "pricePaise": {
             "type": "integer",

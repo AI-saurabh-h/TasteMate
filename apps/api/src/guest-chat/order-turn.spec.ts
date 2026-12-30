@@ -16,6 +16,13 @@ const menu: PublishedMenu = {
       profile: { recommendation: { pairingDishIds: ["dal"] } },
     },
     { id: "dal", name: "Dal", pricePaise: 11000, profile: {} },
+    {
+      id: "bharta",
+      name: "Baingan Bharta",
+      names: { en: "Baingan Bharta", hi: "बैंगन भर्ता", mr: "वांग्याचं भरीत" },
+      pricePaise: 18000,
+      profile: {},
+    },
     { id: "samosa", name: "Samosa", pricePaise: 8000, profile: {} },
   ],
   availability: {
@@ -23,6 +30,7 @@ const menu: PublishedMenu = {
     dishes: [
       { dishId: "rice", status: "available" },
       { dishId: "dal", status: "available" },
+      { dishId: "bharta", status: "available" },
       { dishId: "samosa", status: "sold_out" },
     ],
   },
@@ -79,4 +87,26 @@ test("guest accepts the one suggested pairing", async () => {
   );
   await ask("remove Dal");
   expect(await ask("add rice")).not.toContain("Would you like");
+});
+
+test.each([
+  "I'll have something that doesn't contain paneer",
+  "I'll have rice but not dal",
+  "add rice, no butter",
+  "I'll have something cheaper than those",
+  "I'll have something like Dal",
+  "I'll have milk, it makes me sick",
+])("leaves exclusions and reactions to the waiter: %s", async (question) => {
+  expect(await guest()(question)).toBeUndefined();
+});
+
+test("still adds a plainly named dish", async () => {
+  expect(await guest()("add two rice")).toContain("2 servings of Rice");
+});
+
+test("uses the restaurant's approved names in the guest's language", async () => {
+  const ask = guest();
+  expect(await ask("वांग्याचं भरीत जोडा")).toContain("वांग्याचं भरीत");
+  expect(await ask("बैंगन भर्ता जोड़ दो")).toContain("बैंगन भर्ता");
+  expect(await ask("show my order")).toContain("2 servings of Baingan Bharta");
 });

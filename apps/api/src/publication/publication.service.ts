@@ -366,6 +366,18 @@ export function presentPublishedMenu(
     dishes: menu.snapshot.dishes.map((dish) => ({
       ...dish,
       name: names.get(dish.id) ?? dish.name,
+      // Guests can write in a language other than the one they opened.
+      ...(menu.snapshot.locales.length && {
+        names: {
+          en: dish.name,
+          ...Object.fromEntries(
+            menu.snapshot.locales.flatMap((entry) => {
+              const name = entry.names.find(({ dishId }) => dishId === dish.id);
+              return name ? [[entry.locale, name.name]] : [];
+            }),
+          ),
+        },
+      }),
     })),
     media: menu.snapshot.media,
   };

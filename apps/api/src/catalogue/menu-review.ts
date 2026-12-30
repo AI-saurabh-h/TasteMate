@@ -69,6 +69,7 @@ export function reviewMenu(
       profile?.allergens?.trim() ||
       hasCalories ||
       profile?.recommendation?.excludedIngredients?.length ||
+      profile?.recommendation?.ingredientsComplete ||
       profile?.recommendation?.diets?.length,
     );
     const missing: string[] = [];
@@ -84,6 +85,13 @@ export function reviewMenu(
     if ((labellingRequired || hasDeclaration) && !profile?.source?.trim())
       missing.push("declaration source");
     if (missing.length) blockers.push(`${name}: enter ${missing.join(", ")}.`);
+    if (
+      profile?.recommendation?.ingredientsComplete &&
+      !profile.ingredients?.trim()
+    )
+      blockers.push(
+        `${name}: list the ingredients before confirming that the list is complete.`,
+      );
     if (profile?.recommendation?.diets?.length && profile.diet !== "veg")
       blockers.push(
         `${name}: confirm the vegetarian declaration before marking vegan or Jain.`,

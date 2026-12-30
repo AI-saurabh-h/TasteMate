@@ -8,6 +8,91 @@ from text_turn_models import Candidates, Intent, Locale
 
 
 @pytest.mark.parametrize(
+    ("question", "locale", "message"),
+    [
+        ("मला पनीरमध्ये काहीतरी गोड खायला पाहिजे", "mr", "पनीरमध्ये सध्या गोड पदार्थ नाही"),
+        ("paneer madhi kahi god khayla aahe ka", "mr", "पनीरमध्ये सध्या गोड पदार्थ नाही"),
+        ("मुझे पनीर में कुछ मीठा चाहिए", "hi", "पनीर में अभी कोई मीठा व्यंजन नहीं"),
+        ("I want something sweet in paneer", "en", "no sweet dish with paneer"),
+    ],
+)
+def test_missing_sweet_paneer_gives_honest_alternative(
+    question: str, locale: Locale, message: str
+) -> None:
+    def menu(intent: Intent, timeout: float) -> Candidates:
+        batch = fetch(intent, timeout)
+        dishes = batch.groups[0].dishes[:3]
+        for dish, name, key, ingredient, sweet, heat in zip(
+            dishes,
+            ["Paneer Tikka", "Shahi Paneer", "Jalebi"],
+            ["paneer-tikka", "shahi-paneer", "jalebi"],
+            ["paneer", "paneer", "wheat, sugar"],
+            [2, 5, 10],
+            [6, 2, 1],
+            strict=True,
+        ):
+            dish.name, dish.id = name, key
+            dish.profile.update(
+                ingredients=ingredient,
+                sweetness=sweet,
+                heat=heat,
+                recommendation={"demo": {"tags": []}},
+            )
+        batch.groups[0].dishes = [
+            dish
+            for dish in dishes
+            if all(
+                isinstance(score := dish.profile[rule.field], int)
+                and rule.min <= score <= rule.max
+                for rule in intent.tastes
+            )
+        ]
+        return batch
+
+    reply = run_text_turn(turn(question, locale), MenuTools(menu, verify))
+    assert reply.outcome == "clarification" and not reply.cards
+    assert message in reply.reply
+    assert ("शाही पनीर" if locale != "en" else "Shahi Paneer") in reply.reply
+    assert "Jalebi" not in reply.reply and "5" in reply.reply
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "तर तुम्ही याच्यामध्ये मला सांगा की काय काय असतं पनीर टिक्क्यामध्ये इंग्रेडिएंट?",
+        "पनीर टिक्क्याचे घटक सांगा",
+        "पनीर टिक्का ingredients काय आहेत?",
+    ],
+)
+def test_marathi_inflected_dish_ingredient_question(question: str) -> None:
+    def menu(intent: Intent, timeout: float) -> Candidates:
+        batch = fetch(intent, timeout)
+        dishes = batch.groups[0].dishes[:2]
+        for dish, name, key, ingredients in zip(
+            dishes,
+            ["Paneer Tikka", "Palak Paneer"],
+            ["paneer-tikka", "palak-paneer"],
+            ["paneer, yogurt, peppers, chilli", "spinach, paneer, garlic, cumin"],
+            strict=True,
+        ):
+            dish.name, dish.id = name, key
+            dish.profile.update(
+                ingredients=ingredients,
+                recommendation={"demo": {"tags": []}},
+            )
+        batch.groups[0].dishes = dishes
+        return batch
+
+    reply = run_text_turn(turn(question, "mr"), MenuTools(menu, verify))
+    assert [card.dishId for card in reply.cards] == ["paneer-tikka"]
+    assert "paneer, yogurt, peppers, chilli" in reply.reply
+    follow = turn("किती तुकडे मिळतील?", "mr")
+    follow.memory = reply.memory
+    result = run_text_turn(follow, MenuTools(menu, verify))
+    assert [card.dishId for card in result.cards] == ["paneer-tikka"]
+
+
+@pytest.mark.parametrize(
     "locale,crispy,sweet,detail,score",
     [
         (
