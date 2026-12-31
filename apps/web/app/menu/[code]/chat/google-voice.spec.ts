@@ -1,4 +1,4 @@
-import { googleVoice, sameSpeech } from "./google-voice";
+import { googleVoice, onlyStops } from "./google-voice";
 import { googleTurn, startGoogleLive } from "./google-actions";
 jest.mock("./google-actions", () => ({
   startGoogleLive: jest.fn(),
@@ -9,11 +9,14 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 const start = jest.fn(),
   stop = jest.fn(),
   release = jest.fn();
+const gain = { value: 1 };
+const played = jest.fn();
 let push: (v: object) => void;
 let mic: (frame: ArrayBuffer) => void;
 const send = jest.fn();
 beforeEach(() => {
   jest.clearAllMocks();
+  gain.value = 1;
   jest
     .mocked(startGoogleLive)
     .mockResolvedValue({ token: "auth_tokens/test", model: "models/test" });
@@ -45,11 +48,22 @@ beforeEach(() => {
     createBuffer() {
       return { getChannelData: () => new Float32Array(10) };
     }
-    createBufferSource() {
-      return { start, stop, connect: jest.fn() };
+    createGain() {
+      return { gain, connect: jest.fn() };
     }
-    async decodeAudioData() {
-      return this.createBuffer();
+    createBufferSource() {
+      return {
+        start() {
+          played(this.buffer);
+          start();
+        },
+        stop,
+        connect: jest.fn(),
+        buffer: undefined,
+      };
+    }
+    async decodeAudioData(data: { from?: string }) {
+      return { ...this.createBuffer(), from: data.from };
     }
   }
   class Node {
@@ -63,6 +77,10 @@ beforeEach(() => {
     disconnect() {}
   }
   Object.assign(globalThis, {
+    fetch: async (from: string) => ({
+      ok: true,
+      arrayBuffer: async () => ({ from }),
+    }),
     window: globalThis,
     AudioContext: Context,
     WebSocket: Socket,
@@ -76,10 +94,6 @@ beforeEach(() => {
   });
 });
 afterEach(() => Reflect.deleteProperty(globalThis, "window"));
-test("spoken prices cannot drift", () => {
-  expect(sameSpeech("वडापाव ₹65", "वडापाव 65।")).toBe(true);
-  expect(sameSpeech("वडापाव ₹65", "वडापाव 85")).toBe(false);
-});
 test.each([true, false])(
   "Live waits for checked menu and matching audio %s",
   async (matches) => {
@@ -194,15 +208,7 @@ test("Live plays a checked first sentence while preparing the next, then drops i
     voice.stop();
   }
 });
-test("slow Live lookup uses the guest language and cancels the cue on interruption", async () => {
-  const speak = jest.fn(),
-    cancel = jest.fn();
-  Object.assign(globalThis, {
-    speechSynthesis: { speak, cancel, getVoices: () => [{ lang: "mr-IN" }] },
-    SpeechSynthesisUtterance: class {
-      constructor(public text: string) {}
-    },
-  });
+test("slow Live lookup plays the recorded line in the guest language and cancels it on interruption", async () => {
   jest.useFakeTimers({ doNotFake: ["setImmediate"] });
   jest.mocked(googleTurn).mockImplementationOnce(() => new Promise(() => {}));
   const voice = googleVoice("code", true, jest.fn(), jest.fn(), jest.fn());
@@ -222,16 +228,15 @@ test("slow Live lookup uses the guest language and cancels the cue on interrupti
       },
     });
     jest.advanceTimersByTime(500);
-    expect(speak).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
     jest.advanceTimersByTime(400);
-    expect(speak.mock.calls[0][0].lang).toBe("mr-IN");
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(played.mock.lastCall[0].from).toBe("/voice/mr-1.wav");
     push({ serverContent: { interrupted: true } });
-    expect(cancel).toHaveBeenCalled();
+    expect(stop).toHaveBeenCalledTimes(1);
   } finally {
     voice.stop();
     jest.useRealTimers();
-    Reflect.deleteProperty(globalThis, "speechSynthesis");
-    Reflect.deleteProperty(globalThis, "SpeechSynthesisUtterance");
   }
 });
 
@@ -380,9 +385,8 @@ test("missing approved audio reports unavailable without switching to a browser 
       },
     });
     expect(speak).not.toHaveBeenCalled();
-    expect(status).toHaveBeenLastCalledWith(
-      "Voice audio unavailable. Please retry your question.",
-    );
+    expect(status).toHaveBeenLastCalledWith("Preparing voice…");
+    expect(send.mock.lastCall[0]).toContain("READ_NEXT Jalebi for 90 rupees.");
     push({ serverContent: { turnComplete: true } });
     expect(status).toHaveBeenLastCalledWith(
       "Voice audio unavailable. Please retry your question.",
@@ -426,4 +430,150 @@ test("rejected Live speech uses prepared neural audio when available", async () 
   } finally {
     voice.stop();
   }
+});
+
+test("a misread later sentence is read again without repeating the first", async () => {
+  jest.mocked(googleTurn).mockResolvedValueOnce({
+    status: 200,
+    reply: "Try Naan for ₹55. Vada Pav is ₹65.",
+    locale: "en",
+    text: "No paneer?",
+    cards: undefined,
+    audio: "AAAA",
+  });
+  const voice = googleVoice("code", true, jest.fn(), jest.fn(), jest.fn());
+  const segment = (text: string) =>
+    push({
+      serverContent: {
+        turnComplete: true,
+        outputTranscription: { text },
+        modelTurn: {
+          parts: [{ inlineData: { mimeType: "audio/pcm", data: "AAA=" } }],
+        },
+      },
+    });
+  try {
+    voice.listen();
+    await settle();
+    push({ setupComplete: {} });
+    push({
+      toolCall: {
+        functionCalls: [
+          {
+            id: "q",
+            name: "check_menu",
+            args: { locale: "en", text: "No paneer?" },
+          },
+        ],
+      },
+    });
+    await settle();
+    segment("Try Naan for fifty-five rupees.");
+    expect(start).toHaveBeenCalledTimes(1);
+    segment("Vada Pav is ₹85.");
+    await settle();
+    expect(stop).not.toHaveBeenCalled();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(send.mock.lastCall[0]).toContain("READ_NEXT Vada Pav is ₹65.");
+    segment("Vada Pav is ₹85.");
+    await settle();
+    // The second failure falls back to the prepared audio.
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledTimes(2);
+  } finally {
+    voice.stop();
+  }
+});
+
+describe("talking over a reply", () => {
+  const status = jest.fn();
+  let voice: ReturnType<typeof googleVoice>;
+  const ask = (text: string) =>
+    push({
+      toolCall: {
+        functionCalls: [
+          { id: "q", name: "check_menu", args: { locale: "en", text } },
+        ],
+      },
+    });
+  beforeEach(async () => {
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+    jest.mocked(googleTurn).mockResolvedValue({
+      status: 200,
+      reply: "Vada Pav is ₹65.",
+      locale: "en",
+      text: "Price?",
+      cards: undefined,
+      audio: undefined,
+    });
+    voice = googleVoice("code", true, status, jest.fn(), jest.fn());
+    voice.listen();
+    await settle();
+    push({ setupComplete: {} });
+    ask("Price?");
+    await settle();
+    push({
+      serverContent: {
+        turnComplete: true,
+        outputTranscription: { text: "Vada Pav is ₹65." },
+        modelTurn: {
+          parts: [{ inlineData: { mimeType: "audio/pcm", data: "AAA=" } }],
+        },
+      },
+    });
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+  afterEach(() => {
+    voice.stop();
+    jest.useRealTimers();
+  });
+  const talk = () => {
+    for (let i = 0; i < 25; i++) mic(new ArrayBuffer(1280));
+    for (let i = 0; i < 4; i++) mic(new Int16Array(640).fill(400).buffer);
+  };
+
+  test("lowers the reply at once and stops it when speech is confirmed", () => {
+    talk();
+    expect(gain.value).toBeLessThan(0.5);
+    expect(stop).not.toHaveBeenCalled();
+    push({ voiceActivity: { type: "ACTIVITY_START" } });
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(gain.value).toBe(1);
+  });
+
+  test("returns to full volume when the sound was not speech", () => {
+    talk();
+    jest.advanceTimersByTime(1300);
+    expect(gain.value).toBe(1);
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  test("does not say it missed the guest who is still talking", () => {
+    push({ voiceActivity: { type: "ACTIVITY_START" } });
+    push({ serverContent: { interrupted: true } });
+    push({ serverContent: { turnComplete: true } });
+    expect(status).toHaveBeenLastCalledWith("Hearing you…");
+  });
+
+  test("only goes quiet when the guest just says stop", async () => {
+    push({ voiceActivity: { type: "ACTIVITY_START" } });
+    ask("Stop.");
+    await settle();
+    push({ serverContent: { turnComplete: true } });
+    expect(googleTurn).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(status).toHaveBeenLastCalledWith("Listening…");
+    ask("Something sweet?");
+    await settle();
+    expect(googleTurn).toHaveBeenCalledTimes(2);
+  });
+});
+
+test("stop words are only a request to stop on their own", () => {
+  for (const text of ["Stop!", "रुको।", "थांबा", "Wait a minute"])
+    expect(onlyStops(text)).toBe(true);
+  for (const text of ["Stop, I want something sweet", "पनीर बस", "Naan", ""])
+    expect(onlyStops(text)).toBe(false);
 });

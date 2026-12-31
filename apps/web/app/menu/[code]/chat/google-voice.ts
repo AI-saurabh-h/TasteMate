@@ -1,3 +1,4 @@
+import { sameSpeech } from "./same-speech";
 import { sentences } from "./sentences";
 import { speechGate } from "./speech-gate";
 import { googleTurn, startGoogleLive } from "./google-actions";
@@ -25,13 +26,21 @@ type LiveMessage = {
     };
   };
 };
-export function sameSpeech(expected: string, heard: string) {
-  const clean = (s: string) =>
-    s
+const stopWords = new Set(
+  "stop|stop it|stop please|please stop|wait|wait a minute|one minute|hold on|enough|okay stop|ok stop|रुको|रुकिए|रुक जाओ|बस|बस करो|एक मिनट|थांबा|थांब|पुरे|बास|एक मिनिट".split(
+    "|",
+  ),
+);
+/** The guest only wants quiet. There is nothing to look up. */
+export function onlyStops(text: string) {
+  return stopWords.has(
+    text
       .normalize("NFKC")
       .toLowerCase()
-      .replace(/[^\p{L}\p{M}\p{N}]+/gu, "");
-  return !!clean(expected) && clean(expected) === clean(heard);
+      .replace(/[^\p{L}\p{M}\s]+/gu, "")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
 }
 export function googleVoice(
   code: string,
@@ -57,7 +66,22 @@ export function googleVoice(
   let sourceNode: MediaStreamAudioSourceNode | undefined;
   let deviceRequest = 0;
   let player: AudioBufferSourceNode | undefined;
+  let guestSpeaking = false;
+  let duckTimer = 0;
   const context = new AudioContext();
+  const volume = context.createGain();
+  volume.connect(context.destination);
+  function fullVolume() {
+    window.clearTimeout(duckTimer);
+    volume.gain.value = 1;
+  }
+  // Get quiet at once, then stop when Gemini confirms speech. A cough or a
+  // plate only dips the reply.
+  function duck() {
+    window.clearTimeout(duckTimer);
+    volume.gain.value = 0.15;
+    duckTimer = window.setTimeout(fullVolume, 1200);
+  }
   const deadline = window.setTimeout(
     () => stop("Voice trial ended after five minutes."),
     300000,
@@ -80,50 +104,58 @@ export function googleVoice(
       status("No microphone input. Unmute your mic or try another input.");
     }
   }, 1000);
+  const cues = new Map<string, AudioBuffer>();
+  let cue: AudioBufferSourceNode | undefined;
   let cueTimer = 0,
-    cuePlaying = false,
     cueCount = 0,
     lastCue = -Infinity;
-  let remaining: string[] = [],
-    playback: AudioBuffer[] = [];
+  // Waiting lines, recorded in the same voice as the replies. Without them the
+  // guest just waits in silence.
+  function loadCues() {
+    for (const locale of ["en", "hi", "mr"])
+      for (const take of [1, 2]) {
+        const name = `${locale}-${take}`;
+        void fetch(`/voice/${name}.wav`)
+          .then((response) => {
+            if (!response.ok) throw Error("Missing waiting line");
+            return response.arrayBuffer();
+          })
+          .then((data) => context.decodeAudioData(data))
+          .then((buffer) => cues.set(name, buffer))
+          .catch(() => undefined);
+      }
+  }
   function cancelCue() {
     window.clearTimeout(cueTimer);
-    if (cuePlaying) window.speechSynthesis?.cancel();
-    cuePlaying = false;
+    cue?.stop();
+    cue = undefined;
   }
   function scheduleCue(locale: string, turnId: number) {
-    const cues =
-      locale === "mr"
-        ? ["एक क्षण, मेनू पाहते.", "जरा पाहूया."]
-        : locale === "hi"
-          ? ["एक पल, मेन्यू देख लूँ।", "ज़रा देखती हूँ।"]
-          : ["Let me check the menu.", "Give me a moment to check."];
     cueTimer = window.setTimeout(() => {
-      const speech = window.speechSynthesis;
+      const buffer = cues.get(`${locale}-${(cueCount % 2) + 1}`);
       if (
-        !speech ||
+        !buffer ||
         stopped ||
         epoch !== turnId ||
         performance.now() - lastCue < 18000
       )
         return;
-      const voice = speech
-        .getVoices()
-        .find((v) => v.lang.split(/[-_]/)[0] === locale);
-      if (!voice) return;
-      const utterance = new SpeechSynthesisUtterance(
-        cues[cueCount++ % cues.length],
-      );
-      utterance.voice = voice;
-      utterance.lang = voice.lang;
-      cuePlaying = true;
+      cueCount++;
       lastCue = performance.now();
-      utterance.onend = utterance.onerror = () => {
-        cuePlaying = false;
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(volume);
+      source.onended = () => {
+        if (cue === source) cue = undefined;
       };
-      speech.speak(utterance);
+      cue = source;
+      source.start();
     }, 850);
   }
+  let remaining: string[] = [],
+    playback: AudioBuffer[] = [];
+  let retried = false,
+    spoken = false;
   let checked = "",
     heard = "",
     samples: Uint8Array[] = [],
@@ -142,9 +174,11 @@ export function googleVoice(
     playback = [];
     player?.stop();
     player = undefined;
+    fullVolume();
     checked = heard = "";
     samples = [];
     size = 0;
+    retried = spoken = false;
     active = false;
   }
   function stop(message = "") {
@@ -166,7 +200,7 @@ export function googleVoice(
     cancelCue();
     const source = context.createBufferSource();
     source.buffer = buffer;
-    source.connect(context.destination);
+    source.connect(volume);
     source.onended = () => {
       if (player === source && !stopped) {
         player = undefined;
@@ -258,10 +292,14 @@ export function googleVoice(
       resetIdle();
       interrupt();
       listening();
+      guestSpeaking = true;
+      status("Hearing you…");
     }
+    if (message.voiceActivity?.type === "ACTIVITY_END") guestSpeaking = false;
     if (message.toolCallCancellation || content?.interrupted) {
       interrupt();
       listening();
+      if (guestSpeaking) status("Hearing you…");
       return;
     }
     const calls = message.toolCall?.functionCalls;
@@ -288,6 +326,23 @@ export function googleVoice(
             },
           }),
         );
+        return;
+      }
+      guestSpeaking = false;
+      if (onlyStops(call.args.text)) {
+        interrupt();
+        // The empty reply closes Gemini's request. Nothing it says is played.
+        replyReceived = true;
+        socket?.send(
+          JSON.stringify({
+            toolResponse: {
+              functionResponses: [
+                { id: call.id, name: "check_menu", response: { reply: "" } },
+              ],
+            },
+          }),
+        );
+        listening();
         return;
       }
       void check(call.args, call.id).catch(() =>
@@ -335,6 +390,8 @@ export function googleVoice(
         samples = [];
         size = 0;
         heard = "";
+        retried = false;
+        spoken = true;
         checked = remaining.shift() ?? "";
         active = !!checked;
         if (player) playback.push(out);
@@ -343,6 +400,17 @@ export function googleVoice(
           socket?.send(
             JSON.stringify({ realtimeInput: { text: "READ_NEXT " + checked } }),
           );
+      } else if (checked && !retried && (spoken || !approvedAudio)) {
+        // Drop the rejected audio and ask once more. Prepared audio is quicker,
+        // but it would repeat sentences that the guest has already heard.
+        retried = true;
+        heard = "";
+        samples = [];
+        size = 0;
+        if (!player) status("Preparing voice…");
+        socket?.send(
+          JSON.stringify({ realtimeInput: { text: "READ_NEXT " + checked } }),
+        );
       } else if (checked) {
         interrupt();
         if (approvedAudio) {
@@ -371,7 +439,7 @@ export function googleVoice(
         }
         listening();
         status("Voice audio unavailable. Please retry your question.");
-      } else if (!player && !replyReceived) {
+      } else if (!player && !replyReceived && !guestSpeaking) {
         listening();
         status("I missed that. Please say your question again.");
       }
@@ -437,7 +505,10 @@ export function googleVoice(
         stop("Network too slow for live audio.");
         return;
       }
-      for (const filtered of filterSpeech(frame))
+      const passed = filterSpeech(frame, !!player);
+      // More than one frame means that the filter has just opened.
+      if (player && passed.length > 1) duck();
+      for (const filtered of passed)
         socket.send(
           JSON.stringify({
             realtimeInput: {
@@ -514,7 +585,6 @@ export function googleVoice(
     if (node && ready && !active && !player) listening();
   }
   async function start() {
-    window.speechSynthesis?.getVoices();
     status("Starting microphone…");
     resetIdle();
     await context.resume();
@@ -531,6 +601,7 @@ export function googleVoice(
     node.connect(context.destination);
     if (live) {
       status("Connecting…");
+      loadCues();
       await connect();
     } else listening();
   }

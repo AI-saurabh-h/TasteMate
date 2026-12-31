@@ -52,7 +52,15 @@ export function googleProvider(request: typeof fetch = fetch) {
         "models/" + (process.env.GEMINI_LIVE_MODEL || "gemini-live-1");
       const setup = {
         model,
-        generationConfig: { responseModalities: ["AUDIO"] },
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          // Without a name, the voice can differ between sessions. The waiting
+          // lines in public/voice are recorded in this voice: record them again
+          // if it changes.
+          speechConfig: {
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: "Sulafat" } },
+          },
+        },
         realtimeInputConfig: {
           automaticActivityDetection: {
             startOfSpeechSensitivity: "START_SENSITIVITY_LOW",
